@@ -7,10 +7,12 @@ import enAbout from './en/about.ftl?raw';
 import enApp from './en/app.ftl?raw';
 import enPlugins from './en/plugins.ftl?raw';
 import enStartup from './en/startup.ftl?raw';
+import enTrips from './en/trips.ftl?raw';
 import frAbout from './fr/about.ftl?raw';
 import frApp from './fr/app.ftl?raw';
 import frPlugins from './fr/plugins.ftl?raw';
 import frStartup from './fr/startup.ftl?raw';
+import frTrips from './fr/trips.ftl?raw';
 
 /** The translations of a plugin: its language, and French, which every missing message falls back to. */
 export type PluginMessages = Readonly<Partial<Record<Locale, FluentResource>>>;
@@ -23,8 +25,8 @@ export const DEFAULT_LOCALE: Locale = 'fr';
 
 /** Message files of each language; every file must exist in both languages. */
 export const MESSAGE_FILES: Readonly<Record<Locale, readonly string[]>> = {
-  fr: [frApp, frAbout, frPlugins, frStartup],
-  en: [enApp, enAbout, enPlugins, enStartup],
+  fr: [frApp, frAbout, frPlugins, frStartup, frTrips],
+  en: [enApp, enAbout, enPlugins, enStartup, enTrips],
 };
 
 /** Picks the first supported language among the user's preferences, or French. */

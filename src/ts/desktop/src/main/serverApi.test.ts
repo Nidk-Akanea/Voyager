@@ -66,6 +66,7 @@ describe('handleServerApiRequest', () => {
 
   it.each([
     ['a method the page may not call', `/api/development/voyager.pluginhost.v1.PluginHostService/ExaminePackage`],
+    ['a method the trip services do not list', `/api/development/voyager.trips.v1.TripService/DeleteGroup`],
     ['a server the app does not know', `/api/elsewhere/${GET_SERVICE_INFO}`],
   ])('refuses %s, without calling any server', async (_case, path) => {
     const fetch = vi.fn<ServerApiOptions['fetch']>();

@@ -1,0 +1,75 @@
+## Les voyages et les voyageurs (spec docs/specs/projet-voyage-et-voyageurs.md).
+
+trips-loading = Chargement…
+trips-cancel = Annuler
+trips-save = Enregistrer
+trips-change = Modifier
+trips-delete = Supprimer
+trips-open = Ouvrir
+trips-back = Retour aux voyages
+trips-group-notice = Les membres du groupe verront en entier les voyageurs de ses voyages : nom, pseudo, date de naissance, avatar et description. Une image peut contenir elle-même des informations, comme l’endroit où elle a été prise, qu’ils pourront alors retrouver.
+trips-no-group = Vous n’êtes membre d’aucun groupe sur ce serveur : il n’y a pas de voyage à montrer.
+
+trips-profile-title = Créer mon profil
+trips-profile-intro = Votre profil est le voyageur que vous êtes. Il suffit d’un nom pour commencer ; le reste peut attendre.
+trips-profile-create = Créer mon profil
+
+trips-traveler-name = Nom
+trips-traveler-nickname = Pseudo
+trips-traveler-nickname-hint = S’il est donné, c’est lui que Voyager montre.
+trips-traveler-birth-date = Date de naissance
+trips-traveler-description = Description
+trips-traveler-avatar = Avatar
+trips-traveler-avatar-hint = Une image PNG, JPEG ou WebP de 2 Mo au plus. Sans avatar, Voyager montre les initiales.
+trips-traveler-remove-avatar = Retirer l’avatar
+trips-traveler-me = Moi
+trips-traveler-born-on = Né(e) le { $date }
+
+trips-travelers-title = Mes voyageurs
+trips-travelers-declare = Déclarer un voyageur
+trips-travelers-change = Modifier { $name }
+trips-travelers-delete-title = Supprimer { $name } ?
+trips-travelers-delete-warning = C’est définitif : ce voyageur disparaîtra de vos voyageurs et de tous les voyages où il figure.
+trips-travelers-delete-trips = Il sera retiré de ces voyages :
+
+trips-trips-title = Voyages du groupe
+trips-trips-none = Le groupe n’a pas encore de voyage.
+trips-trips-new-name = Nom du nouveau voyage
+trips-trips-create = Créer le voyage
+trips-trips-traveler-count =
+    { $count ->
+        [0] Aucun voyageur
+        [one] 1 voyageur
+       *[other] { $count } voyageurs
+    }
+
+trips-trip-name = Nom du voyage
+trips-trip-rename = Renommer
+trips-trip-delete = Supprimer ce voyage
+trips-trip-delete-title = Supprimer « { $name } » ?
+trips-trip-delete-warning = C’est définitif : le voyage disparaîtra pour tout le groupe. Ses voyageurs, eux, restent.
+trips-trip-travelers = Voyageurs
+trips-trip-no-traveler = Personne ne part encore.
+trips-trip-remove-traveler = Retirer du voyage
+trips-trip-add-traveler = Ajouter un de mes voyageurs
+trips-trip-add = Ajouter
+trips-trip-new-traveler = Nouveau voyageur
+trips-trip-declare-and-add = Déclarer et ajouter au voyage
+
+trips-server-unreachable = Le serveur ne répond pas : la demande n’a peut-être pas abouti. Rien n’est mis en attente : réessayez quand il sera revenu.
+trips-failed = Le serveur a refusé la demande ou a rencontré une erreur.
+trips-refused-name-required = Le nom est obligatoire.
+trips-refused-name-too-long = Le nom dépasse 100 caractères.
+trips-refused-nickname-too-long = Le pseudo dépasse 50 caractères.
+trips-refused-description-too-long = La description dépasse 500 caractères.
+trips-refused-birth-date-in-the-future = La date de naissance est dans le futur.
+trips-refused-birth-date-malformed = La date de naissance est incomplète ou n’existe pas.
+trips-refused-avatar-not-an-image = L’avatar doit être une image PNG, JPEG ou WebP.
+trips-refused-avatar-too-large = L’avatar dépasse 2 Mo.
+trips-refused-trip-not-found = Ce voyage n’existe plus.
+trips-refused-traveler-not-found = Ce voyageur n’existe plus, ou n’est pas à vous.
+trips-refused-not-a-member = Vous n’êtes pas membre de ce groupe.
+trips-refused-not-the-creator = Seul le créateur du voyage peut le supprimer.
+trips-refused-profile-cannot-be-deleted = Votre profil ne peut pas être supprimé.
+trips-refused-id-already-used = Un envoi précédent, dont la réponse s’était perdue, a bien été enregistré : il apparaît maintenant. Renvoyez pour en créer un autre.
+trips-refused-profile-already-exists = Vous avez déjà un profil sur ce serveur.

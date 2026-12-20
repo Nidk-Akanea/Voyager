@@ -1,0 +1,75 @@
+## The trips and their travelers (spec docs/specs/projet-voyage-et-voyageurs.md).
+
+trips-loading = Loading…
+trips-cancel = Cancel
+trips-save = Save
+trips-change = Edit
+trips-delete = Delete
+trips-open = Open
+trips-back = Back to the trips
+trips-group-notice = Group members will see the travelers of its trips in full: name, nickname, birth date, avatar and description. An image can itself hold information, such as where it was taken, which they could then find.
+trips-no-group = You are not a member of any group on this server, so there are no trips to show.
+
+trips-profile-title = Create my profile
+trips-profile-intro = Your profile is the traveler you are. A name is enough to start; the rest can wait.
+trips-profile-create = Create my profile
+
+trips-traveler-name = Name
+trips-traveler-nickname = Nickname
+trips-traveler-nickname-hint = When given, Voyager shows it instead of the name.
+trips-traveler-birth-date = Birth date
+trips-traveler-description = Description
+trips-traveler-avatar = Avatar
+trips-traveler-avatar-hint = A PNG, JPEG or WebP image of 2 MB at most. Without an avatar, Voyager shows the initials.
+trips-traveler-remove-avatar = Remove the avatar
+trips-traveler-me = Me
+trips-traveler-born-on = Born on { $date }
+
+trips-travelers-title = My travelers
+trips-travelers-declare = Declare a traveler
+trips-travelers-change = Edit { $name }
+trips-travelers-delete-title = Delete { $name }?
+trips-travelers-delete-warning = This is final: this traveler will disappear from your travelers and from every trip they are in.
+trips-travelers-delete-trips = They will be taken out of these trips:
+
+trips-trips-title = Trips of the group
+trips-trips-none = The group has no trips yet.
+trips-trips-new-name = Name of the new trip
+trips-trips-create = Create the trip
+trips-trips-traveler-count =
+    { $count ->
+        [0] No traveler
+        [one] 1 traveler
+       *[other] { $count } travelers
+    }
+
+trips-trip-name = Name of the trip
+trips-trip-rename = Rename
+trips-trip-delete = Delete this trip
+trips-trip-delete-title = Delete “{ $name }”?
+trips-trip-delete-warning = This is final: the trip will disappear for the whole group. Its travelers stay.
+trips-trip-travelers = Travelers
+trips-trip-no-traveler = Nobody is going yet.
+trips-trip-remove-traveler = Remove from the trip
+trips-trip-add-traveler = Add one of my travelers
+trips-trip-add = Add
+trips-trip-new-traveler = New traveler
+trips-trip-declare-and-add = Declare and add to the trip
+
+trips-server-unreachable = The server is not answering: the request may not have gone through. Nothing is queued: try again once it is back.
+trips-failed = The server refused the request or ran into an error.
+trips-refused-name-required = The name is required.
+trips-refused-name-too-long = The name is longer than 100 characters.
+trips-refused-nickname-too-long = The nickname is longer than 50 characters.
+trips-refused-description-too-long = The description is longer than 500 characters.
+trips-refused-birth-date-in-the-future = The birth date is in the future.
+trips-refused-birth-date-malformed = The birth date is incomplete or does not exist.
+trips-refused-avatar-not-an-image = The avatar must be a PNG, JPEG or WebP image.
+trips-refused-avatar-too-large = The avatar is larger than 2 MB.
+trips-refused-trip-not-found = This trip no longer exists.
+trips-refused-traveler-not-found = This traveler no longer exists, or is not yours.
+trips-refused-not-a-member = You are not a member of this group.
+trips-refused-not-the-creator = Only the creator of the trip may delete it.
+trips-refused-profile-cannot-be-deleted = Your profile cannot be deleted.
+trips-refused-id-already-used = An earlier attempt, whose answer was lost, was saved after all: it now appears. Send again to create another one.
+trips-refused-profile-already-exists = You already have a profile on this server.

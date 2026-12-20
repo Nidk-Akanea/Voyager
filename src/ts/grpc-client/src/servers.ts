@@ -1,9 +1,12 @@
 // The group servers the desktop app talks to (ADR-0018), and what their refusals mean for the user interface.
+import { BinaryReader, WireType } from '@bufbuild/protobuf/wire';
 import { Code, ConnectError, createClient, type Interceptor } from '@connectrpc/connect';
 import { createGrpcWebTransport } from '@connectrpc/connect-web';
 
+import { AccountService } from './gen/voyager/accounts/v1/accounts_pb.js';
 import { DiagnosticsService } from './gen/voyager/diagnostics/v1/diagnostics_pb.js';
 import { PluginHostService } from './gen/voyager/pluginhost/v1/pluginhost_pb.js';
+import { TravelerService, TripService } from './gen/voyager/trips/v1/trips_pb.js';
 import type { VoyagerClients } from './index.js';
 
 /**
@@ -70,8 +73,11 @@ export function createServerClientsAt(
   };
   const transport = createGrpcWebTransport({ baseUrl, interceptors: [addHeaders], fetch });
   return {
+    accounts: createClient(AccountService, transport),
     diagnostics: createClient(DiagnosticsService, transport),
     pluginHost: createClient(PluginHostService, transport),
+    travelers: createClient(TravelerService, transport),
+    trips: createClient(TripService, transport),
   };
 }
 
@@ -87,38 +93,54 @@ export type ServerProblem = 'unreachable' | 'app-too-old' | 'not-signed-in' | 'f
 // A server that answered with an error of its own (Unknown, Internal) has answered: that is no unreachable server.
 const UNREACHABLE_CODES: ReadonlySet<Code> = new Set([Code.Unavailable, Code.DeadlineExceeded]);
 
-function containsBytes(haystack: Uint8Array, needle: Uint8Array): boolean {
-  outer: for (let start = 0; start + needle.length <= haystack.length; start++) {
-    for (let index = 0; index < needle.length; index++) {
-      if (haystack[start + index] !== needle[index]) {
-        continue outer;
+// The fields of google.rpc.ErrorInfo (google/rpc/error_details.proto) this module reads.
+const ERROR_INFO_TYPE = 'google.rpc.ErrorInfo';
+const ERROR_INFO_REASON_FIELD = 1;
+const ERROR_INFO_DOMAIN_FIELD = 2;
+
+/** The reason and the domain of an encoded `google.rpc.ErrorInfo`; undefined when it cannot be read. */
+function readErrorInfo(bytes: Uint8Array): { reason: string; domain: string } | undefined {
+  try {
+    const reader = new BinaryReader(bytes);
+    let reason = '';
+    let domain = '';
+    while (reader.pos < reader.len) {
+      const [field, wireType] = reader.tag();
+      if (field === ERROR_INFO_REASON_FIELD && wireType === WireType.LengthDelimited) {
+        reason = reader.string();
+      } else if (field === ERROR_INFO_DOMAIN_FIELD && wireType === WireType.LengthDelimited) {
+        domain = reader.string();
+      } else {
+        reader.skip(wireType, field);
       }
     }
-    return true;
+    return { reason, domain };
+  } catch {
+    return undefined;
   }
-  return false;
 }
 
 /**
- * Whether the details of an error hold a `google.rpc.ErrorInfo` of Voyager with the given reason. The reason and the
- * domain are string fields of the message, so their bytes appear as they are in the encoded details; decoding the message
- * itself comes when the Google types join the contracts (docs/conventions/grpc.md).
+ * The stable reason Voyager gave for refusing a call, such as `NAME_REQUIRED` (the reasons of each contract are listed in
+ * its .proto file): read from the `google.rpc.ErrorInfo` of the refusal, in the domain of Voyager. Undefined for any
+ * other failure.
  */
-function hasReason(error: ConnectError, reason: string): boolean {
-  const encoder = new TextEncoder();
-  return error.details.some(
-    (detail) =>
-      'type' in detail &&
-      detail.type === 'google.rpc.ErrorInfo' &&
-      containsBytes(detail.value, encoder.encode(reason)) &&
-      containsBytes(detail.value, encoder.encode(VOYAGER_ERROR_DOMAIN)),
-  );
+export function refusalReason(error: unknown): string | undefined {
+  for (const detail of ConnectError.from(error).details) {
+    if ('type' in detail && detail.type === ERROR_INFO_TYPE) {
+      const info = readErrorInfo(detail.value);
+      if (info?.domain === VOYAGER_ERROR_DOMAIN && info.reason !== '') {
+        return info.reason;
+      }
+    }
+  }
+  return undefined;
 }
 
 /** What a failed call to a server means for the user (see {@link ServerProblem}). */
 export function describeServerProblem(error: unknown): ServerProblem {
   const connectError = ConnectError.from(error);
-  if (connectError.code === Code.FailedPrecondition && hasReason(connectError, APP_VERSION_TOO_OLD_REASON)) {
+  if (connectError.code === Code.FailedPrecondition && refusalReason(connectError) === APP_VERSION_TOO_OLD_REASON) {
     return 'app-too-old';
   }
   if (connectError.code === Code.Unauthenticated) {

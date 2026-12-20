@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+
+import { Code, ConnectError } from '@voyager/grpc-client';
+
+import { failureMessageId, isTripNotFound } from './failures';
+import { refusal } from './testing/fakeTripsServer';
+
+describe('failureMessageId', () => {
+  it('reads the reason the server gave', () => {
+    expect(failureMessageId(refusal(Code.InvalidArgument, 'NICKNAME_TOO_LONG'))).toBe(
+      'trips-refused-nickname-too-long',
+    );
+  });
+
+  it('takes a request too large for the server for an avatar too large', () => {
+    expect(failureMessageId(new ConnectError('too large', Code.ResourceExhausted))).toBe(
+      'trips-refused-avatar-too-large',
+    );
+  });
+
+  it('says that the server does not answer', () => {
+    expect(failureMessageId(new ConnectError('down', Code.Unavailable))).toBe('trips-server-unreachable');
+  });
+
+  it('says that the request failed for a reason it does not know', () => {
+    expect(failureMessageId(refusal(Code.InvalidArgument, 'SOMETHING_NEW'))).toBe('trips-failed');
+    expect(failureMessageId(new Error('boom'))).toBe('trips-failed');
+  });
+
+  it('ignores a reason of another domain', () => {
+    const error = new ConnectError('refused', Code.InvalidArgument);
+    error.details.push({ type: 'google.rpc.ErrorInfo', value: new Uint8Array([0x0a, 1, 0x41, 0x12, 1, 0x42]) });
+
+    expect(failureMessageId(error)).toBe('trips-failed');
+  });
+
+  it('ignores details it cannot read', () => {
+    const error = new ConnectError('refused', Code.InvalidArgument);
+    error.details.push({ type: 'google.rpc.ErrorInfo', value: new Uint8Array([0x0a, 0x7f]) });
+
+    expect(failureMessageId(error)).toBe('trips-failed');
+  });
+});
+
+describe('isTripNotFound', () => {
+  it('recognizes a trip that no longer exists', () => {
+    expect(isTripNotFound(refusal(Code.NotFound, 'TRIP_NOT_FOUND'))).toBe(true);
+    expect(isTripNotFound(refusal(Code.NotFound, 'TRAVELER_NOT_FOUND'))).toBe(false);
+  });
+});

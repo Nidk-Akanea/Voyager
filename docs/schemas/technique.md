@@ -114,8 +114,9 @@ sequenceDiagram
 - **Une vue par serveur** (`serverViews.ts`), chacune dans sa propre session Electron, en mémoire : le
   protocole de cette session ne transmet qu'à son serveur, donc les modules d'interface d'un serveur ne peuvent
   appeler que lui. Avec plusieurs serveurs, un sélecteur passe de l'un à l'autre.
-- **Les méthodes permises** (`serverApi.ts`) : seulement celles de la page « À propos » pour l'instant ; tout
-  autre appel est refusé et journalisé.
+- **Les méthodes permises** (`serverApi.ts`) : celles d'« À propos », du compte, des voyages et des voyageurs ;
+  tout autre appel est refusé et journalisé. Un module d'interface de plugin s'exécute dans la page et peut donc les
+  appeler lui aussi : à limiter avant d'accepter des plugins tiers (backlog).
 - **L'état de la connexion** (`ServerConnection`) : connecté, en cours de connexion, injoignable (avec la
   raison et « Réessayer ») ou application trop ancienne. Quand le serveur revient, la vue se reconnecte seule.
 
@@ -295,8 +296,9 @@ flowchart LR
 
 Première brique du cœur ([spec](../specs/projet-voyage-et-voyageurs.md)). Pour l'instant existent le domaine `Trips` de
 `Voyager.Core` (les entités, leurs règles, les cas d'usage et les ports), son stockage PostgreSQL
-(`Voyager.Persistence`) et ses services gRPC sur le serveur du groupe (`voyager.trips.v1`, avec
-`voyager.accounts.v1` qui dit à l'application qui elle est et quels sont ses groupes). Les écrans viennent ensuite.
+(`Voyager.Persistence`), ses services gRPC sur le serveur du groupe (`voyager.trips.v1`, avec
+`voyager.accounts.v1` qui dit à l'application qui elle est et quels sont ses groupes) et ses écrans
+(`src/ts/ui/src/features/trips`).
 
 ```mermaid
 flowchart LR
@@ -327,6 +329,16 @@ flowchart LR
 - **En attendant les comptes et les groupes** (ADR-0019), `DevelopmentAccounts` répond : le compte de développement
   (« Traveler A »), membre du seul groupe de développement. Sans l'identité de développement, aucun appel n'est
   connecté, et donc aucun n'est servi.
+- **Les écrans saisissent et affichent** : onglets « Voyages » et « Voyageurs » à côté de « À propos », gardés montés
+  quand on passe de l'un à l'autre. Ils attendent
+  le profil de l'utilisateur (`ProfileGate`, qui le fait créer à la première connexion), mais « À propos » n'attend
+  rien, pour dire ce qu'est le serveur même quand ils ne peuvent pas s'afficher. Ils travaillent dans le premier
+  groupe que donne `GetMyAccount`. Chaque création porte un identifiant UUID v7 fait par l'application, gardé tant
+  que l'utilisateur renvoie le même formulaire, et renouvelé quand un premier envoi, dont la réponse s'était perdue,
+  l'a pris. Après un changement, réussi ou non, les listes sont relues sur le serveur : rien n'est gardé sur le
+  poste ; un avatar lu est gardé tant que son format ne change pas. La raison d'un refus (`refusalReason` de `@voyager/grpc-client`) devient un message
+  traduit. Le processus principal ne laisse passer que les méthodes de ces services que la page appelle
+  (`ALLOWED_METHODS`).
 
 ### Le stockage
 

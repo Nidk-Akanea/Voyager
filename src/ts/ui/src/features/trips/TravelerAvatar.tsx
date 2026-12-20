@@ -1,0 +1,12 @@
+// The avatar of a traveler, or their initials when they have none (spec, the traveler, rule 3).
+import { Avatar } from '@fluentui/react-components';
+
+import type { Traveler } from '@voyager/grpc-client';
+
+import { shownName, useAvatar } from './api';
+
+export function TravelerAvatar({ traveler }: { readonly traveler: Traveler }) {
+  const avatar = useAvatar(traveler);
+  const image = avatar.data === undefined ? undefined : { src: avatar.data, alt: '' };
+  return <Avatar name={shownName(traveler)} image={image} color="colorful" size={40} />;
+}

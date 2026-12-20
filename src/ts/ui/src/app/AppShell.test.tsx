@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { PluginOrigin, PluginRejectionReason, PluginStatus, type VoyagerClients } from '@voyager/grpc-client';
@@ -32,6 +33,8 @@ function plugin(id: string, status: PluginStatus) {
 
 function renderShell(plugins: readonly unknown[]) {
   const clients = {
+    accounts: { getMyAccount: () => new Promise(() => undefined) },
+    travelers: { listMyTravelers: () => new Promise(() => undefined) },
     diagnostics: { getServiceInfo: () => new Promise(() => undefined) },
     pluginHost: {
       listPlugins: () => Promise.resolve({ plugins }),
@@ -49,15 +52,27 @@ function renderShell(plugins: readonly unknown[]) {
 }
 
 describe('AppShell', () => {
-  it('opens on "About", the only tab', async () => {
+  it('opens on the trips, next to the travelers and "About"', () => {
     renderShell([plugin('diagnostics-clock', PluginStatus.LOADED)]);
 
+    expect(screen.getAllByRole('tab')).toHaveLength(3);
+    for (const name of ['Voyages', 'Voyageurs', 'À propos']) {
+      expect(screen.getByRole('tab', { name })).toBeTruthy();
+    }
+    expect(screen.getByRole('tab', { name: 'Voyages' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('shows "About" without waiting for the profile', async () => {
+    renderShell([plugin('diagnostics-clock', PluginStatus.LOADED)]);
+
+    await userEvent.click(screen.getByRole('tab', { name: 'À propos' }));
+
     expect(await screen.findByRole('heading', { name: 'À propos de Voyager' })).toBeTruthy();
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['À propos']);
   });
 
   it('says on "About" that no plugin is active when they are all disabled', async () => {
     renderShell([plugin('diagnostics-clock', PluginStatus.DISABLED)]);
+    await userEvent.click(screen.getByRole('tab', { name: 'À propos' }));
 
     expect(await screen.findByText('Aucun plugin n’est actif.')).toBeTruthy();
   });
