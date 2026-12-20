@@ -11,4 +11,5 @@ qu'une spec validée.
 | [plateforme-preuve-des-plugins](plateforme-preuve-des-plugins.md)         | E9 — Plateforme modulaire | Implémentée |
 | [plateforme-gestion-des-plugins](plateforme-gestion-des-plugins.md)       | E9 — Plateforme modulaire | Brouillon   |
 | [plateforme-bascule-client-serveur](plateforme-bascule-client-serveur.md) | E0 — Cadrage (squelette)  | Validée     |
-| [projet-voyage-et-voyageurs](projet-voyage-et-voyageurs.md)               | E1 — Projet de voyage     | Brouillon   |
+| [projet-voyage-et-voyageurs](projet-voyage-et-voyageurs.md)               | E1 — Projet de voyage     | Validée     |
+| [projet-envies](projet-envies.md)                                         | E1 — Projet de voyage     | Validée     |

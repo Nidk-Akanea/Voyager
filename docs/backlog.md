@@ -171,8 +171,8 @@ E0 (cadrage) et E9 (plateforme modulaire) sont transverses et commencent tout de
     `@voyager/grpc-client` (générer `google/rpc/error_details.proto`, ou tester sur des octets produits par le
     serveur .NET) ; les limites du cœur (100, 50 et 500 caractères, avatar de 2 Mo) sont recopiées dans les
     textes et dans la taille d'avatar contrôlée par l'écran, sans test qui les relie
-- [ ] Noter des envies : thèmes, destinations, activités
-- [ ] Trier, préciser, regrouper les envies (affinage)
+- [ ] Les envies : les noter (thèmes, destinations, activités), puis les trier, les préciser et les regrouper
+  (affinage) : [projet-envies](specs/projet-envies.md) (validée)
 
 ### E2 — Catalogue, lieux et tarifs
 

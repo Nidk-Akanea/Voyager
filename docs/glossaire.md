@@ -21,6 +21,11 @@ Un terme ajouté ici doit être utilisé tel quel partout.
 | Envie                 | `Wish`             | Une idée émise pendant l'idéation : un thème, une destination ou une activité qu'on aimerait faire.                                                                                                                                        |
 | Thème                 | `Theme`            | Une orientation du voyage (nature, culture, plage…), utilisée pour classer les envies.                                                                                                                                                     |
 | Destination           | `Destination`      | Un lieu envisagé pour le voyage, en général une zone (pays, région, ville).                                                                                                                                                                |
+| Activité              | `Activity`         | Une chose qu'on aimerait faire pendant le voyage (« Kayak », « Tram 28 ») : un type d'envie.                                                                                                                                               |
+| Envie à classer       | `Unclassified`     | Une envie notée sans type : elle sera classée thème, destination ou activité pendant l'affinage.                                                                                                                                           |
+| Rattachement          | `DestinationId`    | Le lien d'une envie (thème ou activité) à une envie de type destination, qui la regroupe sous elle.                                                                                                                                        |
+| Idéation              | `Ideation`         | Le premier temps d'un voyage : on liste les envies, sans les trier.                                                                                                                                                                        |
+| Affinage              | `Refinement`       | Le deuxième temps : on trie, on précise, on regroupe les envies, avant de construire des devis.                                                                                                                                            |
 
 ## Devis et programme
 
