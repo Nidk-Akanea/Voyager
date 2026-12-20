@@ -39,8 +39,19 @@ public static class TripsErrors
     /// <summary>The file of an avatar weighs more than allowed.</summary>
     public const string TOO_LARGE = "too-large";
 
-    /// <summary>The date of birth is after the day the server is in.</summary>
+    /// <summary>
+    /// The date of birth is more than one day after the day the server is in (UTC): the day of margin lets a user whose
+    /// time zone is ahead of UTC type their own today.
+    /// </summary>
     public const string IN_THE_FUTURE = "in-the-future";
+
+    /// <summary>
+    /// The value cannot be read: an identifier to create that is not a UUID, a date that is not a full, existing one.
+    /// </summary>
+    public const string MALFORMED = "malformed";
+
+    /// <summary>The traveler has no avatar.</summary>
+    public static readonly Error AvatarNotFound = new(ErrorKind.NotFound, "avatar-not-found");
 
     /// <summary>The identifier is already used by something else than what the caller sends again.</summary>
     public static readonly Error IdAlreadyUsed = new(ErrorKind.Conflict, "id-already-used");
@@ -57,7 +68,10 @@ public static class TripsErrors
     /// <summary>The profile of a user is never deleted on its own.</summary>
     public static readonly Error ProfileCannotBeDeleted = new(ErrorKind.NotAllowed, "profile-cannot-be-deleted");
 
-    /// <summary>The traveler does not exist, or does not belong to the caller.</summary>
+    /// <summary>
+    /// The traveler does not exist, or the caller may not do this to it: only its owner changes it, and only its owner
+    /// and the members of the groups of its trips see it.
+    /// </summary>
     public static readonly Error TravelerNotFound = new(ErrorKind.NotFound, "traveler-not-found");
 
     /// <summary>The trip does not exist, or belongs to a group the caller is not in.</summary>
@@ -70,7 +84,7 @@ public static class TripsErrors
     /// <summary>An invalid field.</summary>
     /// <param name="field">The field, one of the <c>_FIELD</c> constants.</param>
     /// <param name="reason">Why, one of <see cref="REQUIRED"/>, <see cref="TOO_LONG"/>, <see cref="NOT_AN_IMAGE"/>,
-    /// <see cref="TOO_LARGE"/> and <see cref="IN_THE_FUTURE"/>.</param>
+    /// <see cref="TOO_LARGE"/>, <see cref="IN_THE_FUTURE"/> and <see cref="MALFORMED"/>.</param>
     /// <returns>The error, whose code is the field and the reason, such as <c>name-required</c>.</returns>
     public static Error Invalid(string field, string reason) => new(ErrorKind.Invalid, $"{field}-{reason}", field);
 

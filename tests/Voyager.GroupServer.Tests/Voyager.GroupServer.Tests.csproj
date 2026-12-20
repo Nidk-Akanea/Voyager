@@ -10,6 +10,10 @@
     <ProjectReference Include="..\plugin-fixtures\ThrowsOnConfigure\ThrowsOnConfigure.csproj" ReferenceOutputAssembly="false" />
     <!-- Shared with the plugin host tests: copies those built plugins into a temporary folder. -->
     <Compile Include="..\Voyager.PluginHost.Tests\PluginFolder.cs" Link="PluginFolder.cs" />
+    <!-- Shared with the core tests: the storage of the trips, in memory, that replaces PostgreSQL behind the services. -->
+    <Compile Include="..\Voyager.Core.Tests\Support\InMemoryTravelerRepository.cs" Link="Support\InMemoryTravelerRepository.cs" />
+    <Compile Include="..\Voyager.Core.Tests\Support\InMemoryTripRepository.cs" Link="Support\InMemoryTripRepository.cs" />
+    <Compile Include="..\Voyager.Core.Tests\Support\TestImages.cs" Link="Support\TestImages.cs" />
   </ItemGroup>
 
   <ItemGroup>

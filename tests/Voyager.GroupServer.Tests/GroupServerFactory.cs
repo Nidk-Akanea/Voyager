@@ -30,6 +30,8 @@ namespace Voyager.GroupServer.Tests;
 /// <param name="remoteAddress">The address every call seems to come from, or null for a call from inside the process.</param>
 /// <param name="seqServerUrl">The Seq server to write logs to, or null for none.</param>
 /// <param name="logDirectory">The folder for log files, or null for none.</param>
+/// <param name="configureServices">Replaces services of the server after its own, such as the storage of the trips, or
+/// null for none.</param>
 internal sealed class GroupServerFactory(
     string? environment = null,
     bool developmentIdentity = true,
@@ -39,7 +41,8 @@ internal sealed class GroupServerFactory(
     string? connectionString = null,
     IPAddress? remoteAddress = null,
     string? seqServerUrl = null,
-    string? logDirectory = null)
+    string? logDirectory = null,
+    Action<IServiceCollection>? configureServices = null)
     : WebApplicationFactory<Program>
 {
     #region Fields
@@ -120,6 +123,8 @@ internal sealed class GroupServerFactory(
             {
                 services.AddSingleton<IStartupFilter>(new RemoteAddressFilter(remoteAddress));
             }
+
+            configureServices?.Invoke(services);
         });
     }
 

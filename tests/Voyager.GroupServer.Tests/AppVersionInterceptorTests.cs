@@ -68,7 +68,7 @@ public sealed class AppVersionInterceptorTests
         var details = Google.Rpc.Status.Parser.ParseFrom(exception.Trailers.GetValueBytes("grpc-status-details-bin"));
         var info = details.Details.Should().ContainSingle().Which.Unpack<Google.Rpc.ErrorInfo>();
         info.Reason.Should().Be(AppVersionInterceptor.TOO_OLD_REASON);
-        info.Domain.Should().Be(AppVersionInterceptor.ERROR_DOMAIN);
+        info.Domain.Should().Be(Refusal.ERROR_DOMAIN);
     }
 
     #endregion Public Methods

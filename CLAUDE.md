@@ -35,11 +35,13 @@ Détails : [docs/vision.md](docs/vision.md). Vocabulaire : [docs/glossaire.md](d
   Velopack, écran de démarrage), la preuve des plugins (SDK, `Voyager.PluginHost`, deux plugins de
   démonstration, versions par composant, `/new-plugin`). De la gestion des plugins sur le poste (PR 26 à 31), seuls
   l'examen et l'extraction d'un paquet restent (`Voyager.PluginHost/Packages`), pour la gestion sur le serveur.
-  Le cœur du voyage et des voyageurs est construit (`Voyager.Core/Trips`) et son stockage PostgreSQL aussi
-  (`Voyager.Persistence`, première migration appliquée au démarrage du serveur) : étapes 1 et 2 sur 4 de la
-  [spec](docs/specs/projet-voyage-et-voyageurs.md) ; il n'a pas encore de service ni d'écran. Aucune release publiée.
-- **La suite** : finir la première brique du cœur, le voyage et ses voyageurs, en deux étapes : le contrat gRPC et
-  les services du serveur, puis les écrans. Chaque étape se fait **sur demande**.
+  Le cœur du voyage et des voyageurs est construit (`Voyager.Core/Trips`), avec son stockage PostgreSQL
+  (`Voyager.Persistence`, première migration appliquée au démarrage du serveur) et ses services gRPC
+  (`voyager.trips.v1`, et `voyager.accounts.v1` qui donne le compte et les groupes de l'appelant, en attendant les
+  comptes : celui de développement) : étapes 1 à 3 sur 4 de la [spec](docs/specs/projet-voyage-et-voyageurs.md) ;
+  il n'a pas encore d'écran. Aucune release publiée.
+- **La suite** : finir la première brique du cœur, le voyage et ses voyageurs, avec ses écrans (étape 4), **sur
+  demande**.
 - **Décisions prises** : ADR 0002 à 0013 et 0015 à 0020 ([index](docs/adr/README.md)) ; l'ADR-0014 est
   proposée, révisée au lot 2c de la bascule.
 

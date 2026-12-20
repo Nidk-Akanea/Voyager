@@ -16,10 +16,13 @@ public static class DevelopmentIdentity
     public const string SCHEME = "Development";
 
     /// <summary>The claim that carries the account of the caller (the OpenID Connect subject).</summary>
-    public const string SUBJECT_CLAIM = "sub";
+    public const string SUBJECT_CLAIM = SignedInAccount.SUBJECT_CLAIM;
 
     /// <summary>The development account.</summary>
     public static readonly Guid AccountId = Guid.Parse("01960000-0000-7000-8000-000000000001");
+
+    /// <summary>The name of the development account, which the app proposes for its profile.</summary>
+    public const string DISPLAY_NAME = "Traveler A";
 
     /// <summary>The development group, which has every plugin enabled.</summary>
     public static readonly Guid GroupId = Guid.Parse("01960000-0000-7000-8000-000000000002");

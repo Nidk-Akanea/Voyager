@@ -36,7 +36,9 @@ E0 (cadrage) et E9 (plateforme modulaire) sont transverses et commencent tout de
 - [x] ADR : authentification des membres et invitations (indispensable avant toute mise en ligne,
   ADR-0010, et avant la première brique du cœur, ADR-0018 ; un compte sur chaque serveur, Q52)
   ([ADR-0019](adr/0019-authentification-et-invitations.md), acceptée) ; l'identité de développement est
-  construite (bascule, lot 1) ; reste une spec des comptes, des groupes et des invitations ; avec la
+  construite (bascule, lot 1) ; reste une spec des comptes, des groupes et des invitations (l'utilisateur
+  s'intéresse à la connexion avec un compte Google, que l'ADR prévoit d'ajouter à la page de connexion) ; cette
+  spec part du contrat `voyager.accounts.v1` (`GetMyAccount`), déjà servi par l'identité de développement ; avec la
   connexion réelle, contrôler la version de l'application **avant** l'authentification, pour qu'une
   application trop ancienne entende « mettez à jour » et non « connectez-vous »
 - [ ] ADR : mise en ligne — choix de l'hébergeur, RGPD, sauvegardes, proxy HTTPS, sondes de santé
@@ -146,7 +148,18 @@ E0 (cadrage) et E9 (plateforme modulaire) sont transverses et commencent tout de
   - [ ] Socle : le voyage et les voyageurs (personnes réutilisables, l'utilisateur en est un), au strict
     minimum, sans membres ni invitations :
     [projet-voyage-et-voyageurs](specs/projet-voyage-et-voyageurs.md) (réécrite pour le client-serveur,
-    validée le 2026-11-18)
+    validée le 2026-11-18), en quatre étapes :
+    - [x] 1 — le cœur (`Voyager.Core/Trips`)
+    - [x] 2 — le stockage PostgreSQL (`Voyager.Persistence`, première migration)
+    - [x] 3 — les contrats gRPC (`voyager.trips.v1`, `voyager.accounts.v1`) et les services du serveur ; une
+      double suppression répond « introuvable », et créer un voyageur depuis un voyage se fait en deux appels
+      (déclarer, puis ajouter), choix de l'utilisateur
+    - [ ] 4 — les écrans ; permettre les nouvelles méthodes à la page (`ALLOWED_METHODS` de `serverApi.ts`) et
+      exporter leurs clients (`@voyager/grpc-client`)
+  - [ ] Avatars et performance, à reprendre si les écrans deviennent lents : le stockage lit les avatars (jusqu'à
+    2 Mo chacun) pour les listes, que le serveur n'envoie pourtant pas, et réécrit l'avatar à chaque changement
+    d'un voyageur, même quand il ne change pas ; le contrat ne dit pas quand un avatar a changé (une empreinte ou
+    une révision dans `Traveler` s'ajouterait sans rupture), si bien que l'écran le redemande à chaque ouverture
 - [ ] Noter des envies : thèmes, destinations, activités
 - [ ] Trier, préciser, regrouper les envies (affinage)
 

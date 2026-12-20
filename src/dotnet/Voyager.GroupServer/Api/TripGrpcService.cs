@@ -1,0 +1,135 @@
+using Grpc.Core;
+
+using Voyager.Contracts.Trips.V1;
+using Voyager.Core.Trips;
+using Voyager.Core.Trips.UseCases;
+
+namespace Voyager.GroupServer.Api;
+
+/// <summary>
+/// The trips of the caller's groups (proto/voyager/trips/v1/trips.proto): each method runs a use case of the core, which
+/// checks that the caller is a member of the group of the trip, and turns its refusal into a gRPC status.
+/// </summary>
+/// <param name="createTrip">Creates a trip.</param>
+/// <param name="listTrips">Lists the trips of a group.</param>
+/// <param name="getTrip">Gives a trip with its travelers.</param>
+/// <param name="renameTrip">Renames a trip.</param>
+/// <param name="deleteTrip">Deletes a trip.</param>
+/// <param name="addTravelerToTrip">Adds a traveler to a trip.</param>
+/// <param name="removeTravelerFromTrip">Takes a traveler out of a trip.</param>
+/// <param name="logger">Records the changes, by their identifiers only: a name is personal data.</param>
+public sealed partial class TripGrpcService(
+    CreateTrip createTrip,
+    ListTrips listTrips,
+    GetTrip getTrip,
+    RenameTrip renameTrip,
+    DeleteTrip deleteTrip,
+    AddTravelerToTrip addTravelerToTrip,
+    RemoveTravelerFromTrip removeTravelerFromTrip,
+    ILogger<TripGrpcService> logger)
+    : TripService.TripServiceBase
+{
+    #region Private Methods
+
+    // A creation sent again is logged again: it answers as the first time.
+    [LoggerMessage(Level = LogLevel.Information, Message = "Trip {TripId} created in group {GroupId}")]
+    private static partial void LogTripCreated(ILogger logger, Guid tripId, Guid groupId);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Trip {TripId} deleted")]
+    private static partial void LogTripDeleted(ILogger logger, Guid tripId);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Trip {TripId} renamed")]
+    private static partial void LogTripRenamed(ILogger logger, Guid tripId);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Traveler {TravelerId} added to trip {TripId}")]
+    private static partial void LogTravelerAdded(ILogger logger, Guid travelerId, Guid tripId);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Traveler {TravelerId} removed from trip {TripId}")]
+    private static partial void LogTravelerRemoved(ILogger logger, Guid travelerId, Guid tripId);
+
+
+    #endregion Private Methods
+
+    #region Public Methods
+
+    /// <inheritdoc />
+    public override async Task<AddTravelerToTripResponse> AddTravelerToTrip(AddTravelerToTripRequest request, ServerCallContext context)
+    {
+        var caller = Caller.Of(context);
+        var command = new AddTravelerToTrip.Command(caller, TripsMessages.Trip(request.TripId), TripsMessages.Traveler(request.TravelerId));
+        var trip = Refusal.ValueOrThrow(await addTravelerToTrip.ExecuteAsync(command, context.CancellationToken));
+        LogTravelerAdded(logger, command.Traveler.Value, trip.Id.Value);
+        return new AddTravelerToTripResponse { Trip = TripsMessages.ToMessage(trip, caller) };
+    }
+
+    /// <inheritdoc />
+    public override async Task<CreateTripResponse> CreateTrip(CreateTripRequest request, ServerCallContext context)
+    {
+        var caller = Caller.Of(context);
+        var command = new CreateTrip.Command(
+            caller,
+            new TripId(TripsMessages.NewId(request.TripId)),
+            TripsMessages.Group(request.GroupId),
+            request.Name);
+
+        var trip = Refusal.ValueOrThrow(await createTrip.ExecuteAsync(command, context.CancellationToken));
+        LogTripCreated(logger, trip.Id.Value, trip.GroupId.Value);
+        return new CreateTripResponse { Trip = TripsMessages.ToMessage(trip, caller) };
+    }
+
+    /// <inheritdoc />
+    public override async Task<DeleteTripResponse> DeleteTrip(DeleteTripRequest request, ServerCallContext context)
+    {
+        var command = new DeleteTrip.Command(Caller.Of(context), TripsMessages.Trip(request.TripId));
+        Refusal.ValueOrThrow(await deleteTrip.ExecuteAsync(command, context.CancellationToken));
+        LogTripDeleted(logger, command.Id.Value);
+        return new DeleteTripResponse();
+    }
+
+    /// <inheritdoc />
+    public override async Task<GetTripResponse> GetTrip(GetTripRequest request, ServerCallContext context)
+    {
+        var caller = Caller.Of(context);
+        var view = Refusal.ValueOrThrow(await getTrip.ExecuteAsync(new GetTrip.Command(caller, TripsMessages.Trip(request.TripId)), context.CancellationToken));
+
+        var response = new GetTripResponse { Trip = TripsMessages.ToMessage(view.Trip, caller) };
+        response.Travelers.AddRange(view.Travelers.Select(traveler => TripsMessages.ToMessage(traveler, caller)));
+        return response;
+    }
+
+    /// <inheritdoc />
+    public override async Task<ListTripsResponse> ListTrips(ListTripsRequest request, ServerCallContext context)
+    {
+        var caller = Caller.Of(context);
+        var command = new ListTrips.Command(caller, TripsMessages.Group(request.GroupId));
+        var trips = Refusal.ValueOrThrow(await listTrips.ExecuteAsync(command, context.CancellationToken));
+
+        var response = new ListTripsResponse();
+        response.Trips.AddRange(trips.Select(trip => TripsMessages.ToMessage(trip, caller)));
+        return response;
+    }
+
+    /// <inheritdoc />
+    public override async Task<RemoveTravelerFromTripResponse> RemoveTravelerFromTrip(
+        RemoveTravelerFromTripRequest request,
+        ServerCallContext context)
+    {
+        var caller = Caller.Of(context);
+        var command = new RemoveTravelerFromTrip.Command(caller, TripsMessages.Trip(request.TripId), TripsMessages.Traveler(request.TravelerId));
+        var trip = Refusal.ValueOrThrow(await removeTravelerFromTrip.ExecuteAsync(command, context.CancellationToken));
+        LogTravelerRemoved(logger, command.Traveler.Value, trip.Id.Value);
+        return new RemoveTravelerFromTripResponse { Trip = TripsMessages.ToMessage(trip, caller) };
+    }
+
+    /// <inheritdoc />
+    public override async Task<RenameTripResponse> RenameTrip(RenameTripRequest request, ServerCallContext context)
+    {
+        var caller = Caller.Of(context);
+        var command = new RenameTrip.Command(caller, TripsMessages.Trip(request.TripId), request.Name);
+        var trip = Refusal.ValueOrThrow(await renameTrip.ExecuteAsync(command, context.CancellationToken));
+        LogTripRenamed(logger, trip.Id.Value);
+        return new RenameTripResponse { Trip = TripsMessages.ToMessage(trip, caller) };
+    }
+
+    #endregion Public Methods
+}

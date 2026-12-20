@@ -41,16 +41,22 @@ builder.Services.AddSingleton<DatabaseHealth>();
 // Aspire gives the connection string of the "voyager" database; without one, the database is reported unavailable.
 var databaseConnection = "voyager";
 var connectionString = builder.Configuration.GetConnectionString(databaseConnection);
+var hasDatabase = !string.IsNullOrWhiteSpace(connectionString);
 if (!string.IsNullOrWhiteSpace(connectionString))
 {
     builder.Services.AddVoyagerPostgreSql(connectionString);
 }
 
+builder.Services.AddTrips(hasDatabase);
 builder.Services.AddServerPlugins(builder.Environment);
 builder.AddGroupServerAuthentication();
 
 // The desktop app calls the server through its main process (ADR-0019, decision 4): gRPC-Web, without CORS.
-builder.Services.AddGrpc(options => options.Interceptors.Add<AppVersionInterceptor>());
+builder.Services.AddGrpc(options =>
+{
+    options.Interceptors.Add<AppVersionInterceptor>();
+    options.Interceptors.Add<DatabaseUnavailableInterceptor>();
+});
 
 // Disposed even when startup fails, so that the last logs still reach their destination.
 await using var app = builder.Build();
@@ -64,7 +70,7 @@ try
         GroupServerLog.DevelopmentIdentityOn(app.Logger);
     }
 
-    if (string.IsNullOrWhiteSpace(connectionString))
+    if (!hasDatabase)
     {
         GroupServerLog.NoDatabase(app.Logger, databaseConnection);
     }
@@ -74,7 +80,7 @@ try
 
     app.LoadPlugins();
 
-    if (!string.IsNullOrWhiteSpace(connectionString))
+    if (hasDatabase)
     {
         await app.MigrateDatabaseAsync();
     }
@@ -85,6 +91,7 @@ try
 
     app.MapGrpcService<DiagnosticsGrpcService>().RequireAuthorization();
     app.MapGrpcService<PluginHostGrpcService>().RequireAuthorization();
+    app.MapTrips(hasDatabase);
     app.MapDefaultEndpoints();
 
     await app.RunAsync();

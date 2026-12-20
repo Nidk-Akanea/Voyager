@@ -1,0 +1,317 @@
+syntax = "proto3";
+
+package voyager.trips.v1;
+
+import "google/type/date.proto";
+
+option csharp_namespace = "Voyager.Contracts.Trips.V1";
+
+// The trips and their travelers (spec docs/specs/projet-voyage-et-voyageurs.md). The server runs the rules of the core
+// and checks, at each call, that the caller may see and change what it names.
+//
+// Refusals carry a google.rpc.ErrorInfo of the domain "voyager", whose reason the app translates:
+// - INVALID_ARGUMENT for a field that is refused, with its field in the metadata "field": NAME_REQUIRED, NAME_TOO_LONG,
+//   NICKNAME_TOO_LONG, DESCRIPTION_TOO_LONG, BIRTH_DATE_IN_THE_FUTURE, BIRTH_DATE_MALFORMED (not a full, existing
+//   date), AVATAR_NOT_AN_IMAGE, AVATAR_TOO_LARGE, ID_REQUIRED, ID_MALFORMED (an identifier to create that is not a
+//   UUID written with hyphens; an identifier that names something is just not found);
+// - NOT_FOUND: TRIP_NOT_FOUND (also for a trip of a group the caller is not in), TRAVELER_NOT_FOUND (also for a traveler
+//   the caller may not see or change), AVATAR_NOT_FOUND;
+// - PERMISSION_DENIED: NOT_A_MEMBER, NOT_THE_CREATOR, PROFILE_CANNOT_BE_DELETED;
+// - ALREADY_EXISTS: ID_ALREADY_USED, PROFILE_ALREADY_EXISTS.
+// UNAVAILABLE when the database of the server does not answer: the call may not have been done, and sending it again is
+// safe. RESOURCE_EXHAUSTED, without ErrorInfo, for a request of more than 4 MiB, which the server does not read: the app
+// checks the size of an avatar before sending it, and takes this status for AVATAR_TOO_LARGE.
+//
+// A creation names the identifier the app made for it (a UUID v7): sent again with the same content, it answers as the
+// first time and creates nothing more (ADR-0018, decision 2). Deleting something already deleted gives NOT_FOUND.
+
+// The travelers of the caller: the people the caller declared, profile included. Only their owner changes them.
+service TravelerService {
+  // Creates the profile of the caller: the traveler the caller is, asked at the first connection to a server. A user
+  // has one; PROFILE_ALREADY_EXISTS for a second one.
+  rpc CreateMyProfile(CreateMyProfileRequest) returns (CreateMyProfileResponse);
+  // Declares a person the caller travels with.
+  rpc DeclareTraveler(DeclareTravelerRequest) returns (DeclareTravelerResponse);
+  // Lists the travelers of the caller, profile included, in the order they were declared. Without their avatars.
+  rpc ListMyTravelers(ListMyTravelersRequest) returns (ListMyTravelersResponse);
+  // Changes a traveler of the caller. The last change wins.
+  rpc UpdateTraveler(UpdateTravelerRequest) returns (UpdateTravelerResponse);
+  // Deletes a traveler of the caller for good, and takes it out of every trip it is in. Never the profile.
+  rpc DeleteTraveler(DeleteTravelerRequest) returns (DeleteTravelerResponse);
+  // Lists the trips a traveler of the caller is in, among those of the caller's groups: the warning before a deletion
+  // names them.
+  rpc ListTripsOfTraveler(ListTripsOfTravelerRequest) returns (ListTripsOfTravelerResponse);
+  // Sends the avatar of a traveler the caller sees: one of the caller's, or one in a trip of the caller's groups.
+  // AVATAR_NOT_FOUND when the traveler has none.
+  rpc GetTravelerAvatar(GetTravelerAvatarRequest) returns (GetTravelerAvatarResponse);
+}
+
+// The trips of the caller's groups. Any member sees them, renames them and changes their travelers; only the creator
+// of a trip deletes it.
+service TripService {
+  // Creates a trip in a group of the caller. The caller is its creator and, with a profile, its first traveler.
+  rpc CreateTrip(CreateTripRequest) returns (CreateTripResponse);
+  // Lists the trips of a group of the caller, in the order they were created.
+  rpc ListTrips(ListTripsRequest) returns (ListTripsResponse);
+  // Returns a trip with its travelers in full, as every member of its group sees them. Without their avatars.
+  rpc GetTrip(GetTripRequest) returns (GetTripResponse);
+  // Renames a trip. The last change wins.
+  rpc RenameTrip(RenameTripRequest) returns (RenameTripResponse);
+  // Deletes a trip for good. Only its creator may; its travelers stay.
+  rpc DeleteTrip(DeleteTripRequest) returns (DeleteTripResponse);
+  // Adds one of the caller's travelers to a trip, after the others. Adding one that is already there changes nothing.
+  rpc AddTravelerToTrip(AddTravelerToTripRequest) returns (AddTravelerToTripResponse);
+  // Takes a traveler out of a trip, whoever owns it. Taking out one that is not there changes nothing.
+  rpc RemoveTravelerFromTrip(RemoveTravelerFromTripRequest) returns (RemoveTravelerFromTripResponse);
+}
+
+// A traveler: a person who makes trips. Personal data: seen in full by the members of the groups of its trips.
+message Traveler {
+  // Identifier of the traveler, a UUID.
+  string traveler_id = 1;
+  // Whether this is the profile of its owner: the traveler the owner is.
+  bool is_profile = 2;
+  // Whether the caller owns the traveler: only then may the caller change, delete or add it to a trip.
+  bool is_mine = 3;
+  // Name, 1 to 100 characters.
+  string name = 4;
+  // Nickname, which the screens show when there is one. Empty when there is none.
+  string nickname = 5;
+  // Date of birth, a calendar date. Not set when unknown.
+  google.type.Date birth_date = 6;
+  // Free text, 500 characters at most. Empty when there is none.
+  string description = 7;
+  // Format of the avatar, to ask with TravelerService.GetTravelerAvatar. AVATAR_FORMAT_UNSPECIFIED when there is none:
+  // the screens show the initials.
+  AvatarFormat avatar_format = 8;
+}
+
+// Format of an avatar, recognized by what the file holds.
+enum AvatarFormat {
+  // No avatar.
+  AVATAR_FORMAT_UNSPECIFIED = 0;
+  // A PNG image.
+  AVATAR_FORMAT_PNG = 1;
+  // A JPEG image.
+  AVATAR_FORMAT_JPEG = 2;
+  // A WebP image.
+  AVATAR_FORMAT_WEBP = 3;
+}
+
+// What a user types about a traveler. The texts are cleaned of spaces at both ends and of control and bidirectional
+// characters; only the description keeps its line breaks.
+message TravelerDetails {
+  // Name: required, 1 to 100 characters.
+  string name = 1;
+  // Nickname: 50 characters at most. Empty for none.
+  string nickname = 2;
+  // Date of birth: at most one day after the server's day (UTC), so that a user ahead of UTC can type their today. Not
+  // set when unknown.
+  google.type.Date birth_date = 3;
+  // Description: 500 characters at most. Empty for none.
+  string description = 4;
+}
+
+// A trip of a group.
+message Trip {
+  // Identifier of the trip, a UUID.
+  string trip_id = 1;
+  // Identifier of its group, a UUID.
+  string group_id = 2;
+  // Name, 1 to 100 characters.
+  string name = 3;
+  // Whether the caller created the trip: only then may the caller delete it.
+  bool created_by_me = 4;
+  // Identifiers of its travelers, once each, in the order they were added.
+  repeated string traveler_ids = 5;
+}
+
+// Request of TravelerService.CreateMyProfile.
+message CreateMyProfileRequest {
+  // Identifier of the profile, a UUID the app made.
+  string traveler_id = 1;
+  // What the user typed about themselves.
+  TravelerDetails details = 2;
+  // Avatar: a PNG, JPEG or WebP image, 2 MiB at most. Not set for none.
+  optional bytes avatar = 3;
+}
+
+// Response of TravelerService.CreateMyProfile.
+message CreateMyProfileResponse {
+  // The profile.
+  Traveler traveler = 1;
+}
+
+// Request of TravelerService.DeclareTraveler.
+message DeclareTravelerRequest {
+  // Identifier of the traveler, a UUID the app made.
+  string traveler_id = 1;
+  // What the user typed about the traveler.
+  TravelerDetails details = 2;
+  // Avatar: a PNG, JPEG or WebP image, 2 MiB at most. Not set for none.
+  optional bytes avatar = 3;
+}
+
+// Response of TravelerService.DeclareTraveler.
+message DeclareTravelerResponse {
+  // The traveler.
+  Traveler traveler = 1;
+}
+
+// Request of TravelerService.ListMyTravelers. Intentionally empty.
+message ListMyTravelersRequest {}
+
+// Response of TravelerService.ListMyTravelers.
+message ListMyTravelersResponse {
+  // The travelers of the caller, profile included, in the order they were declared.
+  repeated Traveler travelers = 1;
+}
+
+// Request of TravelerService.UpdateTraveler.
+message UpdateTravelerRequest {
+  // The traveler.
+  string traveler_id = 1;
+  // The new texts and date of birth: they replace the former ones, all of them.
+  TravelerDetails details = 2;
+  // What to do with the avatar. Neither set: keep it.
+  oneof avatar_change {
+    // Put this image in place of the avatar: a PNG, JPEG or WebP image, 2 MiB at most.
+    bytes new_avatar = 3;
+    // True to take the avatar away.
+    bool remove_avatar = 4;
+  }
+}
+
+// Response of TravelerService.UpdateTraveler.
+message UpdateTravelerResponse {
+  // The changed traveler.
+  Traveler traveler = 1;
+}
+
+// Request of TravelerService.DeleteTraveler.
+message DeleteTravelerRequest {
+  // The traveler.
+  string traveler_id = 1;
+}
+
+// Response of TravelerService.DeleteTraveler. Intentionally empty.
+message DeleteTravelerResponse {}
+
+// Request of TravelerService.ListTripsOfTraveler.
+message ListTripsOfTravelerRequest {
+  // The traveler, one of the caller's.
+  string traveler_id = 1;
+}
+
+// Response of TravelerService.ListTripsOfTraveler.
+message ListTripsOfTravelerResponse {
+  // The trips, in the order they were created.
+  repeated Trip trips = 1;
+}
+
+// Request of TravelerService.GetTravelerAvatar.
+message GetTravelerAvatarRequest {
+  // The traveler.
+  string traveler_id = 1;
+}
+
+// Response of TravelerService.GetTravelerAvatar.
+message GetTravelerAvatarResponse {
+  // The bytes of the image, as the user chose it.
+  bytes content = 1;
+  // Its format: the app shows it as such, and never guesses it from the bytes.
+  AvatarFormat format = 2;
+}
+
+// Request of TripService.CreateTrip.
+message CreateTripRequest {
+  // Identifier of the trip, a UUID the app made.
+  string trip_id = 1;
+  // The group of the trip, one of the caller's (AccountService.GetMyAccount).
+  string group_id = 2;
+  // Name, as typed.
+  string name = 3;
+}
+
+// Response of TripService.CreateTrip.
+message CreateTripResponse {
+  // The trip.
+  Trip trip = 1;
+}
+
+// Request of TripService.ListTrips.
+message ListTripsRequest {
+  // The group, one of the caller's.
+  string group_id = 1;
+}
+
+// Response of TripService.ListTrips.
+message ListTripsResponse {
+  // The trips of the group, in the order they were created.
+  repeated Trip trips = 1;
+}
+
+// Request of TripService.GetTrip.
+message GetTripRequest {
+  // The trip.
+  string trip_id = 1;
+}
+
+// Response of TripService.GetTrip.
+message GetTripResponse {
+  // The trip.
+  Trip trip = 1;
+  // Its travelers in full, in the order of trip.traveler_ids.
+  repeated Traveler travelers = 2;
+}
+
+// Request of TripService.RenameTrip.
+message RenameTripRequest {
+  // The trip.
+  string trip_id = 1;
+  // The new name, as typed.
+  string name = 2;
+}
+
+// Response of TripService.RenameTrip.
+message RenameTripResponse {
+  // The renamed trip.
+  Trip trip = 1;
+}
+
+// Request of TripService.DeleteTrip.
+message DeleteTripRequest {
+  // The trip.
+  string trip_id = 1;
+}
+
+// Response of TripService.DeleteTrip. Intentionally empty.
+message DeleteTripResponse {}
+
+// Request of TripService.AddTravelerToTrip.
+message AddTravelerToTripRequest {
+  // The trip.
+  string trip_id = 1;
+  // The traveler, one of the caller's.
+  string traveler_id = 2;
+}
+
+// Response of TripService.AddTravelerToTrip.
+message AddTravelerToTripResponse {
+  // The trip with the traveler.
+  Trip trip = 1;
+}
+
+// Request of TripService.RemoveTravelerFromTrip.
+message RemoveTravelerFromTripRequest {
+  // The trip.
+  string trip_id = 1;
+  // The traveler.
+  string traveler_id = 2;
+}
+
+// Response of TripService.RemoveTravelerFromTrip.
+message RemoveTravelerFromTripResponse {
+  // The trip without the traveler.
+  Trip trip = 1;
+}

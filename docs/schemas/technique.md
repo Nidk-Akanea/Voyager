@@ -294,19 +294,21 @@ flowchart LR
 ## Le voyage et les voyageurs dans le cœur
 
 Première brique du cœur ([spec](../specs/projet-voyage-et-voyageurs.md)). Pour l'instant existent le domaine `Trips` de
-`Voyager.Core` (les entités, leurs règles, les cas d'usage et les ports) et son stockage PostgreSQL
-(`Voyager.Persistence`). Les services du serveur et les écrans viennent ensuite.
+`Voyager.Core` (les entités, leurs règles, les cas d'usage et les ports), son stockage PostgreSQL
+(`Voyager.Persistence`) et ses services gRPC sur le serveur du groupe (`voyager.trips.v1`, avec
+`voyager.accounts.v1` qui dit à l'application qui elle est et quels sont ses groupes). Les écrans viennent ensuite.
 
 ```mermaid
 flowchart LR
-    Host["Serveur du groupe<br/>(plus tard : services gRPC)"] -->|"commande + appelant"| UC["Cas d'usage<br/>Trips/UseCases"]
+    App["Application"] -->|"gRPC-Web : voyager.trips.v1"| Host["Serveur du groupe<br/>TravelerGrpcService · TripGrpcService"]
+    Host -->|"commande + appelant"| UC["Cas d'usage<br/>Trips/UseCases"]
     UC --> Rules["Traveler · Trip · Avatar<br/>règles et validation"]
     UC -. "port" .-> TR["ITravelerRepository"]
     UC -. "port" .-> TP["ITripRepository"]
     UC -. "port" .-> GM["IGroupMembership"]
     TR --> Store["Stockage PostgreSQL<br/>Voyager.Persistence"]
     TP --> Store
-    GM --> Groups["Groupes et comptes<br/>(plus tard ; identité de développement)"]
+    GM --> Groups["Groupes et comptes<br/>(plus tard ; DevelopmentAccounts en attendant)"]
 ```
 
 - **Le cœur ne connaît ni la base ni le réseau** : il reçoit l'appelant (`UserId`) dans chaque commande et parle
@@ -317,6 +319,14 @@ flowchart LR
   ne rien révéler), tout membre le renomme, seul son créateur le supprime ; un voyageur n'est modifié et supprimé
   que par son propriétaire.
 - **Une création renvoyée deux fois** (même identifiant, même appelant, même contenu) réussit sans doublon.
+- **Les services traduisent sans décider** : l'appelant vient de l'authentification, jamais de la requête ; le groupe
+  d'un voyage à créer ou à lister est nommé par la requête (ADR-0020, décision 2) ; un refus du cœur devient un
+  statut gRPC avec sa raison (`google.rpc.ErrorInfo`), et une base qui ne répond pas devient `UNAVAILABLE`
+  (`DatabaseUnavailableInterceptor`). Les listes n'envoient jamais les avatars (2 Mo chacun) : l'écran les demande un
+  par un (`GetTravelerAvatar`), avec leur format.
+- **En attendant les comptes et les groupes** (ADR-0019), `DevelopmentAccounts` répond : le compte de développement
+  (« Traveler A »), membre du seul groupe de développement. Sans l'identité de développement, aucun appel n'est
+  connecté, et donc aucun n'est servi.
 
 ### Le stockage
 

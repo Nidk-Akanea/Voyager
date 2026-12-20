@@ -8,6 +8,9 @@ inputs:
 plugins:
   - local: protoc-gen-es
     out: src/ts/grpc-client/src/gen
+    # Also the Google common types the contracts import (google.type.Date...); the well-known types come from
+    # @bufbuild/protobuf.
+    include_imports: true
     opt:
       - target=ts
       - import_extension=js
