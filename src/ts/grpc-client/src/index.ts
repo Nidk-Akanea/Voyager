@@ -1,11 +1,17 @@
 // Typed clients for the Voyager services, generated from proto/ (docs/conventions/grpc.md).
 import type { Client } from '@connectrpc/connect';
 
+import type { AccountService } from './gen/voyager/accounts/v1/accounts_pb.js';
 import type { DiagnosticsService } from './gen/voyager/diagnostics/v1/diagnostics_pb.js';
 import type { PluginHostService } from './gen/voyager/pluginhost/v1/pluginhost_pb.js';
+import type { TravelerService, TripService } from './gen/voyager/trips/v1/trips_pb.js';
 
+export * from './gen/voyager/accounts/v1/accounts_pb.js';
 export * from './gen/voyager/diagnostics/v1/diagnostics_pb.js';
 export * from './gen/voyager/pluginhost/v1/pluginhost_pb.js';
+export * from './gen/voyager/trips/v1/trips_pb.js';
+// google.type.Date under another name: `Date` would hide the global one wherever it is imported.
+export { type Date as CalendarDate, DateSchema as CalendarDateSchema } from './gen/google/type/date_pb.js';
 export * from './servers.js';
 // The errors of a call, for the screens that tell them apart (and their tests), without depending on Connect themselves.
 export { Code, ConnectError } from '@connectrpc/connect';
@@ -21,6 +27,9 @@ export type StartupState =
 
 /** Clients for every service the screens call, on a group server. */
 export interface VoyagerClients {
+  readonly accounts: Client<typeof AccountService>;
   readonly diagnostics: Client<typeof DiagnosticsService>;
   readonly pluginHost: Client<typeof PluginHostService>;
+  readonly travelers: Client<typeof TravelerService>;
+  readonly trips: Client<typeof TripService>;
 }

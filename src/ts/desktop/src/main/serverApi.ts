@@ -2,7 +2,13 @@
 // main process checks the origin, the server and the method, adds who is calling, and sends the call to the server. The
 // page never calls the server itself (it may show its address) and never holds a token: the real sign-in comes later,
 // and in development the server takes the development identity.
-import { DiagnosticsService, PluginHostService } from '@voyager/grpc-client';
+import {
+  AccountService,
+  DiagnosticsService,
+  PluginHostService,
+  TravelerService,
+  TripService,
+} from '@voyager/grpc-client';
 
 import type { ServerEntry } from './serverRegistry';
 
@@ -39,6 +45,25 @@ function methodsOf(service: ServiceDescriptor, names: readonly string[]): string
 export const ALLOWED_METHODS: ReadonlySet<string> = new Set([
   ...methodsOf(DiagnosticsService, ['GetServiceInfo']),
   ...methodsOf(PluginHostService, ['ListPlugins', 'GetDiagnosticFacts']),
+  ...methodsOf(AccountService, ['GetMyAccount']),
+  ...methodsOf(TravelerService, [
+    'CreateMyProfile',
+    'DeclareTraveler',
+    'ListMyTravelers',
+    'UpdateTraveler',
+    'DeleteTraveler',
+    'ListTripsOfTraveler',
+    'GetTravelerAvatar',
+  ]),
+  ...methodsOf(TripService, [
+    'CreateTrip',
+    'ListTrips',
+    'GetTrip',
+    'RenameTrip',
+    'DeleteTrip',
+    'AddTravelerToTrip',
+    'RemoveTravelerFromTrip',
+  ]),
 ]);
 
 // The headers of a gRPC-Web call that go to the server; the rest (cookies, origin) stays here.

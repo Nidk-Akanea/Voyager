@@ -1,0 +1,49 @@
+// What the screens of the trips say when a call fails: the reason the server gave (trips.proto lists them), or that the
+// server does not answer.
+import { Code, ConnectError, describeServerProblem, refusalReason } from '@voyager/grpc-client';
+
+/** The message of each reason of trips.proto the user can do something about. */
+const REASON_MESSAGES: ReadonlyMap<string, string> = new Map([
+  ['NAME_REQUIRED', 'trips-refused-name-required'],
+  ['NAME_TOO_LONG', 'trips-refused-name-too-long'],
+  ['NICKNAME_TOO_LONG', 'trips-refused-nickname-too-long'],
+  ['DESCRIPTION_TOO_LONG', 'trips-refused-description-too-long'],
+  ['BIRTH_DATE_IN_THE_FUTURE', 'trips-refused-birth-date-in-the-future'],
+  ['BIRTH_DATE_MALFORMED', 'trips-refused-birth-date-malformed'],
+  ['AVATAR_NOT_AN_IMAGE', 'trips-refused-avatar-not-an-image'],
+  ['AVATAR_TOO_LARGE', 'trips-refused-avatar-too-large'],
+  ['TRIP_NOT_FOUND', 'trips-refused-trip-not-found'],
+  ['TRAVELER_NOT_FOUND', 'trips-refused-traveler-not-found'],
+  ['NOT_A_MEMBER', 'trips-refused-not-a-member'],
+  ['NOT_THE_CREATOR', 'trips-refused-not-the-creator'],
+  ['PROFILE_CANNOT_BE_DELETED', 'trips-refused-profile-cannot-be-deleted'],
+  ['ID_ALREADY_USED', 'trips-refused-id-already-used'],
+  ['PROFILE_ALREADY_EXISTS', 'trips-refused-profile-already-exists'],
+]);
+
+/** The message that says why a call about trips or travelers failed. */
+export function failureMessageId(error: unknown): string {
+  const reason = refusalReason(error);
+  const message = reason === undefined ? undefined : REASON_MESSAGES.get(reason);
+  if (message !== undefined) {
+    return message;
+  }
+  // A request over the size the server reads: only an avatar can make one (trips.proto).
+  if (ConnectError.from(error).code === Code.ResourceExhausted) {
+    return 'trips-refused-avatar-too-large';
+  }
+  return describeServerProblem(error) === 'unreachable' ? 'trips-server-unreachable' : 'trips-failed';
+}
+
+/**
+ * Whether the server said that the identifier of a creation is already taken by something else: the first sending was
+ * done after all (its answer was lost), and the user changed the form since. The form then takes a new identifier.
+ */
+export function isIdAlreadyUsed(error: unknown): boolean {
+  return refusalReason(error) === 'ID_ALREADY_USED';
+}
+
+/** Whether the server said that the trip asked for does not exist, or no longer does. */
+export function isTripNotFound(error: unknown): boolean {
+  return refusalReason(error) === 'TRIP_NOT_FOUND';
+}

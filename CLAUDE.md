@@ -38,9 +38,9 @@ Détails : [docs/vision.md](docs/vision.md). Vocabulaire : [docs/glossaire.md](d
   Le cœur du voyage et des voyageurs est construit (`Voyager.Core/Trips`), avec son stockage PostgreSQL
   (`Voyager.Persistence`, première migration appliquée au démarrage du serveur) et ses services gRPC
   (`voyager.trips.v1`, et `voyager.accounts.v1` qui donne le compte et les groupes de l'appelant, en attendant les
-  comptes : celui de développement) : étapes 1 à 3 sur 4 de la [spec](docs/specs/projet-voyage-et-voyageurs.md) ;
-  il n'a pas encore d'écran. Aucune release publiée.
-- **La suite** : finir la première brique du cœur, le voyage et ses voyageurs, avec ses écrans (étape 4), **sur
+  comptes : celui de développement), et ses écrans (`src/ts/ui/src/features/trips` : profil, voyages, voyageurs) :
+  la [spec](docs/specs/projet-voyage-et-voyageurs.md) est faite, en quatre étapes. Aucune release publiée.
+- **La suite** : la prochaine brique du cœur ou un autre chantier (comptes et groupes, design des écrans), **sur
   demande**.
 - **Décisions prises** : ADR 0002 à 0013 et 0015 à 0020 ([index](docs/adr/README.md)) ; l'ADR-0014 est
   proposée, révisée au lot 2c de la bascule.
