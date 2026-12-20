@@ -40,8 +40,8 @@ Détails : [docs/vision.md](docs/vision.md). Vocabulaire : [docs/glossaire.md](d
   (`voyager.trips.v1`, et `voyager.accounts.v1` qui donne le compte et les groupes de l'appelant, en attendant les
   comptes : celui de développement), et ses écrans (`src/ts/ui/src/features/trips` : profil, voyages, voyageurs) :
   la [spec](docs/specs/projet-voyage-et-voyageurs.md) est faite, en quatre étapes. Aucune release publiée.
-- **La suite** : la prochaine brique du cœur ou un autre chantier (comptes et groupes, design des écrans), **sur
-  demande**.
+- **La suite** : la deuxième brique du cœur, les envies ([spec](docs/specs/projet-envies.md), validée), en quatre
+  étapes comme la première (cœur, stockage, services, écrans), **sur demande**.
 - **Décisions prises** : ADR 0002 à 0013 et 0015 à 0020 ([index](docs/adr/README.md)) ; l'ADR-0014 est
   proposée, révisée au lot 2c de la bascule.
 
