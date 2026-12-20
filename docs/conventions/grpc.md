@@ -15,8 +15,10 @@ plugins/lodging/proto/voyager/plugins/lodging/v1/lodging.proto
                                                 package voyager.plugins.lodging.v1;
 ```
 
-- Un paquet par domaine et par version majeure. Les services techniques, sans domaine métier, ont
-  aussi le leur : `voyager.diagnostics.v1` (écran « À propos »).
+- Un paquet par domaine et par version majeure : `voyager.trips.v1` (le voyage et ses voyageurs),
+  `voyager.accounts.v1` (le compte de l'appelant et ses groupes, servi par l'identité de développement en
+  attendant les comptes, ADR-0019). Les services techniques, sans domaine métier, ont aussi le leur :
+  `voyager.diagnostics.v1` (écran « À propos »).
 - `option csharp_namespace = "Voyager.Contracts.Quotes.V1";`
 
 ## Nommage
@@ -61,26 +63,36 @@ Côté C#, les adaptateurs convertissent ces types vers le domaine : `google.typ
 - Le code généré depuis `proto/` **n'est pas committé** : il est produit au build (C#) et par
   `buf generate` (TypeScript, dossiers `src/gen/` ignorés par git), en local comme en CI, avant la
   vérification des types.
-- Le premier contrat qui utilise les types Google (`google.type.Money`…) ajoute
-  `buf.build/googleapis/googleapis` aux dépendances de `buf.yaml`.
+- Les types communs de Google (`google.type.Date`, `google.type.Money`…) viennent de
+  `buf.build/googleapis/googleapis` pour Buf (`buf.yaml`, version figée dans `buf.lock`), du paquet
+  `Google.Api.CommonProtos` pour le C# (`IncludeGoogleApiCommonProtos` dans `Voyager.Contracts`), et sont générés
+  pour TypeScript avec les contrats (`include_imports` de `buf.gen.yaml`).
 
 ## Erreurs
 
 - Échec métier : code de statut gRPC adapté + détail structuré (`google.rpc.ErrorInfo`, avec une
   `reason` stable en MAJUSCULES, ex. `QUOTE_INCOMPATIBLE_WITH_COMMITMENT`).
 
-| Situation                                                   | Code                       |
-| ----------------------------------------------------------- | -------------------------- |
-| Saisie invalide                                             | `INVALID_ARGUMENT`         |
-| Objet introuvable                                           | `NOT_FOUND`                |
-| Règle métier non respectée (devis incompatible, engagement) | `FAILED_PRECONDITION`      |
-| Conflit de modification concurrente                         | `ABORTED`                  |
-| Panne technique                                             | `INTERNAL` / `UNAVAILABLE` |
+| Situation                                                                | Code                       |
+| ------------------------------------------------------------------------ | -------------------------- |
+| Saisie invalide                                                          | `INVALID_ARGUMENT`         |
+| Objet introuvable (ou que l'appelant n'a pas le droit de voir)           | `NOT_FOUND`                |
+| L'appelant voit l'objet mais n'a pas ce droit (seul le créateur…)        | `PERMISSION_DENIED`        |
+| Identifiant déjà pris, ou profil déjà créé                               | `ALREADY_EXISTS`           |
+| Règle métier non respectée (devis incompatible, engagement)              | `FAILED_PRECONDITION`      |
+| Conflit de modification concurrente                                      | `ABORTED`                  |
+| Panne technique ; base de données qui ne répond pas                      | `INTERNAL` / `UNAVAILABLE` |
+
+- Un échec attendu du cœur (`Error`) devient son statut selon sa famille (`ErrorKind` : `Invalid`, `NotFound`,
+  `NotAllowed`, `Conflict`, dans l'ordre des quatre premières lignes), et sa raison est son code en majuscules
+  (`name-required` → `NAME_REQUIRED`) ; un champ refusé est nommé dans la métadonnée `field` de l'`ErrorInfo`
+  (`Refusal` dans `Voyager.GroupServer/Api`).
 
 - Le message d'erreur est destiné aux développeurs (anglais) ; l'interface affiche un texte traduit à
   partir de la `reason`.
 - Le domaine des raisons de Voyager est `voyager`. Raisons déjà en usage : `APP_VERSION_TOO_OLD` (le serveur
-  ne sert plus cette version de l'application, ADR-0018, décision 6).
+  ne sert plus cette version de l'application, ADR-0018, décision 6), et celles du voyage et de ses voyageurs,
+  listées en tête de `proto/voyager/trips/v1/trips.proto`.
 
 ## En-têtes du client
 

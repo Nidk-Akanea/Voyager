@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package voyager.accounts.v1;
+
+option csharp_namespace = "Voyager.Contracts.Accounts.V1";
+
+// Who the caller is on this server, and the groups the caller belongs to (ADR-0019). Until the real sign-in, the server
+// answers for the development identity and its group, in development only.
+service AccountService {
+  // Returns the account of the caller and its groups: the app names the group of each call about trips with them
+  // (ADR-0020, decision 2).
+  rpc GetMyAccount(GetMyAccountRequest) returns (GetMyAccountResponse);
+}
+
+// Request of AccountService.GetMyAccount. Intentionally empty.
+message GetMyAccountRequest {}
+
+// Response of AccountService.GetMyAccount.
+message GetMyAccountResponse {
+  // Identifier of the account, a UUID. The same on every device, and on this server only.
+  string account_id = 1;
+  // Name of the account. The app proposes it as the name of the user's profile when it creates it; the two are not
+  // linked afterwards.
+  string display_name = 2;
+  // The groups the account belongs to, in the order the account joined them.
+  repeated Group groups = 3;
+}
+
+// A group the caller belongs to.
+message Group {
+  // Identifier of the group, a UUID.
+  string group_id = 1;
+}

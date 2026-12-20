@@ -1,14 +1,7 @@
-using Google.Protobuf;
-using Google.Protobuf.WellKnownTypes;
-using Google.Rpc;
-
 using Grpc.Core;
 using Grpc.Core.Interceptors;
 
 using Microsoft.Extensions.Options;
-
-using GrpcStatus = Grpc.Core.Status;
-using RpcStatus = Google.Rpc.Status;
 
 namespace Voyager.GroupServer.Api;
 
@@ -38,14 +31,8 @@ public sealed partial class AppVersionInterceptor(IOptions<GroupServerOptions> o
     /// <summary>The stable reason of the refusal, in the <c>google.rpc.ErrorInfo</c> of the status.</summary>
     public const string TOO_OLD_REASON = "APP_VERSION_TOO_OLD";
 
-    /// <summary>The domain of the reasons Voyager gives.</summary>
-    public const string ERROR_DOMAIN = "voyager";
-
     /// <summary>The message of a refused call, for developers; the app shows its own translated text for the reason.</summary>
     public const string TOO_OLD_MESSAGE = "This version of Voyager is too old for this server: update it.";
-
-    // The trailer that carries the google.rpc.Status with its details (the gRPC rich error model).
-    private const string STATUS_DETAILS_TRAILER = "grpc-status-details-bin";
 
     // A header comes from the caller: shortened, so that a strange one cannot flood the log.
     private const int MAXIMUM_LOGGED_LENGTH = 64;
@@ -62,20 +49,6 @@ public sealed partial class AppVersionInterceptor(IOptions<GroupServerOptions> o
     private static string Shorten(string? text) =>
         text is null ? string.Empty : text.Length > MAXIMUM_LOGGED_LENGTH ? text[..MAXIMUM_LOGGED_LENGTH] : text;
 
-    private static RpcException TooOld()
-    {
-        var details = new RpcStatus
-        {
-            Code = (int)StatusCode.FailedPrecondition,
-            Message = TOO_OLD_MESSAGE,
-            Details = { Any.Pack(new ErrorInfo { Reason = TOO_OLD_REASON, Domain = ERROR_DOMAIN }) },
-        };
-
-        return new RpcException(
-            new GrpcStatus(StatusCode.FailedPrecondition, TOO_OLD_MESSAGE),
-            new Metadata { { STATUS_DETAILS_TRAILER, details.ToByteArray() } });
-    }
-
     private void EnsureRecentEnough(ServerCallContext context)
     {
         if (_minimum is null)
@@ -91,7 +64,7 @@ public sealed partial class AppVersionInterceptor(IOptions<GroupServerOptions> o
 
         // An app name and a version are no personal data.
         LogRefusedCall(logger, context.Method, Shorten(context.RequestHeaders.GetValue(APP_HEADER)), Shorten(presented), _minimum);
-        throw TooOld();
+        throw Refusal.Create(StatusCode.FailedPrecondition, TOO_OLD_REASON, TOO_OLD_MESSAGE);
     }
 
     #endregion Private Methods

@@ -2,6 +2,9 @@
 version: v2
 modules:
   - path: proto
+# The Google common types (google.type.Date...): the same files as the Google.Api.CommonProtos package of the C# build.
+deps:
+  - buf.build/googleapis/googleapis
 lint:
   use:
     - STANDARD
