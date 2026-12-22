@@ -380,6 +380,21 @@ erDiagram
 - **La migration** est appliquée au démarrage du serveur ; si la base est injoignable, le serveur démarre quand même et
   la page « À propos » le dit. Elle est générée par `dotnet ef`, jamais écrite à la main.
 
+## Les envies dans le cœur
+
+Deuxième brique du cœur ([spec](../specs/projet-envies.md)), dans le domaine `Trips` : pour l'instant le cœur seul
+(étape 1 sur 4), sans stockage, service ni écran.
+
+- **Une envie** (`Wish`) appartient à un voyage ; tout membre du groupe du voyage la voit et la change. Sans type,
+  elle est « à classer ».
+- **Des listes ordonnées** : la liste principale du voyage et celle de chaque destination. Le port
+  (`IWishRepository`) garde l'ordre de chaque liste ; `WishList.Arrange` donne l'ordre affiché : chaque destination
+  suivie de ses envies.
+- **Des changements ciblés** : noter, préciser, déplacer, rattacher, détacher, supprimer sont chacun un changement
+  du port, qui garde vrai, même quand deux membres travaillent en même temps, qu'une envie rattachée est un thème ou
+  une activité, sous une destination du même voyage.
+- **Supprimer le voyage supprime ses envies** dans le même changement (`ITripRepository.DeleteAsync`).
+
 ## Un ajout hors-ligne, pas à pas (plus tard)
 
 Décidé par l'[ADR-0018](../adr/0018-client-serveur-et-copie-de-voyage.md) ; rien n'est encore construit. Le

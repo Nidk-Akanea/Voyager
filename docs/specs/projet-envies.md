@@ -66,7 +66,8 @@ classe et qu'on ordonne. Les lieux, les prix et les votes viendront avec d'autre
    (destinations, envies non rattachées, envies à classer) forment la liste principale.
 4. Une envie rattachée peut être **détachée** : elle revient à la fin de la liste principale.
 5. Changer le type d'une destination qui a des envies rattachées les **détache** toutes, après un avertissement qui
-   le dit. Changer une envie rattachée en destination la détache aussi.
+   le dit. Changer une envie rattachée en destination, ou la remettre « à classer », la détache aussi : seuls un
+   thème et une activité sont rattachés.
 
 ### Supprimer
 

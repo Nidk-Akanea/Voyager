@@ -3,7 +3,7 @@ using Voyager.Core.Shared;
 namespace Voyager.Core.Trips;
 
 /// <summary>
-/// The expected failures of the trips and the travelers, with the stable codes the interface translates.
+/// The expected failures of the trips, the travelers and the wishes, with the stable codes the interface translates.
 /// </summary>
 public static class TripsErrors
 {
@@ -27,6 +27,18 @@ public static class TripsErrors
     /// <summary>The field of the avatar of a traveler.</summary>
     public const string AVATAR_FIELD = "avatar";
 
+    /// <summary>The field of the text of a wish.</summary>
+    public const string TEXT_FIELD = "text";
+
+    /// <summary>The field of the note of a wish.</summary>
+    public const string NOTE_FIELD = "note";
+
+    /// <summary>The field of the type of a wish.</summary>
+    public const string KIND_FIELD = "kind";
+
+    /// <summary>The field of the place a wish is moved to in its list.</summary>
+    public const string POSITION_FIELD = "position";
+
     /// <summary>The text is empty, or only made of spaces and characters that are cleaned away.</summary>
     public const string REQUIRED = "required";
 
@@ -46,15 +58,27 @@ public static class TripsErrors
     public const string IN_THE_FUTURE = "in-the-future";
 
     /// <summary>
-    /// The value cannot be read: an identifier to create that is not a UUID, a date that is not a full, existing one.
+    /// The value cannot be read: an identifier to create that is not a UUID, a date that is not a full, existing one, a
+    /// type of wish that does not exist, a place in a list before the first.
     /// </summary>
     public const string MALFORMED = "malformed";
 
     /// <summary>The traveler has no avatar.</summary>
     public static readonly Error AvatarNotFound = new(ErrorKind.NotFound, "avatar-not-found");
 
+    /// <summary>The wish is not a theme or an activity: only those are attached to a destination.</summary>
+    public static readonly Error CannotBeAttached = new(ErrorKind.Invalid, "cannot-be-attached");
+
+    /// <summary>
+    /// The destination to attach a wish to does not exist, or is not in the trip of the wish: it may have been deleted.
+    /// </summary>
+    public static readonly Error DestinationNotFound = new(ErrorKind.NotFound, "destination-not-found");
+
     /// <summary>The identifier is already used by something else than what the caller sends again.</summary>
     public static readonly Error IdAlreadyUsed = new(ErrorKind.Conflict, "id-already-used");
+
+    /// <summary>The wish to attach another to is not a destination: only a destination holds wishes.</summary>
+    public static readonly Error NotADestination = new(ErrorKind.Invalid, "not-a-destination");
 
     /// <summary>The caller is not a member of the group.</summary>
     public static readonly Error NotAMember = new(ErrorKind.NotAllowed, "not-a-member");
@@ -76,6 +100,9 @@ public static class TripsErrors
 
     /// <summary>The trip does not exist, or belongs to a group the caller is not in.</summary>
     public static readonly Error TripNotFound = new(ErrorKind.NotFound, "trip-not-found");
+
+    /// <summary>The wish does not exist, or belongs to a trip of a group the caller is not in.</summary>
+    public static readonly Error WishNotFound = new(ErrorKind.NotFound, "wish-not-found");
 
     #endregion Fields
 

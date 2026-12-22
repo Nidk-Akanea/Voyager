@@ -1,0 +1,144 @@
+using NodaTime;
+
+using Voyager.Core.Shared;
+
+namespace Voyager.Core.Trips;
+
+/// <summary>
+/// A wish: an idea a member notes for a trip, a theme, a destination or an activity the group would like. Every member
+/// of the group of the trip sees it and changes it. It does not change: each change makes another wish.
+/// </summary>
+public sealed class Wish
+{
+    #region Fields
+
+    /// <summary>The most characters of a text.</summary>
+    public const int MAXIMUM_TEXT_LENGTH = 200;
+
+    /// <summary>The most characters of a note.</summary>
+    public const int MAXIMUM_NOTE_LENGTH = 1000;
+
+    #endregion Fields
+
+    #region Private Constructors
+
+    private Wish(WishId id, TripId tripId, UserId authorId, Instant createdAt, WishDetails details, WishId? destinationId)
+    {
+        Id = id;
+        TripId = tripId;
+        AuthorId = authorId;
+        CreatedAt = createdAt;
+        Text = details.Text!;
+        Note = details.Note;
+        Kind = details.Kind;
+        DestinationId = destinationId;
+    }
+
+    #endregion Private Constructors
+
+    #region Properties
+
+    /// <summary>The member who noted the wish. They may have left the group since: the wish stays.</summary>
+    public UserId AuthorId { get; }
+
+    /// <summary>Whether it may be attached to a destination: only a theme or an activity.</summary>
+    public bool CanBeAttached => Kind is WishKind.Theme or WishKind.Activity;
+
+    /// <summary>Whether wishes may be attached to it: only to a destination.</summary>
+    public bool CanHoldWishes => Kind == WishKind.Destination;
+
+    /// <summary>When the wish was noted.</summary>
+    public Instant CreatedAt { get; }
+
+    /// <summary>The destination the wish is attached to; null when it is in the main list.</summary>
+    public WishId? DestinationId { get; }
+
+    /// <summary>The identifier of the wish.</summary>
+    public WishId Id { get; }
+
+    /// <summary>The type.</summary>
+    public WishKind Kind { get; }
+
+    /// <summary>The note; null when there is none.</summary>
+    public string? Note { get; }
+
+    /// <summary>The text.</summary>
+    public string Text { get; }
+
+    /// <summary>The trip the wish belongs to.</summary>
+    public TripId TripId { get; }
+
+    #endregion Properties
+
+    #region Public Methods
+
+    /// <summary>
+    /// Makes a wish from what a member typed. It is in the main list, attached to nothing.
+    /// </summary>
+    /// <param name="id">The identifier, created by the caller.</param>
+    /// <param name="tripId">The trip.</param>
+    /// <param name="authorId">The member who notes it.</param>
+    /// <param name="createdAt">When.</param>
+    /// <param name="details">What the member typed.</param>
+    /// <returns>The wish, or why it is refused.</returns>
+    public static Result<Wish> Create(WishId id, TripId tripId, UserId authorId, Instant createdAt, WishDetails details)
+    {
+        var checkedDetails = Validate(details);
+        return checkedDetails.IsFailure
+            ? Result.Failure<Wish>(checkedDetails.Error)
+            : Result.Success(new Wish(id, tripId, authorId, createdAt, checkedDetails.Value, destinationId: null));
+    }
+
+    /// <summary>
+    /// Rebuilds a wish that was already checked, as the storage gives it back.
+    /// </summary>
+    /// <param name="id">The identifier.</param>
+    /// <param name="tripId">The trip.</param>
+    /// <param name="authorId">The author.</param>
+    /// <param name="createdAt">When it was noted.</param>
+    /// <param name="details">Its text, note and type.</param>
+    /// <param name="destinationId">The destination it is attached to; null for none.</param>
+    /// <returns>The wish.</returns>
+    public static Wish Restore(
+        WishId id,
+        TripId tripId,
+        UserId authorId,
+        Instant createdAt,
+        WishDetails details,
+        WishId? destinationId) =>
+        new(id, tripId, authorId, createdAt, details, destinationId);
+
+    /// <summary>
+    /// Checks what a member typed about a wish.
+    /// </summary>
+    /// <param name="details">What the member typed.</param>
+    /// <returns>The details cleaned, or why they are refused.</returns>
+    public static Result<WishDetails> Validate(WishDetails details)
+    {
+        ArgumentNullException.ThrowIfNull(details);
+        if (!Enum.IsDefined(details.Kind))
+        {
+            return Result.Failure<WishDetails>(TripsErrors.Invalid(TripsErrors.KIND_FIELD, TripsErrors.MALFORMED));
+        }
+
+        var text = TextField.Validate(details.Text, TripsErrors.TEXT_FIELD, MAXIMUM_TEXT_LENGTH, required: true);
+        if (text.IsFailure)
+        {
+            return Result.Failure<WishDetails>(text.Error);
+        }
+
+        var note = TextField.Validate(
+            details.Note, TripsErrors.NOTE_FIELD, MAXIMUM_NOTE_LENGTH, required: false, keepLineBreaks: true);
+        return note.IsFailure
+            ? Result.Failure<WishDetails>(note.Error)
+            : Result.Success(new WishDetails(text.Value, note.Value, details.Kind));
+    }
+
+    /// <summary>Whether this wish says the same as another: what a creation sent again has.</summary>
+    /// <param name="other">The other wish.</param>
+    /// <returns>True when they have the same text, note and type.</returns>
+    public bool SaysTheSameAs(Wish other) =>
+        other is not null && Text == other.Text && Note == other.Note && Kind == other.Kind;
+
+    #endregion Public Methods
+}

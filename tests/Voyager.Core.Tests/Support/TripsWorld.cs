@@ -8,7 +8,7 @@ namespace Voyager.Core.Tests.Support;
 
 /// <summary>
 /// The setting every test of the trips starts from: a group with two members (the user of the test and Member B),
-/// another group with Member C, the fake storage, and a clock fixed on 2026-11-18.
+/// another group with Member C, the fake storage (trips, travelers, wishes), and a clock fixed on 2026-11-18.
 /// </summary>
 internal sealed class TripsWorld
 {
@@ -17,6 +17,8 @@ internal sealed class TripsWorld
     public TripsWorld()
     {
         Travelers = new InMemoryTravelerRepository(Trips);
+        Wishes = new InMemoryWishRepository(Trips);
+        Trips.Deleted = Wishes.DeleteTrip;
         Groups.Add(Me, Group);
         Groups.Add(MemberB, Group);
         Groups.Add(MemberC, OtherGroup);
@@ -46,6 +48,8 @@ internal sealed class TripsWorld
 
     public InMemoryTripRepository Trips { get; } = new();
 
+    public InMemoryWishRepository Wishes { get; }
+
     #endregion Properties
 
     #region Public Methods
@@ -66,6 +70,24 @@ internal sealed class TripsWorld
         Trips.Add(trip);
         return trip;
     }
+
+    /// <summary>A wish already noted by the user of the test, at the end of its list.</summary>
+    public Wish AddWish(
+        Trip trip,
+        string text,
+        WishKind kind = WishKind.Unclassified,
+        Wish? destination = null,
+        string? note = null)
+    {
+        var details = new WishDetails(text, note, kind);
+        var wish = Wish.Restore(WishId.New(), trip.Id, Me, Clock.GetCurrentInstant(), details, destination?.Id);
+        Wishes.Add(wish);
+        return wish;
+    }
+
+    /// <summary>The texts of the wishes of a trip, in the order shown.</summary>
+    public IEnumerable<string> ShownWishes(Trip trip) =>
+        WishList.Arrange(Wishes.All.Where(wish => wish.TripId == trip.Id)).Select(wish => wish.Text);
 
     /// <summary>A trip of the main group, created by the user of the test.</summary>
     public Trip AddTripOfMyGroup(params TravelerId[] travelers) =>
