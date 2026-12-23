@@ -5,14 +5,14 @@ using Voyager.Core.Trips;
 namespace Voyager.Persistence.Trips;
 
 /// <summary>
-/// Registers the repositories of the trips and the travelers.
+/// Registers the repositories of the trips, the travelers and the wishes.
 /// </summary>
 public static class TripsPersistenceExtensions
 {
     #region Public Methods
 
     /// <summary>
-    /// Registers the repositories of the trips and the travelers, one per request like the database they use.
+    /// Registers the repositories of the trips, the travelers and the wishes, one per request like the database they use.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The same service collection, for chaining.</returns>
@@ -20,6 +20,7 @@ public static class TripsPersistenceExtensions
     {
         services.AddScoped<ITravelerRepository, TravelerRepository>();
         services.AddScoped<ITripRepository, TripRepository>();
+        services.AddScoped<IWishRepository, WishRepository>();
         return services;
     }
 

@@ -1,0 +1,41 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Voyager.Persistence.Trips;
+
+/// <summary>
+/// The table of the wishes. Deleting a trip deletes its wishes, in the same change. The author is a plain identifier,
+/// not a link: a member who left stays the author (ADR-0019).
+/// </summary>
+internal sealed class WishConfiguration : IEntityTypeConfiguration<WishRow>
+{
+    #region Public Methods
+
+    public void Configure(EntityTypeBuilder<WishRow> builder)
+    {
+        builder.ToTable("wishes");
+        builder.HasKey(row => row.Id);
+        builder.Property(row => row.Id).HasColumnName("id").ValueGeneratedNever();
+        builder.Property(row => row.TripId).HasColumnName("trip_id");
+        builder.Property(row => row.AuthorId).HasColumnName("author_id");
+        builder.Property(row => row.CreatedAt).HasColumnName("created_at");
+        builder.Property(row => row.Text).HasColumnName("text");
+        builder.Property(row => row.Note).HasColumnName("note");
+        builder.Property(row => row.Kind).HasColumnName("kind");
+        builder.Property(row => row.DestinationId).HasColumnName("destination_id");
+        builder.Property(row => row.Position).HasColumnName("position");
+
+        builder.HasOne<TripRow>().WithMany().HasForeignKey(row => row.TripId).OnDelete(DeleteBehavior.Cascade);
+
+        // No action: the repository detaches the wishes of a destination before it deletes it, and the database refuses a
+        // deletion that forgot to. Deleting a trip takes the destination and its wishes together, which is allowed.
+        builder.HasOne<WishRow>().WithMany().HasForeignKey(row => row.DestinationId).OnDelete(DeleteBehavior.NoAction);
+
+        // Each list in its order. Not unique: PostgreSQL checks a unique index row by row, so making room in a list would
+        // fail halfway. The lock of the trip (WishRepository) is what keeps two wishes from taking the same place.
+        builder.HasIndex(row => new { row.TripId, row.DestinationId, row.Position }).HasDatabaseName("ix_wishes_trip_id_destination_id_position");
+        builder.HasIndex(row => row.DestinationId).HasDatabaseName("ix_wishes_destination_id");
+    }
+
+    #endregion Public Methods
+}

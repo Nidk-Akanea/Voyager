@@ -44,7 +44,7 @@ public sealed class TripRepository(VoyagerDbContext database) : ITripRepository
 
     /// <inheritdoc />
     public async Task DeleteAsync(TripId id, CancellationToken cancellationToken) =>
-        // The rows of its travelers go with it, by the foreign key; the travelers themselves stay.
+        // The rows of its travelers and its wishes go with it, by their foreign keys; the travelers themselves stay.
         await database.Trips.Where(row => row.Id == id.Value).ExecuteDeleteAsync(cancellationToken);
 
     /// <inheritdoc />

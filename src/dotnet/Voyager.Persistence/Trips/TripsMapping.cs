@@ -57,5 +57,14 @@ internal static class TripsMapping
             row.Name,
             travelers.Select(id => new TravelerId(id)));
 
+    public static Wish ToWish(WishRow row) =>
+        Wish.Restore(
+            new WishId(row.Id),
+            new TripId(row.TripId),
+            new UserId(row.AuthorId),
+            Instant.FromDateTimeOffset(row.CreatedAt),
+            new WishDetails(row.Text, row.Note, row.Kind),
+            row.DestinationId is { } destination ? new WishId(destination) : null);
+
     #endregion Public Methods
 }

@@ -368,7 +368,20 @@ erDiagram
         uuid traveler_id PK, FK
         timestamptz added_at "ordre d'ajout"
     }
+    wishes {
+        uuid id PK
+        uuid trip_id FK
+        uuid author_id "pas de clé vers un compte"
+        timestamptz created_at "donné par le cœur"
+        text text
+        text note "facultative"
+        int kind "WishKind, 0 : à classer"
+        uuid destination_id FK "vide : liste principale"
+        int position "place dans sa liste"
+    }
     trips ||--o{ trip_travelers : "supprimer le voyage les supprime"
+    trips ||--o{ wishes : "supprimer le voyage les supprime"
+    wishes |o--o{ wishes : "destination de"
     travelers ||--o{ trip_travelers : "supprimer le voyageur les supprime"
 ```
 
@@ -382,8 +395,8 @@ erDiagram
 
 ## Les envies dans le cœur
 
-Deuxième brique du cœur ([spec](../specs/projet-envies.md)), dans le domaine `Trips` : pour l'instant le cœur seul
-(étape 1 sur 4), sans stockage, service ni écran.
+Deuxième brique du cœur ([spec](../specs/projet-envies.md)), dans le domaine `Trips` : pour l'instant le cœur et son
+stockage (étapes 1 et 2 sur 4), sans service ni écran.
 
 - **Une envie** (`Wish`) appartient à un voyage ; tout membre du groupe du voyage la voit et la change. Sans type,
   elle est « à classer ».
@@ -393,7 +406,15 @@ Deuxième brique du cœur ([spec](../specs/projet-envies.md)), dans le domaine `
 - **Des changements ciblés** : noter, préciser, déplacer, rattacher, détacher, supprimer sont chacun un changement
   du port, qui garde vrai, même quand deux membres travaillent en même temps, qu'une envie rattachée est un thème ou
   une activité, sous une destination du même voyage.
-- **Supprimer le voyage supprime ses envies** dans le même changement (`ITripRepository.DeleteAsync`).
+- **Supprimer le voyage supprime ses envies** dans le même changement (`ITripRepository.DeleteAsync`), par la clé
+  étrangère.
+- **Le stockage** (`WishRepository`) fait de chaque changement une transaction qui **verrouille d'abord la ligne du
+  voyage** (`FOR NO KEY UPDATE`) : les changements des envies d'un voyage passent l'un après l'autre, sans gêner les
+  autres voyages ni l'ajout d'un voyageur. Les places d'une liste (`position`) sont toutes différentes mais peuvent
+  avoir des trous. Aucun index unique ne le garantit : PostgreSQL le vérifie ligne par ligne, et décaler une liste
+  échouerait en route.
+- **Un même jeu de tests** (`WishRepositoryContract`) passe sur le faux du cœur et sur PostgreSQL ; des tests de
+  concurrence vérifient en plus le verrou, que le faux ne peut pas montrer.
 
 ## Un ajout hors-ligne, pas à pas (plus tard)
 
