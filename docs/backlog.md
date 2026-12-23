@@ -38,7 +38,9 @@ E0 (cadrage) et E9 (plateforme modulaire) sont transverses et commencent tout de
   ([ADR-0019](adr/0019-authentification-et-invitations.md), acceptée) ; l'identité de développement est
   construite (bascule, lot 1) ; reste une spec des comptes, des groupes et des invitations (l'utilisateur
   s'intéresse à la connexion avec un compte Google, que l'ADR prévoit d'ajouter à la page de connexion) ; cette
-  spec part du contrat `voyager.accounts.v1` (`GetMyAccount`), déjà servi par l'identité de développement ; avec la
+  spec part du contrat `voyager.accounts.v1` (`GetMyAccount`), déjà servi par l'identité de développement ; le nom de
+  l'auteur d'une envie (`Wish.author_name`) devra rester vide quand il a quitté le groupe du voyage, et pas seulement
+  quand son compte a disparu ; avec la
   connexion réelle, contrôler la version de l'application **avant** l'authentification, pour qu'une
   application trop ancienne entende « mettez à jour » et non « connectez-vous »
 - [ ] ADR : mise en ligne — choix de l'hébergeur, RGPD, sauvegardes, proxy HTTPS, sondes de santé
@@ -177,8 +179,9 @@ E0 (cadrage) et E9 (plateforme modulaire) sont transverses et commencent tout de
   - [x] Étape 2 : le stockage PostgreSQL (table `wishes`, `WishRepository`). Un verrou par voyage fait passer les
     changements l'un après l'autre ; un même jeu de tests (`WishRepositoryContract`) vérifie les promesses du port sur
     le faux du cœur et sur PostgreSQL, et de vraies courses entre membres vérifient le verrou
-  - [ ] Étape 3 : les services gRPC. Forcer aussi `IncludeErrorDetail = false` dans `AddVoyagerPostgreSql`, avec un
-    test : si l'hébergeur l'active dans sa chaîne de connexion, une erreur de la base peut citer la note d'une envie
+  - [x] Étape 3 : les services gRPC (`WishService`, dans `voyager.trips.v1`). L'auteur est montré par le nom affiché de
+    son compte, vide pour un ancien membre. Le serveur n'accepte plus les erreurs détaillées de la base, même si
+    l'hébergeur les demande : elles pourraient citer la note d'une envie dans un journal
   - [ ] Étape 4 : les écrans
 
 ### E2 — Catalogue, lieux et tarifs

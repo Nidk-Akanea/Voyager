@@ -14,7 +14,7 @@ namespace Voyager.Core.Tests.Contracts;
 [TestClass]
 public abstract class WishRepositoryContract
 {
-    private static readonly Instant _now = Instant.FromUtc(2026, 12, 23, 9, 0);
+    private static readonly Instant _now = Instant.FromUtc(2026, 12, 23, 9, 0).PlusTicks(1_234_567);
 
     protected abstract IWishRepository Wishes { get; }
 
@@ -29,7 +29,7 @@ public abstract class WishRepositoryContract
 
         var found = await FindAsync(wish.Id);
         found.Should().BeEquivalentTo(wish);
-        found.CreatedAt.Should().Be(_now);
+        found.CreatedAt.Should().Be(wish.CreatedAt);
     }
 
     [TestMethod]

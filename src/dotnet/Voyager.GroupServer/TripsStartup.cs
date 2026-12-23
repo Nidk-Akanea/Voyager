@@ -6,9 +6,9 @@ using Voyager.GroupServer.Authentication;
 namespace Voyager.GroupServer;
 
 /// <summary>
-/// Wires the account of the caller, and the trips and their travelers: the use cases of the core, the groups they ask
-/// about, and the gRPC services that run them. The trips and the travelers need the database: without one, they are not
-/// served.
+/// Wires the account of the caller, and the trips, their travelers and their wishes: the use cases of the core, the
+/// groups they ask about, and the gRPC services that run them. All but the account need the database: without one, they
+/// are not served.
 /// </summary>
 internal static class TripsStartup
 {
@@ -47,11 +47,19 @@ internal static class TripsStartup
         services.AddScoped<AddTravelerToTrip>();
         services.AddScoped<RemoveTravelerFromTrip>();
 
+        services.AddScoped<AddWish>();
+        services.AddScoped<ListWishes>();
+        services.AddScoped<UpdateWish>();
+        services.AddScoped<MoveWish>();
+        services.AddScoped<AttachWish>();
+        services.AddScoped<DetachWish>();
+        services.AddScoped<DeleteWish>();
+
         return services;
     }
 
     /// <summary>
-    /// Serves the account, and the travelers and the trips when there is a database, to signed-in callers only.
+    /// Serves the account, and the travelers, the trips and the wishes when there is a database, to signed-in callers only.
     /// </summary>
     /// <param name="app">The server.</param>
     /// <param name="hasDatabase">Whether the server has a database, which holds the storage of the trips.</param>
@@ -63,6 +71,7 @@ internal static class TripsStartup
         {
             app.MapGrpcService<TravelerGrpcService>().RequireAuthorization();
             app.MapGrpcService<TripGrpcService>().RequireAuthorization();
+            app.MapGrpcService<WishGrpcService>().RequireAuthorization();
         }
 
         return app;

@@ -1,6 +1,11 @@
 using AwesomeAssertions;
 
+using Grpc.AspNetCore.Server;
 using Grpc.Core;
+
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 
 using Voyager.Contracts.Accounts.V1;
 using Voyager.Contracts.Trips.V1;
@@ -8,8 +13,8 @@ using Voyager.Contracts.Trips.V1;
 namespace Voyager.GroupServer.Tests;
 
 /// <summary>
-/// The trips and their travelers need the database: without one, the server does not serve them, but still tells the
-/// caller who they are.
+/// The trips, their travelers and their wishes need the database: without one, the server does not serve them, but still
+/// tells the caller who they are. Whatever it serves, it serves to signed-in callers only.
 /// </summary>
 [TestClass]
 public sealed class TripsStartupTests
@@ -46,6 +51,33 @@ public sealed class TripsStartupTests
             .ListTripsAsync(new ListTripsRequest { GroupId = TripsServer.DevelopmentGroup });
 
         (await call.Should().ThrowAsync<RpcException>()).Which.StatusCode.Should().Be(StatusCode.Unimplemented);
+    }
+
+    [TestMethod]
+    public async Task ListWishes_WithoutDatabase_IsNotServed()
+    {
+        using var factory = new GroupServerFactory();
+
+        var call = async () => await new WishService.WishServiceClient(factory.CreateChannel())
+            .ListWishesAsync(new ListWishesRequest { TripId = TripsServer.NewId() });
+
+        (await call.Should().ThrowAsync<RpcException>()).Which.StatusCode.Should().Be(StatusCode.Unimplemented);
+    }
+
+    [TestMethod]
+    public void Services_WithADatabase_AllAskForASignedInCaller()
+    {
+        using var factory = new GroupServerFactory(connectionString: TripsServer.UNREACHABLE_DATABASE);
+        _ = factory.Server;
+
+        var methods = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .Where(endpoint => endpoint.Metadata.GetMetadata<GrpcMethodMetadata>() is not null)
+            .ToList();
+
+        methods.Should().Contain(endpoint => endpoint.DisplayName!.Contains("WishService", StringComparison.Ordinal));
+        methods.Where(endpoint => endpoint.Metadata.GetMetadata<IAuthorizeData>() is null)
+            .Select(endpoint => endpoint.DisplayName)
+            .Should().BeEmpty();
     }
 
     #endregion Public Methods

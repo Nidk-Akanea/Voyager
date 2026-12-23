@@ -13,6 +13,7 @@
     <!-- Shared with the core tests: the storage of the trips, in memory, that replaces PostgreSQL behind the services. -->
     <Compile Include="..\Voyager.Core.Tests\Support\InMemoryTravelerRepository.cs" Link="Support\InMemoryTravelerRepository.cs" />
     <Compile Include="..\Voyager.Core.Tests\Support\InMemoryTripRepository.cs" Link="Support\InMemoryTripRepository.cs" />
+    <Compile Include="..\Voyager.Core.Tests\Support\InMemoryWishRepository.cs" Link="Support\InMemoryWishRepository.cs" />
     <Compile Include="..\Voyager.Core.Tests\Support\TestImages.cs" Link="Support\TestImages.cs" />
   </ItemGroup>
 

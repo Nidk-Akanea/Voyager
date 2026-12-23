@@ -41,8 +41,8 @@ Détails : [docs/vision.md](docs/vision.md). Vocabulaire : [docs/glossaire.md](d
   comptes : celui de développement), et ses écrans (`src/ts/ui/src/features/trips` : profil, voyages, voyageurs) :
   la [spec](docs/specs/projet-voyage-et-voyageurs.md) est faite, en quatre étapes. Aucune release publiée.
 - **La suite** : la deuxième brique du cœur, les envies ([spec](docs/specs/projet-envies.md), validée), en quatre
-  étapes comme la première ; le cœur (`Wish`, `IWishRepository`, cas d'usage) et son stockage PostgreSQL
-  (`WishRepository`) sont faits ; ensuite les services et les écrans, **sur demande**.
+  étapes comme la première ; le cœur (`Wish`, `IWishRepository`, cas d'usage), son stockage PostgreSQL
+  (`WishRepository`) et ses services gRPC (`WishService`) sont faits ; ensuite les écrans, **sur demande**.
 - **Décisions prises** : ADR 0002 à 0013 et 0015 à 0020 ([index](docs/adr/README.md)) ; l'ADR-0014 est
   proposée, révisée au lot 2c de la bascule.
 

@@ -78,7 +78,7 @@ public sealed class Wish
     /// <param name="id">The identifier, created by the caller.</param>
     /// <param name="tripId">The trip.</param>
     /// <param name="authorId">The member who notes it.</param>
-    /// <param name="createdAt">When.</param>
+    /// <param name="createdAt">When. Kept to the microsecond, as the storage does: the wish reads back the same.</param>
     /// <param name="details">What the member typed.</param>
     /// <returns>The wish, or why it is refused.</returns>
     public static Result<Wish> Create(WishId id, TripId tripId, UserId authorId, Instant createdAt, WishDetails details)
@@ -86,7 +86,7 @@ public sealed class Wish
         var checkedDetails = Validate(details);
         return checkedDetails.IsFailure
             ? Result.Failure<Wish>(checkedDetails.Error)
-            : Result.Success(new Wish(id, tripId, authorId, createdAt, checkedDetails.Value, destinationId: null));
+            : Result.Success(new Wish(id, tripId, authorId, ToMicrosecond(createdAt), checkedDetails.Value, destinationId: null));
     }
 
     /// <summary>
@@ -141,4 +141,14 @@ public sealed class Wish
         other is not null && Text == other.Text && Note == other.Note && Kind == other.Kind;
 
     #endregion Public Methods
+
+    #region Private Methods
+
+    private static Instant ToMicrosecond(Instant instant)
+    {
+        const long ticksPerMicrosecond = NodaConstants.TicksPerMillisecond / 1000;
+        return Instant.FromUnixTimeTicks(instant.ToUnixTimeTicks() / ticksPerMicrosecond * ticksPerMicrosecond);
+    }
+
+    #endregion Private Methods
 }

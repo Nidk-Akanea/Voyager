@@ -15,7 +15,7 @@ plugins/lodging/proto/voyager/plugins/lodging/v1/lodging.proto
                                                 package voyager.plugins.lodging.v1;
 ```
 
-- Un paquet par domaine et par version majeure : `voyager.trips.v1` (le voyage et ses voyageurs),
+- Un paquet par domaine et par version majeure : `voyager.trips.v1` (le voyage, ses voyageurs et ses envies),
   `voyager.accounts.v1` (le compte de l'appelant et ses groupes, servi par l'identité de développement en
   attendant les comptes, ADR-0019). Les services techniques, sans domaine métier, ont aussi le leur :
   `voyager.diagnostics.v1` (écran « À propos »).
@@ -84,15 +84,15 @@ Côté C#, les adaptateurs convertissent ces types vers le domaine : `google.typ
 | Panne technique ; base de données qui ne répond pas                      | `INTERNAL` / `UNAVAILABLE` |
 
 - Un échec attendu du cœur (`Error`) devient son statut selon sa famille (`ErrorKind` : `Invalid`, `NotFound`,
-  `NotAllowed`, `Conflict`, dans l'ordre des quatre premières lignes), et sa raison est son code en majuscules
+  `NotAllowed`, `Conflict`, `RuleBroken`, dans l'ordre des cinq premières lignes), et sa raison est son code en majuscules
   (`name-required` → `NAME_REQUIRED`) ; un champ refusé est nommé dans la métadonnée `field` de l'`ErrorInfo`
   (`Refusal` dans `Voyager.GroupServer/Api`).
 
 - Le message d'erreur est destiné aux développeurs (anglais) ; l'interface affiche un texte traduit à
   partir de la `reason`.
 - Le domaine des raisons de Voyager est `voyager`. Raisons déjà en usage : `APP_VERSION_TOO_OLD` (le serveur
-  ne sert plus cette version de l'application, ADR-0018, décision 6), et celles du voyage et de ses voyageurs,
-  listées en tête de `proto/voyager/trips/v1/trips.proto`.
+  ne sert plus cette version de l'application, ADR-0018, décision 6), et celles du voyage, de ses voyageurs et
+  de ses envies, listées en tête de `trips.proto` et de `wishes.proto` (`proto/voyager/trips/v1/`).
 
 ## En-têtes du client
 

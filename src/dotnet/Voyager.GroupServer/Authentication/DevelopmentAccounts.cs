@@ -22,6 +22,10 @@ public sealed class DevelopmentAccounts : IGroupMembership
     /// <summary>The name of an account.</summary>
     /// <param name="user">The account.</param>
     /// <returns>Its name; empty for an account the server does not know.</returns>
+    /// <remarks>
+    /// Nobody leaves the development group. With the real accounts, the name of the author of a wish must be asked within
+    /// the group of its trip: wishes.proto promises no name for a member who left it.
+    /// </remarks>
     public string DisplayNameOf(UserId user) => user == _account ? DevelopmentIdentity.DISPLAY_NAME : string.Empty;
 
     /// <summary>The groups of an account.</summary>

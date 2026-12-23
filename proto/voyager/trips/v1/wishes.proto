@@ -1,0 +1,176 @@
+syntax = "proto3";
+
+package voyager.trips.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option csharp_namespace = "Voyager.Contracts.Trips.V1";
+
+// The wishes of a trip (spec docs/specs/projet-envies.md): what the group would like to do, noted then refined. The
+// server runs the rules of the core and checks, at each call, that the caller is a member of the group of the trip.
+//
+// Refusals work as those of trips.proto (google.rpc.ErrorInfo of the domain "voyager", UNAVAILABLE), with these reasons:
+// - INVALID_ARGUMENT for a field that is refused, with its field in the metadata "field": TEXT_REQUIRED, TEXT_TOO_LONG,
+//   NOTE_TOO_LONG, KIND_MALFORMED (a type the server does not know), POSITION_MALFORMED (a place before the first),
+//   ID_REQUIRED, ID_MALFORMED;
+// - FAILED_PRECONDITION for an attachment the present types do not allow: NOT_A_DESTINATION, CANNOT_BE_ATTACHED;
+// - NOT_FOUND: TRIP_NOT_FOUND, WISH_NOT_FOUND (both also for a trip of a group the caller is not in),
+//   DESTINATION_NOT_FOUND (also for a destination of another trip);
+// - ALREADY_EXISTS: ID_ALREADY_USED, whatever uses the identifier, even in a group the caller is not in.
+//
+// A creation sent again with the same content answers as the first time, as in trips.proto, unless another member acted
+// in between, since any member changes any wish: changed, the wish is there but the answer is ID_ALREADY_USED, so the
+// app lists the wishes to know; deleted, the wish is noted again.
+
+// The wishes of the trips of the caller's groups. Any member sees them, notes some and changes them all. A change may
+// move other wishes than the one it names: the app lists them again after each one.
+service WishService {
+  // Notes a wish in a trip, at the end of its main list. The caller is its author.
+  rpc AddWish(AddWishRequest) returns (AddWishResponse);
+  // Lists the wishes of a trip in the order they are shown: the main list, each destination followed by the wishes
+  // attached to it.
+  rpc ListWishes(ListWishesRequest) returns (ListWishesResponse);
+  // Changes the text, the note and the type of a wish. The last change wins. A destination that becomes something else
+  // lets go of its wishes, and an attached wish that is no longer a theme or an activity is detached: all of them go to
+  // the end of the main list.
+  rpc UpdateWish(UpdateWishRequest) returns (UpdateWishResponse);
+  // Moves a wish to another place in its list; the others keep their order.
+  rpc MoveWish(MoveWishRequest) returns (MoveWishResponse);
+  // Attaches a theme or an activity to a destination of the same trip, after those already there. Attaching it where it
+  // already is changes nothing.
+  rpc AttachWish(AttachWishRequest) returns (AttachWishResponse);
+  // Detaches a wish from its destination: it goes to the end of the main list. Detaching one attached to nothing changes
+  // nothing.
+  rpc DetachWish(DetachWishRequest) returns (DetachWishResponse);
+  // Deletes a wish for good. The wishes attached to a deleted destination stay, at the end of the main list.
+  rpc DeleteWish(DeleteWishRequest) returns (DeleteWishResponse);
+}
+
+// Type of a wish.
+enum WishKind {
+  // Not classed yet: a wish is noted first and classed later.
+  WISH_KIND_UNSPECIFIED = 0;
+  // An orientation of the trip: nature, culture, beach.
+  WISH_KIND_THEME = 1;
+  // A place considered for the trip, as a text for now.
+  WISH_KIND_DESTINATION = 2;
+  // A thing the group would like to do.
+  WISH_KIND_ACTIVITY = 3;
+}
+
+// A wish of a trip. Its texts may hold personal data.
+message Wish {
+  // Identifier of the wish, a UUID.
+  string wish_id = 1;
+  // Identifier of its trip, a UUID.
+  string trip_id = 2;
+  // Text, 1 to 200 characters.
+  string text = 3;
+  // Note, 1,000 characters at most, which may have several lines. Empty when there is none.
+  string note = 4;
+  // Type. WISH_KIND_UNSPECIFIED until the wish is classed.
+  WishKind kind = 5;
+  // Identifier of the destination the wish is attached to. Empty when it is attached to nothing.
+  string destination_id = 6;
+  // Whether the caller noted the wish.
+  bool noted_by_me = 7;
+  // Name of the account of the author, as the members of the group see it. Empty for a former member, which the app says.
+  string author_name = 8;
+  // When the wish was noted, as the server saw it. Tied to no place: the app shows it in the time zone of the user.
+  google.protobuf.Timestamp noted_at = 9;
+}
+
+// What a member types about a wish. The texts are cleaned of spaces at both ends and of control and bidirectional
+// characters; only the note keeps its line breaks.
+message WishDetails {
+  // Text: required, 1 to 200 characters.
+  string text = 1;
+  // Note: 1,000 characters at most. Empty for none.
+  string note = 2;
+  // Type. WISH_KIND_UNSPECIFIED for a wish not classed yet.
+  WishKind kind = 3;
+}
+
+// Request of WishService.AddWish.
+message AddWishRequest {
+  // Identifier of the wish, a UUID the app made.
+  string wish_id = 1;
+  // The trip.
+  string trip_id = 2;
+  // What the member typed.
+  WishDetails details = 3;
+}
+
+// Response of WishService.AddWish.
+message AddWishResponse {
+  // The wish.
+  Wish wish = 1;
+}
+
+// Request of WishService.ListWishes.
+message ListWishesRequest {
+  // The trip.
+  string trip_id = 1;
+}
+
+// Response of WishService.ListWishes.
+message ListWishesResponse {
+  // The wishes, in the order they are shown.
+  repeated Wish wishes = 1;
+}
+
+// Request of WishService.UpdateWish.
+message UpdateWishRequest {
+  // The wish.
+  string wish_id = 1;
+  // The new text, note and type: they replace the former ones, all of them.
+  WishDetails details = 2;
+}
+
+// Response of WishService.UpdateWish.
+message UpdateWishResponse {
+  // The changed wish.
+  Wish wish = 1;
+}
+
+// Request of WishService.MoveWish.
+message MoveWishRequest {
+  // The wish.
+  string wish_id = 1;
+  // Its new place, from 0, in its own list: the main list without the attached wishes, or the list of its destination.
+  // Past the end, it goes last. The list is the one the wish is in when the server moves it: if another member attached
+  // or detached it meanwhile, it moves in its new list.
+  int32 position = 2;
+}
+
+// Response of WishService.MoveWish. Intentionally empty.
+message MoveWishResponse {}
+
+// Request of WishService.AttachWish.
+message AttachWishRequest {
+  // The wish, a theme or an activity.
+  string wish_id = 1;
+  // The destination, a wish of the same trip.
+  string destination_id = 2;
+}
+
+// Response of WishService.AttachWish. Intentionally empty.
+message AttachWishResponse {}
+
+// Request of WishService.DetachWish.
+message DetachWishRequest {
+  // The wish.
+  string wish_id = 1;
+}
+
+// Response of WishService.DetachWish. Intentionally empty.
+message DetachWishResponse {}
+
+// Request of WishService.DeleteWish.
+message DeleteWishRequest {
+  // The wish.
+  string wish_id = 1;
+}
+
+// Response of WishService.DeleteWish. Intentionally empty.
+message DeleteWishResponse {}
