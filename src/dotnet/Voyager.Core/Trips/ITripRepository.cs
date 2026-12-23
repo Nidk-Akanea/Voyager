@@ -19,7 +19,7 @@ public interface ITripRepository
     /// <returns>A task that ends once the traveler is in the trip.</returns>
     Task AddTravelerAsync(TripId trip, TravelerId traveler, CancellationToken cancellationToken);
 
-    /// <summary>Deletes a trip. Its travelers stay.</summary>
+    /// <summary>Deletes a trip and, in the same change, its wishes, which only make sense for it. Its travelers stay.</summary>
     /// <param name="id">The trip.</param>
     /// <param name="cancellationToken">Stops the writing.</param>
     /// <returns>A task that ends once the trip is gone.</returns>

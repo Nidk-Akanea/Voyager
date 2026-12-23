@@ -19,6 +19,9 @@ internal sealed class InMemoryTripRepository : ITripRepository
 
     public IReadOnlyList<Trip> All => _trips;
 
+    /// <summary>What else goes with a deleted trip, in the same change: its wishes, as the port promises.</summary>
+    public Action<TripId>? Deleted { get; set; }
+
     #endregion Properties
 
     #region Public Methods
@@ -34,6 +37,7 @@ internal sealed class InMemoryTripRepository : ITripRepository
     public Task DeleteAsync(TripId id, CancellationToken cancellationToken)
     {
         _trips.RemoveAll(trip => trip.Id == id);
+        Deleted?.Invoke(id);
         return Task.CompletedTask;
     }
 
