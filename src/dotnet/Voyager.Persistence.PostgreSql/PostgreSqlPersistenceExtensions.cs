@@ -16,6 +16,8 @@ public static class PostgreSqlPersistenceExtensions
 
     /// <summary>
     /// Registers <see cref="VoyagerDbContext"/> on PostgreSQL. The PostgreSQL migrations live in this assembly.
+    /// The settings of the connection string that would put personal data in the logs (<c>Include Error Detail</c>,
+    /// <c>Log Parameters</c>) are turned off, whatever it asks.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="connectionString">The connection string of the database (Aspire gives it as <c>ConnectionStrings:voyager</c>).</param>
@@ -26,9 +28,10 @@ public static class PostgreSqlPersistenceExtensions
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
 
         // Checked now, so that a mistake stops the server at startup instead of failing every call later.
+        NpgsqlConnectionStringBuilder settings;
         try
         {
-            _ = new NpgsqlConnectionStringBuilder(connectionString);
+            settings = new NpgsqlConnectionStringBuilder(connectionString);
         }
         catch (ArgumentException)
         {
@@ -36,8 +39,13 @@ public static class PostgreSqlPersistenceExtensions
             throw new ArgumentException("The connection string of the database is not valid.", nameof(connectionString));
         }
 
+        // The details of an error may quote a whole row, and the parameters of a command are the texts themselves, such
+        // as the note of a wish. Neither may reach a log.
+        settings.IncludeErrorDetail = false;
+        settings.LogParameters = false;
+
         services.AddDbContext<VoyagerDbContext>(options => options.UseNpgsql(
-            connectionString,
+            settings.ConnectionString,
             npgsql => npgsql.MigrationsAssembly(typeof(PostgreSqlPersistenceExtensions).Assembly.GetName().Name)));
 
         services.AddTripsRepositories();

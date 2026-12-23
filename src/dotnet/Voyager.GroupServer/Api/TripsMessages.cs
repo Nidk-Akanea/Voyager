@@ -1,6 +1,7 @@
 using System.Globalization;
 
 using Google.Protobuf;
+using Google.Protobuf.WellKnownTypes;
 
 using NodaTime;
 
@@ -11,17 +12,23 @@ using CoreAvatarFormat = Voyager.Core.Trips.AvatarFormat;
 using CoreTraveler = Voyager.Core.Trips.Traveler;
 using CoreTravelerDetails = Voyager.Core.Trips.TravelerDetails;
 using CoreTrip = Voyager.Core.Trips.Trip;
+using CoreWish = Voyager.Core.Trips.Wish;
+using CoreWishDetails = Voyager.Core.Trips.WishDetails;
+using CoreWishKind = Voyager.Core.Trips.WishKind;
 using WireAvatarFormat = Voyager.Contracts.Trips.V1.AvatarFormat;
 using WireDate = Google.Type.Date;
 using WireTraveler = Voyager.Contracts.Trips.V1.Traveler;
 using WireTravelerDetails = Voyager.Contracts.Trips.V1.TravelerDetails;
 using WireTrip = Voyager.Contracts.Trips.V1.Trip;
+using WireWish = Voyager.Contracts.Trips.V1.Wish;
+using WireWishDetails = Voyager.Contracts.Trips.V1.WishDetails;
+using WireWishKind = Voyager.Contracts.Trips.V1.WishKind;
 
 namespace Voyager.GroupServer.Api;
 
 /// <summary>
-/// The correspondence between the messages of proto/voyager/trips/v1/trips.proto and the types of the core, written by
-/// hand (ADR-0006). What a request names wrongly is refused here, before the core, with the reason the app translates.
+/// The correspondence between the messages of proto/voyager/trips/v1 and the types of the core, written by hand
+/// (ADR-0006). What a request names wrongly is refused here, before the core, with the reason the app translates.
 /// </summary>
 internal static class TripsMessages
 {
@@ -34,7 +41,7 @@ internal static class TripsMessages
 
     #region Public Methods
 
-    /// <summary>The identifier of a traveler or a trip to create.</summary>
+    /// <summary>The identifier of a traveler, a trip or a wish to create.</summary>
     /// <param name="text">The identifier the app made.</param>
     /// <returns>The UUID; empty for an empty text, which the core refuses as required.</returns>
     /// <exception cref="Grpc.Core.RpcException">INVALID_ARGUMENT, <c>ID_MALFORMED</c>: not a UUID.</exception>
@@ -49,6 +56,20 @@ internal static class TripsMessages
     /// <exception cref="Grpc.Core.RpcException">PERMISSION_DENIED, <c>NOT_A_MEMBER</c>: not a UUID, so no group of the caller.</exception>
     public static GroupId Group(string text) =>
         Guid.TryParseExact(text, UUID_FORMAT, out var id) ? new GroupId(id) : throw Refusal.From(TripsErrors.NotAMember);
+
+    /// <summary>A destination the request names, to attach a wish to.</summary>
+    /// <param name="text">The identifier.</param>
+    /// <returns>The destination.</returns>
+    /// <exception cref="Grpc.Core.RpcException">NOT_FOUND, <c>DESTINATION_NOT_FOUND</c>: not a UUID, so no destination.</exception>
+    public static WishId Destination(string text) =>
+        Guid.TryParseExact(text, UUID_FORMAT, out var id) ? new WishId(id) : throw Refusal.From(TripsErrors.DestinationNotFound);
+
+    /// <summary>A wish the request names.</summary>
+    /// <param name="text">The identifier.</param>
+    /// <returns>The wish.</returns>
+    /// <exception cref="Grpc.Core.RpcException">NOT_FOUND, <c>WISH_NOT_FOUND</c>: not a UUID, so no wish.</exception>
+    public static WishId Wish(string text) =>
+        Guid.TryParseExact(text, UUID_FORMAT, out var id) ? new WishId(id) : throw Refusal.From(TripsErrors.WishNotFound);
 
     /// <summary>A traveler the request names.</summary>
     /// <param name="text">The identifier.</param>
@@ -72,6 +93,15 @@ internal static class TripsMessages
         details is null
             ? new CoreTravelerDetails(null, null, null, null)
             : new CoreTravelerDetails(details.Name, details.Nickname, ToCore(details.BirthDate), details.Description);
+
+    /// <summary>What the member typed about a wish. A missing message is an empty one, whose text the core refuses.</summary>
+    /// <param name="details">The message.</param>
+    /// <returns>The details.</returns>
+    /// <exception cref="Grpc.Core.RpcException">INVALID_ARGUMENT, <c>KIND_MALFORMED</c>: a type the server does not know.</exception>
+    public static CoreWishDetails ToCore(WireWishDetails? details) =>
+        details is null
+            ? new CoreWishDetails(null, null, CoreWishKind.Unclassified)
+            : new CoreWishDetails(details.Text, details.Note, ToCore(details.Kind));
 
     /// <summary>The avatar a creation gives.</summary>
     /// <param name="hasAvatar">Whether the request carries one.</param>
@@ -114,6 +144,36 @@ internal static class TripsMessages
         return message;
     }
 
+    /// <summary>A wish, as the caller sees it.</summary>
+    /// <param name="wish">The wish.</param>
+    /// <param name="caller">The caller.</param>
+    /// <param name="authorName">The name of the account of its author; empty for a former member.</param>
+    /// <returns>The message.</returns>
+    public static WireWish ToMessage(CoreWish wish, UserId caller, string authorName) => new()
+    {
+        WishId = ToText(wish.Id.Value),
+        TripId = ToText(wish.TripId.Value),
+        Text = wish.Text,
+        Note = wish.Note ?? string.Empty,
+        Kind = ToMessage(wish.Kind),
+        DestinationId = wish.DestinationId is { } destination ? ToText(destination.Value) : string.Empty,
+        NotedByMe = wish.AuthorId == caller,
+        AuthorName = authorName,
+        NotedAt = Timestamp.FromDateTimeOffset(wish.CreatedAt.ToDateTimeOffset()),
+    };
+
+    /// <summary>The type of a wish.</summary>
+    /// <param name="kind">The type.</param>
+    /// <returns>Its counterpart in the messages.</returns>
+    public static WireWishKind ToMessage(CoreWishKind kind) => kind switch
+    {
+        CoreWishKind.Unclassified => WireWishKind.Unspecified,
+        CoreWishKind.Theme => WireWishKind.Theme,
+        CoreWishKind.Destination => WireWishKind.Destination,
+        CoreWishKind.Activity => WireWishKind.Activity,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "A type of wish has no counterpart in the gRPC message."),
+    };
+
     /// <summary>The format of an avatar.</summary>
     /// <param name="format">The format.</param>
     /// <returns>Its counterpart in the messages.</returns>
@@ -132,6 +192,16 @@ internal static class TripsMessages
     private static Grpc.Core.RpcException Malformed(string field) => Refusal.From(TripsErrors.Invalid(field, TripsErrors.MALFORMED));
 
     private static string ToText(Guid id) => id.ToString(UUID_FORMAT, CultureInfo.InvariantCulture);
+
+    // A newer app may send a type this server does not know: gRPC keeps its number.
+    private static CoreWishKind ToCore(WireWishKind kind) => kind switch
+    {
+        WireWishKind.Unspecified => CoreWishKind.Unclassified,
+        WireWishKind.Theme => CoreWishKind.Theme,
+        WireWishKind.Destination => CoreWishKind.Destination,
+        WireWishKind.Activity => CoreWishKind.Activity,
+        _ => throw Malformed(TripsErrors.KIND_FIELD),
+    };
 
     // google.type.Date allows a year, a month or a day of 0 for a partial date: a date of birth is a full one.
     private static LocalDate? ToCore(WireDate? date)

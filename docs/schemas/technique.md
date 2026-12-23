@@ -395,8 +395,8 @@ erDiagram
 
 ## Les envies dans le cœur
 
-Deuxième brique du cœur ([spec](../specs/projet-envies.md)), dans le domaine `Trips` : pour l'instant le cœur et son
-stockage (étapes 1 et 2 sur 4), sans service ni écran.
+Deuxième brique du cœur ([spec](../specs/projet-envies.md)), dans le domaine `Trips` : pour l'instant le cœur, son
+stockage et ses services (étapes 1 à 3 sur 4), sans écran.
 
 - **Une envie** (`Wish`) appartient à un voyage ; tout membre du groupe du voyage la voit et la change. Sans type,
   elle est « à classer ».
@@ -415,6 +415,11 @@ stockage (étapes 1 et 2 sur 4), sans service ni écran.
   échouerait en route.
 - **Un même jeu de tests** (`WishRepositoryContract`) passe sur le faux du cœur et sur PostgreSQL ; des tests de
   concurrence vérifient en plus le verrou, que le faux ne peut pas montrer.
+- **Les services** (`WishGrpcService`, contrat `wishes.proto`) traduisent sans décider, comme ceux du voyage. Déplacer,
+  rattacher, détacher et supprimer ne renvoient rien : un changement peut en déplacer d'autres, l'application relit la
+  liste. L'auteur est montré par le nom affiché de son compte, vide pour un ancien membre.
+- **Les erreurs détaillées de PostgreSQL sont coupées** (`AddVoyagerPostgreSql`), même si la chaîne de connexion les
+  demande : elles citent une ligne entière, donc peut-être la note d'une envie, qui finirait dans un journal.
 
 ## Un ajout hors-ligne, pas à pas (plus tard)
 

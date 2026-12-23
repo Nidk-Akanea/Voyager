@@ -9,7 +9,7 @@ public static class TripsErrors
 {
     #region Fields
 
-    /// <summary>The field of the identifier of a traveler or of a trip.</summary>
+    /// <summary>The field of the identifier of a traveler, a trip or a wish.</summary>
     public const string ID_FIELD = "id";
 
     /// <summary>The field of the name of a traveler or of a trip.</summary>
@@ -67,7 +67,7 @@ public static class TripsErrors
     public static readonly Error AvatarNotFound = new(ErrorKind.NotFound, "avatar-not-found");
 
     /// <summary>The wish is not a theme or an activity: only those are attached to a destination.</summary>
-    public static readonly Error CannotBeAttached = new(ErrorKind.Invalid, "cannot-be-attached");
+    public static readonly Error CannotBeAttached = new(ErrorKind.RuleBroken, "cannot-be-attached");
 
     /// <summary>
     /// The destination to attach a wish to does not exist, or is not in the trip of the wish: it may have been deleted.
@@ -78,7 +78,7 @@ public static class TripsErrors
     public static readonly Error IdAlreadyUsed = new(ErrorKind.Conflict, "id-already-used");
 
     /// <summary>The wish to attach another to is not a destination: only a destination holds wishes.</summary>
-    public static readonly Error NotADestination = new(ErrorKind.Invalid, "not-a-destination");
+    public static readonly Error NotADestination = new(ErrorKind.RuleBroken, "not-a-destination");
 
     /// <summary>The caller is not a member of the group.</summary>
     public static readonly Error NotAMember = new(ErrorKind.NotAllowed, "not-a-member");

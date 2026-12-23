@@ -14,32 +14,45 @@ using NodaTime;
 using NodaTime.Testing;
 
 using Voyager.Contracts.Trips.V1;
+using Voyager.Core.Shared;
 using Voyager.Core.Tests.Support;
+using Voyager.Core.Trips;
 using Voyager.GroupServer.Api;
 using Voyager.GroupServer.Authentication;
 
-using ITravelerRepository = Voyager.Core.Trips.ITravelerRepository;
-using ITripRepository = Voyager.Core.Trips.ITripRepository;
+using CoreTrip = Voyager.Core.Trips.Trip;
+using CoreWish = Voyager.Core.Trips.Wish;
+using CoreWishDetails = Voyager.Core.Trips.WishDetails;
+using CoreWishKind = Voyager.Core.Trips.WishKind;
+using Traveler = Voyager.Contracts.Trips.V1.Traveler;
+using TravelerDetails = Voyager.Contracts.Trips.V1.TravelerDetails;
+using Trip = Voyager.Contracts.Trips.V1.Trip;
 using WireDate = Google.Type.Date;
 
 namespace Voyager.GroupServer.Tests;
 
 /// <summary>
-/// The group server with a database it cannot reach, whose trips and travelers are kept in memory instead: the services
-/// of the trips are served, and run the real use cases, without PostgreSQL. The caller is the development identity.
+/// The group server with a database it cannot reach, whose trips, travelers and wishes are kept in memory instead: the
+/// services of the trips are served, and run the real use cases, without PostgreSQL. The caller is the development
+/// identity.
 /// </summary>
 internal sealed class TripsServer : IDisposable
 {
     #region Fields
 
-    /// <summary>Port 1 on this machine: nothing listens there, so the connection is refused at once.</summary>
-    public const string UNREACHABLE_DATABASE = "Host=127.0.0.1;Port=1;Database=voyager;Username=voyager;Timeout=2";
+    /// <summary>
+    /// A Unix socket that does not exist: the connection fails at once. Windows takes about two seconds to refuse a closed
+    /// port, at the start of every test.
+    /// </summary>
+    public const string UNREACHABLE_DATABASE = "Host=/voyager-no-such-socket;Database=voyager;Username=voyager;Timeout=2";
 
     /// <summary>The time of the server: its day is 14 March 2026, in UTC.</summary>
     public static readonly Instant Now = Instant.FromUtc(2026, 3, 14, 9, 30);
 
     private readonly GroupServerFactory _factory;
     private readonly GrpcChannel _channel;
+    private readonly InMemoryTripRepository _trips = new();
+    private readonly InMemoryWishRepository _wishes;
 
     #endregion Fields
 
@@ -47,20 +60,23 @@ internal sealed class TripsServer : IDisposable
 
     public TripsServer()
     {
-        var trips = new InMemoryTripRepository();
-        var travelers = new InMemoryTravelerRepository(trips);
+        var travelers = new InMemoryTravelerRepository(_trips);
+        _wishes = new InMemoryWishRepository(_trips);
+        _trips.Deleted = _wishes.DeleteTrip;
         _factory = new GroupServerFactory(
             clock: new FakeClock(Now),
             connectionString: UNREACHABLE_DATABASE,
             configureServices: services =>
             {
                 // Singletons, so that a call sees what an earlier one stored.
-                services.AddSingleton<ITripRepository>(trips);
+                services.AddSingleton<ITripRepository>(_trips);
                 services.AddSingleton<ITravelerRepository>(travelers);
+                services.AddSingleton<IWishRepository>(_wishes);
             });
         _channel = _factory.CreateChannel();
         Travelers = new TravelerService.TravelerServiceClient(_channel);
         Trips = new TripService.TripServiceClient(_channel);
+        Wishes = new WishService.WishServiceClient(_channel);
     }
 
     #endregion Constructors
@@ -75,6 +91,9 @@ internal sealed class TripsServer : IDisposable
 
     /// <summary>The client of the trips.</summary>
     public TripService.TripServiceClient Trips { get; }
+
+    /// <summary>The client of the wishes.</summary>
+    public WishService.WishServiceClient Wishes { get; }
 
     #endregion Properties
 
@@ -137,6 +156,18 @@ internal sealed class TripsServer : IDisposable
         }
 
         return (await Travelers.DeclareTravelerAsync(request)).Traveler;
+    }
+
+    /// <summary>A destination another account noted, in a new trip of this group: the caller's or another one.</summary>
+    /// <returns>The identifiers of the trip and of the wish, as the messages carry them.</returns>
+    public (string TripId, string WishId) SeedWishOfSomeoneElse(string group)
+    {
+        var author = UserId.New();
+        var trip = CoreTrip.Restore(TripId.New(), new GroupId(Guid.Parse(group)), author, "Weekend in Ghent", []);
+        var wish = CoreWish.Restore(WishId.New(), trip.Id, author, Now, new CoreWishDetails("Ghent", null, CoreWishKind.Destination), null);
+        _trips.Add(trip);
+        _wishes.Add(wish);
+        return (Id(trip.Id.Value), Id(wish.Id.Value));
     }
 
     public void Dispose()

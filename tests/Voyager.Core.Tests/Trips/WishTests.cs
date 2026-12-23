@@ -37,6 +37,16 @@ public sealed class WishTests
     }
 
     [TestMethod]
+    public void Create_InstantFinerThanAMicrosecond_IsCutToTheMicrosecond()
+    {
+        var details = new WishDetails("Kayak", null, WishKind.Activity);
+
+        var wish = Wish.Create(WishId.New(), TripId.New(), UserId.New(), _now.PlusTicks(1_234_567), details).ShouldSucceed();
+
+        wish.CreatedAt.Should().Be(_now.PlusTicks(1_234_560), "the storage keeps no more: the wish reads back the same");
+    }
+
+    [TestMethod]
     public void Create_TextAndNoteWithSpacesAndControls_AreCleanedAndTheNoteKeepsItsLineBreaks()
     {
         var wish = Create(new WishDetails("  Kayak\u202E ", " Rather in July\r\nwith Child C\u0007 ", WishKind.Activity)).ShouldSucceed();

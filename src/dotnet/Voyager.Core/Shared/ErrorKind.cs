@@ -16,4 +16,9 @@ public enum ErrorKind
 
     /// <summary>The request contradicts what is already there.</summary>
     Conflict,
+
+    /// <summary>
+    /// What the caller sent is valid, but a rule forbids it in the present state of things: it may work later.
+    /// </summary>
+    RuleBroken,
 }
