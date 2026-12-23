@@ -1,0 +1,364 @@
+using AwesomeAssertions;
+
+using NodaTime;
+
+using Voyager.Core.Shared;
+using Voyager.Core.Trips;
+
+namespace Voyager.Core.Tests.Contracts;
+
+/// <summary>
+/// What <see cref="IWishRepository"/> promises, run on the fake of the core and on PostgreSQL (the file is linked in
+/// Voyager.Persistence.Tests), so that the fake the use cases are tested with never drifts from the real storage.
+/// </summary>
+[TestClass]
+public abstract class WishRepositoryContract
+{
+    private static readonly Instant _now = Instant.FromUtc(2026, 12, 23, 9, 0);
+
+    protected abstract IWishRepository Wishes { get; }
+
+    [TestMethod]
+    public async Task TryAdd_ThenFind_GivesTheWishBackWhole()
+    {
+        var trip = await NewTripAsync();
+        var author = UserId.New();
+        var wish = Wish.Create(WishId.New(), trip, author, _now, new WishDetails("Kayak", "Rather in July\nwith Child C", WishKind.Activity)).Value;
+
+        (await Wishes.TryAddAsync(wish, CancellationToken.None)).Should().BeTrue();
+
+        var found = await FindAsync(wish.Id);
+        found.Should().BeEquivalentTo(wish);
+        found.CreatedAt.Should().Be(_now);
+    }
+
+    [TestMethod]
+    public async Task TryAdd_SeveralWishes_KeepsTheOrderOfTheAdditionsWhateverTheIdentifiers()
+    {
+        var trip = await NewTripAsync();
+        var first = WishId.New();
+        var second = WishId.New();
+
+        await AddAsync(trip, "Second identifier", id: second);
+        await AddAsync(trip, "First identifier", id: first);
+
+        (await ShownAsync(trip)).Should().Equal("Second identifier", "First identifier");
+    }
+
+    [TestMethod]
+    public async Task TryAdd_IdentifierUsedInTheSameTrip_IsRefusedAndTheFirstStays()
+    {
+        var trip = await NewTripAsync();
+        var kayak = await AddAsync(trip, "Kayak");
+        var same = NewWish(trip, "Surf", WishKind.Activity, kayak);
+
+        (await Wishes.TryAddAsync(same, CancellationToken.None)).Should().BeFalse();
+
+        (await ShownAsync(trip)).Should().Equal("Kayak");
+    }
+
+    [TestMethod]
+    public async Task TryAdd_IdentifierUsedInAnotherTrip_IsRefusedAndTheFirstStays()
+    {
+        var trip = await NewTripAsync();
+        var other = await NewTripAsync();
+        var kayak = await AddAsync(trip, "Kayak");
+        var same = NewWish(other, "Surf", WishKind.Activity, kayak);
+
+        (await Wishes.TryAddAsync(same, CancellationToken.None)).Should().BeFalse();
+
+        (await ShownAsync(trip)).Should().Equal("Kayak");
+        (await ShownAsync(other)).Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public async Task TryAdd_TripGone_IsRefusedWithoutException()
+    {
+        var trip = await NewTripAsync();
+        await DeleteTripAsync(trip);
+        var wish = NewWish(trip, "Kayak", WishKind.Activity);
+
+        (await Wishes.TryAddAsync(wish, CancellationToken.None)).Should().BeFalse();
+        (await Wishes.FindAsync(wish.Id, CancellationToken.None)).Should().BeNull();
+    }
+
+    [TestMethod]
+    public async Task Attach_ThemeAndActivity_GoAtTheEndOfTheListOfTheDestination()
+    {
+        var trip = await NewTripAsync();
+        var kayak = await AddAsync(trip, "Kayak", WishKind.Activity);
+        var nature = await AddAsync(trip, "Rather nature", WishKind.Theme);
+        var gulf = await AddAsync(trip, "Gulf", WishKind.Destination);
+
+        (await AttachAsync(nature, gulf)).Should().BeTrue();
+        (await AttachAsync(kayak, gulf)).Should().BeTrue();
+
+        (await FindAsync(kayak)).DestinationId.Should().Be(gulf);
+        (await ShownAsync(trip)).Should().Equal("Gulf", "Rather nature", "Kayak");
+    }
+
+    [TestMethod]
+    public async Task Attach_AlreadyThere_KeepsItsPlace()
+    {
+        var trip = await NewTripAsync();
+        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+        var tram = await AddAttachedAsync(trip, "Tram 28", lisbon);
+        await AddAttachedAsync(trip, "Fado", lisbon);
+
+        (await AttachAsync(tram, lisbon)).Should().BeTrue();
+
+        (await ShownAsync(trip)).Should().Equal("Lisbon", "Tram 28", "Fado");
+    }
+
+    [TestMethod]
+    [DataRow(WishKind.Activity, WishKind.Theme)]
+    [DataRow(WishKind.Activity, WishKind.Unclassified)]
+    [DataRow(WishKind.Destination, WishKind.Destination)]
+    [DataRow(WishKind.Unclassified, WishKind.Destination)]
+    public async Task Attach_TypesThatDoNotAllowIt_IsRefusedAndNothingChanges(WishKind kind, WishKind targetKind)
+    {
+        var trip = await NewTripAsync();
+        var wish = await AddAsync(trip, "Wish", kind);
+        var target = await AddAsync(trip, "Target", targetKind);
+
+        (await AttachAsync(wish, target)).Should().BeFalse();
+
+        (await FindAsync(wish)).DestinationId.Should().BeNull();
+        (await ShownAsync(trip)).Should().Equal("Wish", "Target");
+    }
+
+    [TestMethod]
+    public async Task Attach_DestinationOfAnotherTripOrGone_IsRefused()
+    {
+        var trip = await NewTripAsync();
+        var other = await NewTripAsync();
+        var tram = await AddAsync(trip, "Tram 28", WishKind.Activity);
+        var lisbon = await AddAsync(other, "Lisbon", WishKind.Destination);
+
+        (await AttachAsync(tram, lisbon)).Should().BeFalse();
+        (await AttachAsync(tram, WishId.New())).Should().BeFalse();
+        (await AttachAsync(WishId.New(), lisbon)).Should().BeFalse();
+
+        (await FindAsync(tram)).DestinationId.Should().BeNull();
+    }
+
+    [TestMethod]
+    public async Task Detach_AttachedWish_GoesToTheEndOfTheMainList()
+    {
+        var trip = await NewTripAsync();
+        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+        var tram = await AddAttachedAsync(trip, "Tram 28", lisbon);
+        await AddAsync(trip, "Rather nature", WishKind.Theme);
+
+        (await Wishes.DetachAsync(tram, CancellationToken.None)).Should().BeTrue();
+
+        (await FindAsync(tram)).DestinationId.Should().BeNull();
+        (await ShownAsync(trip)).Should().Equal("Lisbon", "Rather nature", "Tram 28");
+    }
+
+    [TestMethod]
+    public async Task Detach_WishAttachedToNothing_KeepsItsPlace()
+    {
+        var trip = await NewTripAsync();
+        var kayak = await AddAsync(trip, "Kayak", WishKind.Activity);
+        await AddAsync(trip, "Rather nature", WishKind.Theme);
+
+        (await Wishes.DetachAsync(kayak, CancellationToken.None)).Should().BeTrue();
+
+        (await ShownAsync(trip)).Should().Equal("Kayak", "Rather nature");
+    }
+
+    [TestMethod]
+    [DataRow("A", 0, "A,B,C,D")]
+    [DataRow("A", 1, "B,A,C,D")]
+    [DataRow("A", 2, "B,C,A,D")]
+    [DataRow("A", 3, "B,C,D,A")]
+    [DataRow("D", 0, "D,A,B,C")]
+    [DataRow("C", 1, "A,C,B,D")]
+    [DataRow("B", 99, "A,C,D,B")]
+    public async Task Move_ToAPlace_PutsTheWishThereAndTheOthersKeepTheirOrder(string moved, int position, string expected)
+    {
+        ArgumentNullException.ThrowIfNull(expected);
+        var trip = await NewTripAsync();
+        var other = await NewTripAsync();
+        var ids = new Dictionary<string, WishId>();
+        foreach (var text in new[] { "A", "B", "C", "D" })
+        {
+            ids[text] = await AddAsync(trip, text);
+            await AddAsync(other, text);
+        }
+
+        (await Wishes.MoveAsync(ids[moved], position, CancellationToken.None)).Should().BeTrue();
+
+        (await ShownAsync(trip)).Should().Equal(expected.Split(','));
+        (await ShownAsync(other)).Should().Equal("A", "B", "C", "D");
+    }
+
+    [TestMethod]
+    public async Task Move_AfterDeletionsAndMoves_CountsThePlacesOfTheWishesThatRemain()
+    {
+        var trip = await NewTripAsync();
+        var a = await AddAsync(trip, "A");
+        var b = await AddAsync(trip, "B");
+        await AddAsync(trip, "C");
+        var d = await AddAsync(trip, "D");
+        await Wishes.DeleteAsync(b, CancellationToken.None);
+        await Wishes.MoveAsync(d, 0, CancellationToken.None);
+
+        await Wishes.MoveAsync(a, 2, CancellationToken.None);
+        await AddAsync(trip, "E");
+
+        (await ShownAsync(trip)).Should().Equal("D", "C", "A", "E");
+    }
+
+    [TestMethod]
+    public async Task Move_AttachedWish_StaysInTheListOfItsDestination()
+    {
+        var trip = await NewTripAsync();
+        await AddAsync(trip, "Rather nature", WishKind.Theme);
+        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+        await AddAttachedAsync(trip, "Tram 28", lisbon);
+        var fado = await AddAttachedAsync(trip, "Fado", lisbon);
+
+        await Wishes.MoveAsync(fado, 0, CancellationToken.None);
+        await Wishes.MoveAsync(lisbon, 0, CancellationToken.None);
+
+        (await ShownAsync(trip)).Should().Equal("Lisbon", "Fado", "Tram 28", "Rather nature");
+    }
+
+    [TestMethod]
+    public async Task Update_TextNoteAndType_ChangesOnlyThose()
+    {
+        var trip = await NewTripAsync();
+        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+        var tram = await AddAttachedAsync(trip, "Tram 28", lisbon);
+        await AddAttachedAsync(trip, "Fado", lisbon);
+        var before = await FindAsync(tram);
+
+        await Wishes.UpdateAsync(tram, new WishDetails("Trams", "Early", WishKind.Theme), CancellationToken.None);
+
+        (await FindAsync(tram)).Should().BeEquivalentTo(
+            Wish.Restore(before.Id, before.TripId, before.AuthorId, before.CreatedAt, new WishDetails("Trams", "Early", WishKind.Theme), lisbon));
+        (await ShownAsync(trip)).Should().Equal("Lisbon", "Trams", "Fado");
+    }
+
+    [TestMethod]
+    [DataRow(WishKind.Activity)]
+    [DataRow(WishKind.Unclassified)]
+    public async Task Update_DestinationThatIsNoLongerOne_DetachesItsWishesToTheEndInTheirOrder(WishKind kind)
+    {
+        var trip = await NewTripAsync();
+        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+        await AddAttachedAsync(trip, "Tram 28", lisbon);
+        var fado = await AddAttachedAsync(trip, "Fado", lisbon);
+        await AddAsync(trip, "Rather nature", WishKind.Theme);
+        await Wishes.MoveAsync(fado, 0, CancellationToken.None);
+
+        await Wishes.UpdateAsync(lisbon, new WishDetails("Lisbon", null, kind), CancellationToken.None);
+
+        (await ShownAsync(trip)).Should().Equal("Lisbon", "Rather nature", "Fado", "Tram 28");
+        (await Wishes.ListByTripAsync(trip, CancellationToken.None)).Should().OnlyContain(wish => wish.DestinationId == null);
+    }
+
+    [TestMethod]
+    public async Task Update_DestinationThatStaysOne_KeepsItsWishes()
+    {
+        var trip = await NewTripAsync();
+        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+        await AddAttachedAsync(trip, "Tram 28", lisbon);
+        await AddAsync(trip, "Rather nature", WishKind.Theme);
+
+        await Wishes.UpdateAsync(lisbon, new WishDetails("Lisboa", null, WishKind.Destination), CancellationToken.None);
+
+        (await ShownAsync(trip)).Should().Equal("Lisboa", "Tram 28", "Rather nature");
+    }
+
+    [TestMethod]
+    [DataRow(WishKind.Destination)]
+    [DataRow(WishKind.Unclassified)]
+    public async Task Update_AttachedWishThatMayNoLongerBe_IsDetached(WishKind kind)
+    {
+        var trip = await NewTripAsync();
+        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+        var sintra = await AddAttachedAsync(trip, "Sintra", lisbon);
+        await AddAsync(trip, "Rather nature", WishKind.Theme);
+
+        await Wishes.UpdateAsync(sintra, new WishDetails("Sintra", null, kind), CancellationToken.None);
+
+        (await FindAsync(sintra)).DestinationId.Should().BeNull();
+        (await ShownAsync(trip)).Should().Equal("Lisbon", "Rather nature", "Sintra");
+    }
+
+    [TestMethod]
+    public async Task Delete_Destination_DetachesItsWishesToTheEndInTheirOrder()
+    {
+        var trip = await NewTripAsync();
+        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+        await AddAttachedAsync(trip, "Tram 28", lisbon);
+        await AddAsync(trip, "Rather nature", WishKind.Theme);
+        await AddAttachedAsync(trip, "Fado", lisbon);
+
+        await Wishes.DeleteAsync(lisbon, CancellationToken.None);
+
+        (await Wishes.FindAsync(lisbon, CancellationToken.None)).Should().BeNull();
+        (await ShownAsync(trip)).Should().Equal("Rather nature", "Tram 28", "Fado");
+    }
+
+    [TestMethod]
+    public async Task DeleteTrip_WithAttachedWishes_DeletesOnlyItsWishes()
+    {
+        var trip = await NewTripAsync();
+        var other = await NewTripAsync();
+        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+        var tram = await AddAttachedAsync(trip, "Tram 28", lisbon);
+        await AddAsync(other, "Porto", WishKind.Destination);
+
+        await DeleteTripAsync(trip);
+
+        (await Wishes.FindAsync(lisbon, CancellationToken.None)).Should().BeNull();
+        (await Wishes.FindAsync(tram, CancellationToken.None)).Should().BeNull();
+        (await ShownAsync(other)).Should().Equal("Porto");
+    }
+
+    [TestMethod]
+    public async Task Changes_WishThatIsGone_DoNothing()
+    {
+        var gone = WishId.New();
+
+        (await Wishes.MoveAsync(gone, 0, CancellationToken.None)).Should().BeFalse();
+        (await Wishes.DetachAsync(gone, CancellationToken.None)).Should().BeFalse();
+        await Wishes.UpdateAsync(gone, new WishDetails("Kayak", null, WishKind.Activity), CancellationToken.None);
+        await Wishes.DeleteAsync(gone, CancellationToken.None);
+
+        (await Wishes.FindAsync(gone, CancellationToken.None)).Should().BeNull();
+    }
+
+    protected abstract Task DeleteTripAsync(TripId trip);
+
+    protected abstract Task<TripId> NewTripAsync();
+
+    private static Wish NewWish(TripId trip, string text, WishKind kind, WishId? id = null) =>
+        Wish.Create(id ?? WishId.New(), trip, UserId.New(), _now, new WishDetails(text, null, kind)).Value;
+
+    private async Task<WishId> AddAsync(TripId trip, string text, WishKind kind = WishKind.Unclassified, WishId? id = null)
+    {
+        var wish = NewWish(trip, text, kind, id);
+        (await Wishes.TryAddAsync(wish, CancellationToken.None)).Should().BeTrue("the wish is made to be kept");
+        return wish.Id;
+    }
+
+    private async Task<WishId> AddAttachedAsync(TripId trip, string text, WishId destination)
+    {
+        var id = await AddAsync(trip, text, WishKind.Activity);
+        (await AttachAsync(id, destination)).Should().BeTrue("the wish is made to be attached");
+        return id;
+    }
+
+    private Task<bool> AttachAsync(WishId wish, WishId destination) => Wishes.AttachAsync(wish, destination, CancellationToken.None);
+
+    private async Task<Wish> FindAsync(WishId id) =>
+        await Wishes.FindAsync(id, CancellationToken.None) ?? throw new AssertFailedException("The wish is expected to exist.");
+
+    private async Task<IEnumerable<string>> ShownAsync(TripId trip) =>
+        WishList.Arrange(await Wishes.ListByTripAsync(trip, CancellationToken.None)).Select(wish => wish.Text);
+}

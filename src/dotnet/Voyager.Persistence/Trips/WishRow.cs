@@ -1,0 +1,28 @@
+using Voyager.Core.Trips;
+
+namespace Voyager.Persistence.Trips;
+
+/// <summary>
+/// A wish as the table keeps it. Its place orders it in its list: the main list of the trip, or the list of its
+/// destination.
+/// </summary>
+internal sealed class WishRow
+{
+    public Guid AuthorId { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public Guid? DestinationId { get; set; }
+
+    public Guid Id { get; set; }
+
+    public WishKind Kind { get; set; }
+
+    public string? Note { get; set; }
+
+    public int Position { get; set; }
+
+    public string Text { get; set; } = string.Empty;
+
+    public Guid TripId { get; set; }
+}

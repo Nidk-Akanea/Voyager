@@ -9,4 +9,9 @@
     <PackageReference Include="Testcontainers.PostgreSql" />
   </ItemGroup>
 
+  <!-- The promises of the ports, tested on the fakes of the core and here on PostgreSQL. -->
+  <ItemGroup>
+    <Compile Include="..\Voyager.Core.Tests\Contracts\*.cs" LinkBase="Contracts" />
+  </ItemGroup>
+
 </Project>

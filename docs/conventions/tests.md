@@ -35,6 +35,9 @@ FluentAssertions 8 n'est gratuite qu'en usage non commercial ([ADR-0006](../adr/
 - **Fichiers échangés entre TypeScript et .NET** : un exemple commun dans `tests/fixtures/` est écrit à
   l'identique par le test TypeScript et relu par le test .NET : un format qui change d'un côté fait
   échouer l'autre. Aucun fichier de ce genre n'existe aujourd'hui.
+- **Promesses d'un port** : quand un port promet plus que lire et écrire (ordre, règles tenues dans un même
+  changement), un jeu de tests commun `<Port>Contract` (`tests/Voyager.Core.Tests/Contracts/`) passe sur le faux du
+  cœur et sur PostgreSQL, où `Voyager.Persistence.Tests` compile le même fichier : le faux ne s'écarte pas du vrai.
 - **Traductions** : un test vérifie que chaque message Fluent existe en français et en anglais, avec
   les mêmes variables (ADR-0008).
 - Les cas limites du métier sont testés explicitement : arrondis, plusieurs devises, changement de

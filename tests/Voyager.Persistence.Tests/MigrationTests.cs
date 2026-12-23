@@ -23,12 +23,12 @@ public sealed class MigrationTests
     }
 
     [TestMethod]
-    public async Task Migrate_EmptyDatabase_CreatesTheThreeTables()
+    public async Task Migrate_EmptyDatabase_CreatesTheTables()
     {
         var tables = await _database.ColumnAsync(
             "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'");
 
-        tables.Should().Contain(["travelers", "trips", "trip_travelers"]);
+        tables.Should().Contain(["travelers", "trips", "trip_travelers", "wishes"]);
     }
 
     [TestMethod]

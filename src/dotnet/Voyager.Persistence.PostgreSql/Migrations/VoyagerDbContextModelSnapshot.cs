@@ -137,6 +137,56 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                     b.ToTable("trip_travelers", (string)null);
                 });
 
+            modelBuilder.Entity("Voyager.Persistence.Trips.WishRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("DestinationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("destination_id");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("text")
+                        .HasColumnName("note");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DestinationId")
+                        .HasDatabaseName("ix_wishes_destination_id");
+
+                    b.HasIndex("TripId", "DestinationId", "Position")
+                        .HasDatabaseName("ix_wishes_trip_id_destination_id_position");
+
+                    b.ToTable("wishes", (string)null);
+                });
+
             modelBuilder.Entity("Voyager.Persistence.Trips.TripTravelerRow", b =>
                 {
                     b.HasOne("Voyager.Persistence.Trips.TravelerRow", null)
@@ -144,6 +194,20 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                         .HasForeignKey("TravelerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Voyager.Persistence.Trips.TripRow", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Voyager.Persistence.Trips.WishRow", b =>
+                {
+                    b.HasOne("Voyager.Persistence.Trips.WishRow", null)
+                        .WithMany()
+                        .HasForeignKey("DestinationId")
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.HasOne("Voyager.Persistence.Trips.TripRow", null)
                         .WithMany()
