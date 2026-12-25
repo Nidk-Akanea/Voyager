@@ -1,8 +1,8 @@
-// What the screens of the trips say when a call fails: the reason the server gave (trips.proto lists them), or that the
-// server does not answer.
+// What the screens of the trips say when a call fails: the reason the server gave (trips.proto and wishes.proto list
+// them), or that the server does not answer.
 import { Code, ConnectError, describeServerProblem, refusalReason } from '@voyager/grpc-client';
 
-/** The message of each reason of trips.proto the user can do something about. */
+/** The message of each reason of trips.proto and wishes.proto the user can do something about. */
 const REASON_MESSAGES: ReadonlyMap<string, string> = new Map([
   ['NAME_REQUIRED', 'trips-refused-name-required'],
   ['NAME_TOO_LONG', 'trips-refused-name-too-long'],
@@ -19,9 +19,16 @@ const REASON_MESSAGES: ReadonlyMap<string, string> = new Map([
   ['PROFILE_CANNOT_BE_DELETED', 'trips-refused-profile-cannot-be-deleted'],
   ['ID_ALREADY_USED', 'trips-refused-id-already-used'],
   ['PROFILE_ALREADY_EXISTS', 'trips-refused-profile-already-exists'],
+  ['TEXT_REQUIRED', 'wishes-refused-text-required'],
+  ['TEXT_TOO_LONG', 'wishes-refused-text-too-long'],
+  ['NOTE_TOO_LONG', 'wishes-refused-note-too-long'],
+  ['NOT_A_DESTINATION', 'wishes-refused-not-a-destination'],
+  ['CANNOT_BE_ATTACHED', 'wishes-refused-cannot-be-attached'],
+  ['WISH_NOT_FOUND', 'wishes-refused-wish-not-found'],
+  ['DESTINATION_NOT_FOUND', 'wishes-refused-destination-not-found'],
 ]);
 
-/** The message that says why a call about trips or travelers failed. */
+/** The message that says why a call about trips, travelers or wishes failed. */
 export function failureMessageId(error: unknown): string {
   const reason = refusalReason(error);
   const message = reason === undefined ? undefined : REASON_MESSAGES.get(reason);

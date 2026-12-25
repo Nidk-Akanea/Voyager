@@ -1,5 +1,5 @@
-// A trip: its name and its travelers in full; any member renames it and changes its travelers, only its creator deletes
-// it (spec, the trip, rules 3 and 4).
+// A trip: its name, its travelers in full and its wishes; any member renames it and changes them, only its creator
+// deletes it (spec of the trip and its travelers, the trip, rules 3 and 4; spec of the wishes).
 import { Body1, Button, MessageBar, MessageBarBody, Spinner, Title2 } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import { useState } from 'react';
@@ -13,6 +13,7 @@ import { LoadFailure } from './LoadFailure';
 import { RenameTripForm } from './RenameTripForm';
 import { useTripsStyles } from './styles';
 import { TravelerRow } from './TravelerRow';
+import { TripWishes } from './TripWishes';
 
 export interface TripDetailsProps {
   readonly tripId: string;
@@ -83,6 +84,7 @@ export function TripDetails({ tripId, onClose }: TripDetailsProps) {
             ))}
           </ul>
           <AddTravelersToTrip trip={trip.data.trip} />
+          <TripWishes tripId={tripId} />
           {deleting && (
             <DeleteTripDialog
               trip={trip.data.trip}

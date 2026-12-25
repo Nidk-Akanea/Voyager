@@ -8,6 +8,7 @@ import {
   PluginHostService,
   TravelerService,
   TripService,
+  WishService,
 } from '@voyager/grpc-client';
 
 import type { ServerEntry } from './serverRegistry';
@@ -63,6 +64,15 @@ export const ALLOWED_METHODS: ReadonlySet<string> = new Set([
     'DeleteTrip',
     'AddTravelerToTrip',
     'RemoveTravelerFromTrip',
+  ]),
+  ...methodsOf(WishService, [
+    'AddWish',
+    'ListWishes',
+    'UpdateWish',
+    'MoveWish',
+    'AttachWish',
+    'DetachWish',
+    'DeleteWish',
   ]),
 ]);
 

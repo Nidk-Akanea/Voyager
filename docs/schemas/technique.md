@@ -395,8 +395,8 @@ erDiagram
 
 ## Les envies dans le cœur
 
-Deuxième brique du cœur ([spec](../specs/projet-envies.md)), dans le domaine `Trips` : pour l'instant le cœur, son
-stockage et ses services (étapes 1 à 3 sur 4), sans écran.
+Deuxième brique du cœur ([spec](../specs/projet-envies.md)), dans le domaine `Trips` : le cœur, son stockage, ses
+services et son écran.
 
 - **Une envie** (`Wish`) appartient à un voyage ; tout membre du groupe du voyage la voit et la change. Sans type,
   elle est « à classer ».
@@ -420,6 +420,11 @@ stockage et ses services (étapes 1 à 3 sur 4), sans écran.
   liste. L'auteur est montré par le nom affiché de son compte, vide pour un ancien membre.
 - **Les erreurs détaillées de PostgreSQL sont coupées** (`AddVoyagerPostgreSql`), même si la chaîne de connexion les
   demande : elles citent une ligne entière, donc peut-être la note d'une envie, qui finirait dans un journal.
+- **L'écran** (`TripWishes`, dans la page du voyage) affiche les listes dans l'ordre reçu et n'envoie que la place
+  voulue. Il relit la liste après chaque changement, et n'en accepte pas d'autre de place avant de l'avoir relue : une
+  place se compte dans la liste que le membre voit.
+- **Rien n'est mis en attente**, même quand le poste est hors réseau : `AppProviders` règle TanStack Query pour que tout
+  appel parte et échoue aussitôt (`networkMode: 'always'`), au lieu d'être retenu puis envoyé au retour du réseau.
 
 ## Un ajout hors-ligne, pas à pas (plus tard)
 

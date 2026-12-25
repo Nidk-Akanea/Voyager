@@ -10,6 +10,21 @@ import { AppContext } from './appContext';
 
 const CALL_RETRIES = 1;
 
+/**
+ * The data cache of a server. A call is always sent, and fails at once when the computer is offline: by default, TanStack
+ * Query would hold it back and send it when the network returns, while the app promises that nothing is queued (spec of
+ * the trip and its travelers, "Partout").
+ */
+function createQueryClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: {
+      // One retry is enough before telling the user something is wrong: the connection state says the rest.
+      queries: { retry: CALL_RETRIES, networkMode: 'always' },
+      mutations: { networkMode: 'always' },
+    },
+  });
+}
+
 export interface AppProvidersProps {
   readonly locale: Locale;
   /** The server the screens show, for the "About" screen; none in tests that need none. */
@@ -35,10 +50,7 @@ export function AppProviders({
   pluginRuntime = browserPluginRuntime,
   children,
 }: AppProvidersProps) {
-  // One retry is enough before telling the user something is wrong: the connection state says the rest.
-  const [defaultQueryClient] = useState(
-    () => new QueryClient({ defaultOptions: { queries: { retry: CALL_RETRIES } } }),
-  );
+  const [defaultQueryClient] = useState(createQueryClient);
   const queryClient = givenQueryClient ?? defaultQueryClient;
   const context = useMemo(
     () => ({ locale, server, appVersion, clients, pluginRuntime }),

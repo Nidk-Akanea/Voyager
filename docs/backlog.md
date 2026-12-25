@@ -173,7 +173,7 @@ E0 (cadrage) et E9 (plateforme modulaire) sont transverses et commencent tout de
     `@voyager/grpc-client` (générer `google/rpc/error_details.proto`, ou tester sur des octets produits par le
     serveur .NET) ; les limites du cœur (100, 50 et 500 caractères, avatar de 2 Mo) sont recopiées dans les
     textes et dans la taille d'avatar contrôlée par l'écran, sans test qui les relie
-- [ ] Les envies : les noter (thèmes, destinations, activités), puis les trier, les préciser et les regrouper
+- [x] Les envies : les noter (thèmes, destinations, activités), puis les trier, les préciser et les regrouper
   (affinage) : [projet-envies](specs/projet-envies.md) (validée)
   - [x] Étape 1 : le cœur (`Voyager.Core/Trips` : `Wish`, `IWishRepository`, sept cas d'usage et leurs tests)
   - [x] Étape 2 : le stockage PostgreSQL (table `wishes`, `WishRepository`). Un verrou par voyage fait passer les
@@ -182,7 +182,10 @@ E0 (cadrage) et E9 (plateforme modulaire) sont transverses et commencent tout de
   - [x] Étape 3 : les services gRPC (`WishService`, dans `voyager.trips.v1`). L'auteur est montré par le nom affiché de
     son compte, vide pour un ancien membre. Le serveur n'accepte plus les erreurs détaillées de la base, même si
     l'hébergeur les demande : elles pourraient citer la note d'une envie dans un journal
-  - [ ] Étape 4 : les écrans
+  - [x] Étape 4 : les écrans, dans la page du voyage (`TripWishes`) : noter en quelques mots, préciser dans un
+    formulaire au-dessus de la liste, monter ou descendre d'une place, et un menu pour aller à un bout de la liste,
+    rattacher, détacher et supprimer. Essayé avec 300 envies ; glisser-déposer et recherche viendront avec le design si
+    le besoin se confirme
 
 ### E2 — Catalogue, lieux et tarifs
 

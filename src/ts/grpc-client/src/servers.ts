@@ -7,6 +7,7 @@ import { AccountService } from './gen/voyager/accounts/v1/accounts_pb.js';
 import { DiagnosticsService } from './gen/voyager/diagnostics/v1/diagnostics_pb.js';
 import { PluginHostService } from './gen/voyager/pluginhost/v1/pluginhost_pb.js';
 import { TravelerService, TripService } from './gen/voyager/trips/v1/trips_pb.js';
+import { WishService } from './gen/voyager/trips/v1/wishes_pb.js';
 import type { VoyagerClients } from './index.js';
 
 /**
@@ -78,6 +79,7 @@ export function createServerClientsAt(
     pluginHost: createClient(PluginHostService, transport),
     travelers: createClient(TravelerService, transport),
     trips: createClient(TripService, transport),
+    wishes: createClient(WishService, transport),
   };
 }
 
