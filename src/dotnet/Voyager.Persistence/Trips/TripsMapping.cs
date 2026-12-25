@@ -64,7 +64,9 @@ internal static class TripsMapping
             new UserId(row.AuthorId),
             Instant.FromDateTimeOffset(row.CreatedAt),
             new WishDetails(row.Text, row.Note, row.Kind),
-            row.DestinationId is { } destination ? new WishId(destination) : null);
+            row.DestinationId is { } destination ? new WishId(destination) : null,
+            // The storage does not keep the standing yet (IWishBoardRepository): every wish reads back as new.
+            WishStanding.Initial);
 
     #endregion Public Methods
 }

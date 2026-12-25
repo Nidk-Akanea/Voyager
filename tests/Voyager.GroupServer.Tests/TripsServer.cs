@@ -164,7 +164,7 @@ internal sealed class TripsServer : IDisposable
     {
         var author = UserId.New();
         var trip = CoreTrip.Restore(TripId.New(), new GroupId(Guid.Parse(group)), author, "Weekend in Ghent", []);
-        var wish = CoreWish.Restore(WishId.New(), trip.Id, author, Now, new CoreWishDetails("Ghent", null, CoreWishKind.Destination), null);
+        var wish = CoreWish.Create(WishId.New(), trip.Id, author, Now, new CoreWishDetails("Ghent", null, CoreWishKind.Destination)).Value;
         _trips.Add(trip);
         _wishes.Add(wish);
         return (Id(trip.Id.Value), Id(wish.Id.Value));

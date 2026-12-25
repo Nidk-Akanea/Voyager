@@ -145,7 +145,8 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
                         .SetProperty(row => row.Kind, details.Kind),
                     cancellationToken);
 
-                var changed = Wish.Restore(found.Id, found.TripId, found.AuthorId, found.CreatedAt, details, found.DestinationId);
+                var changed = Wish.Restore(
+                    found.Id, found.TripId, found.AuthorId, found.CreatedAt, details, found.DestinationId, found.Standing);
                 if (changed.DestinationId is not null && !changed.CanBeAttached)
                 {
                     await PutLastAsync(changed, destination: null, cancellationToken);
