@@ -43,7 +43,9 @@ Détails : [docs/vision.md](docs/vision.md). Vocabulaire : [docs/glossaire.md](d
   ([spec](docs/specs/projet-envies.md)), est faite de la même façon : le cœur (`Wish`, `IWishRepository`), le
   stockage (`WishRepository`), les services (`WishService`) et l'écran, dans la page du voyage (`TripWishes`).
   Aucune release publiée.
-- **La suite** : la troisième brique du cœur, à choisir avec l'utilisateur, puis sa spec (`/new-spec`).
+- **La suite** : le tableau des envies et l'avis du groupe, à la place du tri à la main
+  ([spec](docs/specs/projet-tableau-et-avis-des-envies.md), validée), en quatre étapes comme les précédentes, **sur
+  demande** ; ensuite, la troisième brique du cœur, à choisir avec l'utilisateur.
 - **Décisions prises** : ADR 0002 à 0013 et 0015 à 0020 ([index](docs/adr/README.md)) ; l'ADR-0014 est
   proposée, révisée au lot 2c de la bascule.
 

@@ -13,3 +13,4 @@ qu'une spec validée.
 | [plateforme-bascule-client-serveur](plateforme-bascule-client-serveur.md) | E0 — Cadrage (squelette)  | Validée     |
 | [projet-voyage-et-voyageurs](projet-voyage-et-voyageurs.md)               | E1 — Projet de voyage     | Validée     |
 | [projet-envies](projet-envies.md)                                         | E1 — Projet de voyage     | Validée     |
+| [projet-tableau-et-avis-des-envies](projet-tableau-et-avis-des-envies.md) | E1 — Projet de voyage     | Validée     |
