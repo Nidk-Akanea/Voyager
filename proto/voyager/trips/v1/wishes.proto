@@ -21,11 +21,11 @@ option csharp_namespace = "Voyager.Contracts.Trips.V1";
 //
 // A creation sent again with the same content answers as the first time, as in trips.proto, unless another member acted
 // in between, since any member changes any wish: with another text, note or type, the wish is there but the answer is
-// ID_ALREADY_USED, so the app lists the wishes to know; with another status or new opinions, the answer is the wish as it
+// ID_ALREADY_USED, so the app reads the board to know; with another status or new opinions, the answer is the wish as it
 // is now; deleted, the wish is noted again.
 
 // The wishes of the trips of the caller's groups. Any member sees them, notes some and changes them all. A change may
-// move other wishes than the one it names: the app lists them again after each one.
+// move other wishes than the one it names: the app reads the board again after each one.
 service WishService {
   // Notes a wish in a trip, at the end of its main list. The caller is its author.
   rpc AddWish(AddWishRequest) returns (AddWishResponse);

@@ -409,8 +409,8 @@ services et son écran.
 - **Une envie** (`Wish`) appartient à un voyage ; tout membre du groupe du voyage la voit et la change. Sans type,
   elle est « à classer ».
 - **Des listes ordonnées** : la liste principale du voyage et celle de chaque destination. Le port
-  (`IWishRepository`) garde l'ordre de chaque liste ; `WishList.Arrange` donne l'ordre affiché : chaque destination
-  suivie de ses envies.
+  (`IWishRepository`) garde l'ordre de chaque liste, et `WishList.Arrange` les met bout à bout : chaque destination
+  suivie de ses envies. L'écran ne s'en sert plus depuis le tableau, décrit plus bas ; leur retrait est à décider (Q68).
 - **Des changements ciblés** : noter, préciser, déplacer, rattacher, détacher, supprimer sont chacun un changement
   du port, qui garde vrai, même quand deux membres travaillent en même temps, qu'une envie rattachée est un thème ou
   une activité, sous une destination du même voyage.
@@ -424,16 +424,18 @@ services et son écran.
 - **Un même jeu de tests** (`WishRepositoryContract`) passe sur le faux du cœur et sur PostgreSQL ; des tests de
   concurrence vérifient en plus le verrou, que le faux ne peut pas montrer.
 - **Les services** (`WishGrpcService`, contrat `wishes.proto`) traduisent sans décider, comme ceux du voyage. Déplacer,
-  rattacher, détacher et supprimer ne renvoient rien : un changement peut en déplacer d'autres, l'application relit la
-  liste. L'auteur est montré par le nom affiché de son compte, vide pour un ancien membre.
+  rattacher, détacher et supprimer ne renvoient rien : un changement peut en déplacer d'autres, l'application relit le
+  tableau. L'auteur est montré par le nom affiché de son compte, vide pour un ancien membre.
 - **Les erreurs détaillées de PostgreSQL sont coupées** (`AddVoyagerPostgreSql`), même si la chaîne de connexion les
   demande : elles citent une ligne entière, donc peut-être la note d'une envie ou le commentaire d'un avis, qui
   finirait dans un journal.
-- **L'écran** (`TripWishes`, dans la page du voyage) affiche les listes dans l'ordre reçu et n'envoie que la place
-  voulue. Il relit la liste après chaque changement, et n'en accepte pas d'autre de place avant de l'avoir relue : une
-  place se compte dans la liste que le membre voit.
-- **Le tableau et les avis** ([spec](../specs/projet-tableau-et-avis-des-envies.md)) : le cœur, le stockage et
-  les services sont construits. Une envie porte sa **situation** (`WishStanding`) : son statut et l'avis de chaque membre
+- **L'écran** (`TripWishes`, dans la page du voyage) affiche les colonnes, les envies et les scores tels que le serveur
+  les donne, et relit le tableau après chaque changement. Une envie change de colonne par glisser-déposer
+  (`wishDrag.ts`, qui ne transporte que son identifiant) ou par un menu, au clavier. Quand le tableau montre qu'une
+  envie est indispensable pour quelqu'un, l'écran demande confirmation avant d'appeler le serveur ; si elle l'est
+  devenue entre-temps, c'est le refus du serveur qui ouvre la même question.
+- **Le tableau et les avis** ([spec](../specs/projet-tableau-et-avis-des-envies.md)) : construits, du cœur
+  à l'écran. Une envie porte sa **situation** (`WishStanding`) : son statut et l'avis de chaque membre
   (`WishOpinion`), dont les points font le score. `WishBoard.Arrange` donne les quatre colonnes, chacune par score
   puis par ancienneté. Un second port (`IWishBoardRepository`) garde la situation, avec les mêmes promesses que le
   premier : c'est **dans le changement lui-même** que sont vérifiées la limite de trois « Indispensable »
@@ -443,7 +445,7 @@ services et son écran.
   en une seule requête. Les services (`WishBoardGrpcService`, contrat `wish_board.proto`) donnent le tableau déjà rangé,
   chaque avis avec le nom de son membre ; les changements ne renvoient rien, l'application relit le tableau. Leurs
   journaux ne citent que l'envie et son nouveau statut, jamais l'avis ni son commentaire.
-  `ListWishes` et `MoveWish` disparaîtront avec la liste triée à la main, quand l'écran montrera le tableau (Q68).
+  L'application n'appelle plus `ListWishes` ni `MoveWish`, qui restent sur le serveur en attendant leur retrait (Q68).
 - **Rien n'est mis en attente**, même quand le poste est hors réseau : `AppProviders` règle TanStack Query pour que tout
   appel parte et échoue aussitôt (`networkMode: 'always'`), au lieu d'être retenu puis envoyé au retour du réseau.
 

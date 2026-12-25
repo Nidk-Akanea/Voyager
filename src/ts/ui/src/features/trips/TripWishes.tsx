@@ -1,20 +1,26 @@
-// The wishes of a trip: any member notes them, changes them, puts them in order, attaches them to a destination and
-// deletes them (spec docs/specs/projet-envies.md).
-import { Body1, makeStyles, mergeClasses, Spinner, Title2, tokens } from '@fluentui/react-components';
+// The wishes of a trip, as a board: a column for each status, ordered by what the members think. Any member notes
+// wishes, changes them, moves them, gives their opinion, attaches them to a destination and deletes them (specs
+// docs/specs/projet-envies.md and docs/specs/projet-tableau-et-avis-des-envies.md).
+import { Body1, Field, makeStyles, Select, Spinner, Title2, tokens } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import { useRef, useState } from 'react';
 
-import { WishKind, type Wish } from '@voyager/grpc-client';
+import { WishKind, WishStatus, type Wish } from '@voyager/grpc-client';
 
 import { AddWishForm } from './AddWishForm';
 import { ChangeWishForm } from './ChangeWishForm';
 import { DeleteWishDialog } from './DeleteWishDialog';
 import { FailureBar } from './FailureBar';
+import { isRejectionNotConfirmed } from './failures';
+import { GiveOpinionDialog } from './GiveOpinionDialog';
 import { LoadFailure } from './LoadFailure';
+import { RejectWishDialog } from './RejectWishDialog';
 import { useTripsStyles } from './styles';
 import { useReturnToWish } from './useReturnToWish';
-import { useArrangeWish, useWishes, type WishArrangement } from './wishesApi';
-import { WishRow } from './WishRow';
+import { WishBoardColumn } from './WishBoardColumn';
+import { WishCard } from './WishCard';
+import { useArrangeWish, useWishBoard, type WishArrangement } from './wishesApi';
+import { mustHaveOpinions, myMustHaves } from './wishStanding';
 
 const useStyles = makeStyles({
   section: {
@@ -22,10 +28,16 @@ const useStyles = makeStyles({
     flexDirection: 'column',
     gap: tokens.spacingVerticalL,
   },
-  attached: {
-    paddingInlineStart: tokens.spacingHorizontalXXL,
+  // The four columns side by side; a narrow window scrolls to the last ones.
+  board: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(4, minmax(240px, 1fr))',
+    gap: tokens.spacingHorizontalM,
+    overflowX: 'auto',
+    // Room for the outline of a column a wish is dragged over.
+    padding: tokens.strokeWidthThick,
   },
-  // Stays in sight in a long list, where the wish that was moved may be far from its top.
+  // Stays in sight on a long board, where the wish that was moved may be far from its top.
   failure: {
     position: 'sticky',
     top: tokens.spacingVerticalS,
@@ -33,7 +45,7 @@ const useStyles = makeStyles({
   },
 });
 
-/** The wish being deleted, and the one next to it in the list, where the focus goes once it is gone. */
+/** The wish being deleted, and the one next to it (in its column, or else in another), where the focus goes once it is gone. */
 interface Deletion {
   readonly wish: Wish;
   readonly neighbourId: string | undefined;
@@ -43,20 +55,32 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
   const shared = useTripsStyles();
   const styles = useStyles();
   const { l10n } = useLocalization();
-  const wishes = useWishes(tripId);
+  const board = useWishBoard(tripId);
   const arrange = useArrangeWish(tripId);
-  // The wishes being changed and deleted, as they were then. Apart: a deletion leaves alone what is typed in the form.
+  // The wishes being changed, judged, deleted and rejected, as they were then. Apart: the others leave alone what is
+  // typed in the form.
   const [changing, setChanging] = useState<Wish>();
+  const [judging, setJudging] = useState<Wish>();
   const [deleting, setDeleting] = useState<Deletion>();
+  const [rejecting, setRejecting] = useState<Wish>();
+  // Why the last move failed, until something else succeeds. Apart from the mutation, which may still be running then.
+  const [moveFailure, setMoveFailure] = useState<Error>();
+  // The destination the board is limited to; empty for the whole board.
+  const [chosenDestinationId, setChosenDestinationId] = useState('');
   const changeField = useRef<HTMLInputElement>(null);
   const returnToWish = useReturnToWish();
 
-  const all = wishes.data ?? [];
+  const columns = board.data ?? [];
+  const all = columns.flatMap((column) => column.wishes);
   const destinations = all.filter((wish) => wish.kind === WishKind.DESTINATION);
-  const destinationIds = new Set(destinations.map((destination) => destination.wishId));
+  const findWish = (wishId: string) => all.find((wish) => wish.wishId === wishId);
   const attachedTo = (wishId: string) => all.filter((wish) => wish.destinationId === wishId);
-  // A wish whose destination is not there shows in the main list rather than nowhere.
-  const mainList = all.filter((wish) => !destinationIds.has(wish.destinationId));
+  // A destination deleted meanwhile, or that is no longer one, limits nothing.
+  const destinationId = destinations.some((wish) => wish.wishId === chosenDestinationId) ? chosenDestinationId : '';
+  const isShown = (wish: Wish) =>
+    destinationId === '' || wish.wishId === destinationId || wish.destinationId === destinationId;
+
+  const otherShown = (wish: Wish) => all.find((other) => other !== wish && isShown(other));
 
   const startChange = (wish: Wish) => {
     if (changing === undefined) {
@@ -67,74 +91,171 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
     }
   };
 
-  const arrangeWish = (arrangement: WishArrangement) => {
+  const clearMoveFailure = () => {
+    setMoveFailure(undefined);
+  };
+
+  const arrangeWish = (arrangement: WishArrangement, focus?: FocusOptions) => {
+    clearMoveFailure();
     arrange.mutate(arrangement, {
       onSuccess: () => {
-        // A wish that moves in its list keeps the button that was pressed, to press it again.
-        if (arrangement.kind !== 'move') {
-          returnToWish(arrangement.wishId);
+        returnToWish(arrangement.wishId, focus);
+      },
+      onError: (error) => {
+        // Became a must-have since the board was read: the dialog says for whom once it is read again.
+        if (isRejectionNotConfirmed(error)) {
+          setRejecting(findWish(arrangement.wishId));
+        } else {
+          setMoveFailure(error);
         }
       },
     });
   };
 
-  const rows = (list: readonly Wish[]) =>
-    list.map((wish, position) => {
-      const attached = wish.kind === WishKind.DESTINATION ? attachedTo(wish.wishId) : [];
-      return (
-        <WishRow
-          key={wish.wishId}
-          wish={wish}
-          position={position}
-          count={list.length}
-          destinations={destinations}
-          arranging={arrange.isPending}
-          onArrange={arrangeWish}
-          onChange={() => {
-            startChange(wish);
-          }}
-          onDelete={() => {
-            const index = all.indexOf(wish);
-            setDeleting({ wish, neighbourId: (all[index + 1] ?? all[index - 1])?.wishId });
-          }}
-        >
-          {attached.length > 0 && <ul className={mergeClasses(shared.list, styles.attached)}>{rows(attached)}</ul>}
-        </WishRow>
-      );
-    });
+  const moveWish = (wishId: string, status: WishStatus, focus?: FocusOptions) => {
+    const wish = findWish(wishId);
+    // Dropped where it was, or no longer there, or the board is changing.
+    if (wish === undefined || wish.status === status || arrange.isPending) {
+      return;
+    }
+    if (status === WishStatus.REJECTED && mustHaveOpinions(wish).length > 0) {
+      setRejecting(wish);
+      return;
+    }
+    arrangeWish({ kind: 'status', wishId, status, confirmed: false }, focus);
+  };
 
   return (
     <section className={styles.section} aria-label={l10n.getString('wishes-title')}>
-      <Title2 as="h2">{l10n.getString('wishes-title')}</Title2>
-      <Body1>{l10n.getString('wishes-intro')}</Body1>
-      {/* A later success clears the failure of a move, which would otherwise stay above the list. */}
-      <AddWishForm tripId={tripId} onAdded={arrange.reset} />
-      {changing !== undefined && (
-        <ChangeWishForm
-          wish={changing}
-          destinationId={all.find((wish) => wish.wishId === changing.wishId)?.destinationId ?? ''}
-          attached={attachedTo(changing.wishId)}
-          textField={changeField}
-          onSaved={() => {
-            setChanging(undefined);
-            returnToWish(changing.wishId);
-            arrange.reset();
+      <div className={shared.content}>
+        <Title2 as="h2">{l10n.getString('wishes-title')}</Title2>
+        <Body1>{l10n.getString('wishes-intro')}</Body1>
+        <AddWishForm
+          tripId={tripId}
+          onAdded={() => {
+            // The new wish has no destination: a limited board would hide it.
+            setChosenDestinationId('');
+            // A later success clears the failure of a move, which would otherwise stay above the board.
+            clearMoveFailure();
+          }}
+        />
+        {changing !== undefined && (
+          <ChangeWishForm
+            wish={changing}
+            destinationId={findWish(changing.wishId)?.destinationId ?? ''}
+            attached={attachedTo(changing.wishId)}
+            textField={changeField}
+            onSaved={() => {
+              setChanging(undefined);
+              returnToWish(changing.wishId);
+              clearMoveFailure();
+            }}
+            onCancel={() => {
+              setChanging(undefined);
+              returnToWish(changing.wishId);
+            }}
+          />
+        )}
+        {destinations.length > 0 && (
+          <Field label={l10n.getString('wishes-limit')}>
+            <Select
+              value={destinationId}
+              onChange={(_, data) => {
+                setChosenDestinationId(data.value);
+              }}
+            >
+              <option value="">{l10n.getString('wishes-limit-none')}</option>
+              {destinations.map((destination) => (
+                <option key={destination.wishId} value={destination.wishId}>
+                  {destination.text}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
+        {board.isPending && <Spinner label={l10n.getString('trips-loading')} />}
+        {board.isError && <LoadFailure error={board.error} onRetry={() => void board.refetch()} />}
+        {board.data !== undefined && all.length === 0 && <Body1>{l10n.getString('wishes-none')}</Body1>}
+      </div>
+      {moveFailure !== undefined && (
+        <div className={styles.failure}>
+          <FailureBar error={moveFailure} />
+        </div>
+      )}
+      {all.length > 0 && (
+        <div className={styles.board}>
+          {columns.map((column) => {
+            const shown = column.wishes.filter(isShown);
+            return (
+              <WishBoardColumn
+                key={column.status}
+                status={column.status}
+                count={shown.length}
+                onDropWish={(wishId) => {
+                  // The member drags where they look: the page does not scroll to the wish.
+                  moveWish(wishId, column.status, { preventScroll: true });
+                }}
+              >
+                {shown.map((wish, index) => (
+                  <WishCard
+                    key={wish.wishId}
+                    wish={wish}
+                    destinations={destinations}
+                    arranging={arrange.isPending}
+                    onArrange={arrangeWish}
+                    onMove={(status) => {
+                      moveWish(wish.wishId, status);
+                    }}
+                    onGiveOpinion={() => {
+                      setJudging(wish);
+                    }}
+                    onChange={() => {
+                      startChange(wish);
+                    }}
+                    onDelete={() => {
+                      setDeleting({
+                        wish,
+                        neighbourId: (shown[index + 1] ?? shown[index - 1] ?? otherShown(wish))?.wishId,
+                      });
+                    }}
+                  />
+                ))}
+              </WishBoardColumn>
+            );
+          })}
+        </div>
+      )}
+      {judging !== undefined && (
+        <GiveOpinionDialog
+          wish={judging}
+          mustHaves={myMustHaves(all)}
+          onDone={() => {
+            setJudging(undefined);
+            returnToWish(judging.wishId);
+            clearMoveFailure();
           }}
           onCancel={() => {
-            setChanging(undefined);
-            returnToWish(changing.wishId);
+            setJudging(undefined);
+            returnToWish(judging.wishId);
           }}
         />
       )}
-      {wishes.isPending && <Spinner label={l10n.getString('trips-loading')} />}
-      {wishes.isError && <LoadFailure error={wishes.error} onRetry={() => void wishes.refetch()} />}
-      {arrange.isError && (
-        <div className={styles.failure}>
-          <FailureBar error={arrange.error} />
-        </div>
+      {rejecting !== undefined && (
+        <RejectWishDialog
+          wish={findWish(rejecting.wishId) ?? rejecting}
+          reading={board.isFetching}
+          readError={board.error}
+          onRejected={() => {
+            setRejecting(undefined);
+            returnToWish(rejecting.wishId);
+            clearMoveFailure();
+          }}
+          onCancel={() => {
+            setRejecting(undefined);
+            returnToWish(rejecting.wishId);
+          }}
+        />
       )}
-      {wishes.data?.length === 0 && <Body1>{l10n.getString('wishes-none')}</Body1>}
-      {all.length > 0 && <ul className={shared.list}>{rows(mainList)}</ul>}
       {deleting !== undefined && (
         <DeleteWishDialog
           wish={deleting.wish}
@@ -144,7 +265,7 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
             // Its form, if it is the open one, has nothing left to save.
             setChanging((open) => (open?.wishId === deleting.wish.wishId ? undefined : open));
             returnToWish(deleting.neighbourId);
-            arrange.reset();
+            clearMoveFailure();
           }}
           onCancel={() => {
             setDeleting(undefined);

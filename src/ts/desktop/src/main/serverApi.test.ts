@@ -68,6 +68,7 @@ describe('handleServerApiRequest', () => {
     ['a method the page may not call', `/api/development/voyager.pluginhost.v1.PluginHostService/ExaminePackage`],
     ['a method the trip services do not list', `/api/development/voyager.trips.v1.TripService/DeleteGroup`],
     ['a method the wish service does not list', `/api/development/voyager.trips.v1.WishService/VoteForWish`],
+    ['a method of the wishes the app no longer uses', `/api/development/voyager.trips.v1.WishService/MoveWish`],
     ['a server the app does not know', `/api/elsewhere/${GET_SERVICE_INFO}`],
   ])('refuses %s, without calling any server', async (_case, path) => {
     const fetch = vi.fn<ServerApiOptions['fetch']>();
@@ -79,6 +80,20 @@ describe('handleServerApiRequest', () => {
     expect(response.headers.get('grpc-status')).toBe('7');
     expect(settings.log.warn).toHaveBeenCalled();
   });
+
+  it.each(['GetWishBoard', 'ChangeWishStatus', 'GiveWishOpinion', 'WithdrawWishOpinion'])(
+    'lets the page call %s on the board of the wishes',
+    async (method) => {
+      const fetch = vi.fn<ServerApiOptions['fetch']>().mockResolvedValue(new Response(null));
+
+      await handleServerApiRequest(
+        call(`/api/development/voyager.trips.v1.WishBoardService/${method}`),
+        options(fetch),
+      );
+
+      expect(fetch).toHaveBeenCalledOnce();
+    },
+  );
 
   it('refuses a call that is not a POST', async () => {
     const response = await handleServerApiRequest(

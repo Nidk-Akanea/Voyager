@@ -51,7 +51,7 @@ export interface StoredTrip {
 export interface FakeTripsServer {
   readonly travelers: StoredTraveler[];
   readonly trips: StoredTrip[];
-  /** In their order: the main list, and the list of each destination. */
+  /** From the oldest. */
   readonly wishes: StoredWish[];
   nextFailure?: ConnectError;
   loseNextAnswer?: boolean;
@@ -151,6 +151,9 @@ export function fakeTripsServer(): FakeTripsServer {
     return travelerMessage(traveler);
   };
 
+  const wishes = fakeWishes(server.wishes, answer, (tripId) => {
+    findTrip(tripId);
+  });
   const clients = {
     accounts: {
       getMyAccount: answer(() =>
@@ -266,9 +269,8 @@ export function fakeTripsServer(): FakeTripsServer {
         return { trip: tripMessage(trip) };
       }),
     },
-    wishes: fakeWishes(server.wishes, answer, (tripId) => {
-      findTrip(tripId);
-    }),
+    wishes: wishes.service,
+    wishBoard: wishes.board,
     diagnostics: { getServiceInfo: () => new Promise(() => undefined) },
     pluginHost: {
       listPlugins: () => Promise.resolve({ plugins: [] }),

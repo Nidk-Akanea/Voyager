@@ -1,0 +1,126 @@
+// A wish on the board: its text, its type, its note, its destination, who noted it, its score and what the members think
+// of it (spec of the board, "Le tableau", rule 3), and what a member may do with it.
+import {
+  Badge,
+  Body1Strong,
+  Button,
+  Caption1,
+  Caption1Strong,
+  makeStyles,
+  Menu,
+  MenuButton,
+  MenuList,
+  MenuPopover,
+  MenuTrigger,
+  tokens,
+} from '@fluentui/react-components';
+import { useLocalization } from '@fluent/react';
+
+import { useNotedBy } from './useNotedBy';
+import { startWishDrag } from './wishDrag';
+import { kindMessageId } from './wishKinds';
+import { WishMenuItems, type WishMenuItemsProps } from './WishMenuItems';
+import { WishOpinions } from './WishOpinions';
+import { myOpinion } from './wishStanding';
+
+const useStyles = makeStyles({
+  card: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalXS,
+    padding: tokens.spacingHorizontalM,
+    backgroundColor: tokens.colorNeutralBackground1,
+    borderRadius: tokens.borderRadiusMedium,
+    boxShadow: tokens.shadow2,
+    // A long link in a note breaks instead of widening the column.
+    overflowWrap: 'anywhere',
+    cursor: 'grab',
+  },
+  note: {
+    whiteSpace: 'pre-line',
+  },
+  actions: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: tokens.spacingHorizontalXS,
+  },
+});
+
+/** The id of the "Change" button of a wish, where the focus comes back once something was done with the wish. */
+export function changeButtonId(wishId: string): string {
+  return `wish-change-${wishId}`;
+}
+
+/** The destinations of the menu also name the one of the wish. */
+export interface WishCardProps extends WishMenuItemsProps {
+  readonly onGiveOpinion: () => void;
+  readonly onChange: () => void;
+}
+
+export function WishCard({
+  wish,
+  destinations,
+  arranging,
+  onArrange,
+  onMove,
+  onGiveOpinion,
+  onChange,
+  onDelete,
+}: WishCardProps) {
+  const styles = useStyles();
+  const { l10n } = useLocalization();
+  const notedBy = useNotedBy(wish);
+  const destination = destinations.find((candidate) => candidate.wishId === wish.destinationId);
+
+  return (
+    <li
+      className={styles.card}
+      aria-label={wish.text}
+      draggable={!arranging}
+      onDragStart={(event) => {
+        startWishDrag(event.dataTransfer, wish.wishId);
+      }}
+    >
+      <div>
+        <Body1Strong>{wish.text}</Body1Strong>{' '}
+        <Badge appearance="tint">{l10n.getString(kindMessageId(wish.kind))}</Badge>
+      </div>
+      {wish.note !== '' && <Caption1 className={styles.note}>{wish.note}</Caption1>}
+      {destination !== undefined && (
+        <Caption1>{l10n.getString('wishes-attached-to', { destination: destination.text })}</Caption1>
+      )}
+      <Caption1>{notedBy}</Caption1>
+      <Caption1Strong>
+        {l10n.getString(wish.opinions.length === 0 ? 'wishes-score-without-opinion' : 'wishes-score', {
+          score: wish.score,
+        })}
+      </Caption1Strong>
+      {wish.opinions.length > 0 && <WishOpinions opinions={wish.opinions} />}
+      <div className={styles.actions}>
+        <Button size="small" onClick={onGiveOpinion}>
+          {l10n.getString(myOpinion(wish) === undefined ? 'wishes-opinion-give' : 'wishes-opinion-change')}
+        </Button>
+        <Button size="small" id={changeButtonId(wish.wishId)} onClick={onChange}>
+          {l10n.getString('trips-change')}
+        </Button>
+        <Menu positioning={{ autoSize: true }}>
+          <MenuTrigger disableButtonEnhancement>
+            <MenuButton size="small">{l10n.getString('wishes-more')}</MenuButton>
+          </MenuTrigger>
+          <MenuPopover>
+            <MenuList>
+              <WishMenuItems
+                wish={wish}
+                destinations={destinations}
+                arranging={arranging}
+                onArrange={onArrange}
+                onMove={onMove}
+                onDelete={onDelete}
+              />
+            </MenuList>
+          </MenuPopover>
+        </Menu>
+      </div>
+    </li>
+  );
+}
