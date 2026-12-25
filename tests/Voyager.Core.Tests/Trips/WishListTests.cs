@@ -40,7 +40,8 @@ public sealed class WishListTests
     public void Arrange_WishWhoseDestinationIsMissing_ComesLastRatherThanLost()
     {
         var trip = _world.AddTripOfMyGroup();
-        var gone = Wish.Restore(WishId.New(), trip.Id, _world.Me, _world.Clock.GetCurrentInstant(), new WishDetails("Gone", null, WishKind.Destination), null);
+        var gone = Wish.Create(
+            WishId.New(), trip.Id, _world.Me, _world.Clock.GetCurrentInstant(), new WishDetails("Gone", null, WishKind.Destination)).Value;
         var orphan = _world.AddWish(trip, "Tram 28", WishKind.Activity, gone);
         var first = _world.AddWish(trip, "Kayak", WishKind.Activity);
 

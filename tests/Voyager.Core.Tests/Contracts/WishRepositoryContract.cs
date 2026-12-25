@@ -238,7 +238,14 @@ public abstract class WishRepositoryContract
         await Wishes.UpdateAsync(tram, new WishDetails("Trams", "Early", WishKind.Theme), CancellationToken.None);
 
         (await FindAsync(tram)).Should().BeEquivalentTo(
-            Wish.Restore(before.Id, before.TripId, before.AuthorId, before.CreatedAt, new WishDetails("Trams", "Early", WishKind.Theme), lisbon));
+            Wish.Restore(
+                before.Id,
+                before.TripId,
+                before.AuthorId,
+                before.CreatedAt,
+                new WishDetails("Trams", "Early", WishKind.Theme),
+                lisbon,
+                before.Standing));
         (await ShownAsync(trip)).Should().Equal("Lisbon", "Trams", "Fado");
     }
 

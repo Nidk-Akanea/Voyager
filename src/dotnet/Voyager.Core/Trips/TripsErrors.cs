@@ -36,6 +36,15 @@ public static class TripsErrors
     /// <summary>The field of the type of a wish.</summary>
     public const string KIND_FIELD = "kind";
 
+    /// <summary>The field of the status of a wish.</summary>
+    public const string STATUS_FIELD = "status";
+
+    /// <summary>The field of what a member thinks of a wish.</summary>
+    public const string OPINION_FIELD = "opinion";
+
+    /// <summary>The field of the comment of an opinion.</summary>
+    public const string COMMENT_FIELD = "comment";
+
     /// <summary>The field of the place a wish is moved to in its list.</summary>
     public const string POSITION_FIELD = "position";
 
@@ -59,7 +68,7 @@ public static class TripsErrors
 
     /// <summary>
     /// The value cannot be read: an identifier to create that is not a UUID, a date that is not a full, existing one, a
-    /// type of wish that does not exist, a place in a list before the first.
+    /// type or a status of wish or an opinion that does not exist, a place in a list before the first.
     /// </summary>
     public const string MALFORMED = "malformed";
 
@@ -91,6 +100,16 @@ public static class TripsErrors
 
     /// <summary>The profile of a user is never deleted on its own.</summary>
     public static readonly Error ProfileCannotBeDeleted = new(ErrorKind.NotAllowed, "profile-cannot-be-deleted");
+
+    /// <summary>
+    /// A member cannot do without the wish: rejecting it must be confirmed, once the caller was told for whom.
+    /// </summary>
+    public static readonly Error RejectionNotConfirmed = new(ErrorKind.RuleBroken, "rejection-not-confirmed");
+
+    /// <summary>
+    /// The caller already has as many must-have wishes in the trip as allowed (<see cref="WishBoard.MAXIMUM_MUST_HAVES"/>).
+    /// </summary>
+    public static readonly Error TooManyMustHaves = new(ErrorKind.RuleBroken, "too-many-must-haves");
 
     /// <summary>
     /// The traveler does not exist, or the caller may not do this to it: only its owner changes it, and only its owner

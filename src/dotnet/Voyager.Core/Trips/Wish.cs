@@ -22,7 +22,14 @@ public sealed class Wish
 
     #region Private Constructors
 
-    private Wish(WishId id, TripId tripId, UserId authorId, Instant createdAt, WishDetails details, WishId? destinationId)
+    private Wish(
+        WishId id,
+        TripId tripId,
+        UserId authorId,
+        Instant createdAt,
+        WishDetails details,
+        WishId? destinationId,
+        WishStanding standing)
     {
         Id = id;
         TripId = tripId;
@@ -32,6 +39,7 @@ public sealed class Wish
         Note = details.Note;
         Kind = details.Kind;
         DestinationId = destinationId;
+        Standing = standing;
     }
 
     #endregion Private Constructors
@@ -62,6 +70,9 @@ public sealed class Wish
     /// <summary>The note; null when there is none.</summary>
     public string? Note { get; }
 
+    /// <summary>Where the group stands about it: its status and the opinions of the members.</summary>
+    public WishStanding Standing { get; }
+
     /// <summary>The text.</summary>
     public string Text { get; }
 
@@ -73,7 +84,7 @@ public sealed class Wish
     #region Public Methods
 
     /// <summary>
-    /// Makes a wish from what a member typed. It is in the main list, attached to nothing.
+    /// Makes a wish from what a member typed. It is in the main list, attached to nothing, new and without opinions.
     /// </summary>
     /// <param name="id">The identifier, created by the caller.</param>
     /// <param name="tripId">The trip.</param>
@@ -86,7 +97,14 @@ public sealed class Wish
         var checkedDetails = Validate(details);
         return checkedDetails.IsFailure
             ? Result.Failure<Wish>(checkedDetails.Error)
-            : Result.Success(new Wish(id, tripId, authorId, ToMicrosecond(createdAt), checkedDetails.Value, destinationId: null));
+            : Result.Success(new Wish(
+                id,
+                tripId,
+                authorId,
+                ToMicrosecond(createdAt),
+                checkedDetails.Value,
+                destinationId: null,
+                WishStanding.Initial));
     }
 
     /// <summary>
@@ -98,6 +116,7 @@ public sealed class Wish
     /// <param name="createdAt">When it was noted.</param>
     /// <param name="details">Its text, note and type.</param>
     /// <param name="destinationId">The destination it is attached to; null for none.</param>
+    /// <param name="standing">Its status and the opinions of the members.</param>
     /// <returns>The wish.</returns>
     public static Wish Restore(
         WishId id,
@@ -105,8 +124,9 @@ public sealed class Wish
         UserId authorId,
         Instant createdAt,
         WishDetails details,
-        WishId? destinationId) =>
-        new(id, tripId, authorId, createdAt, details, destinationId);
+        WishId? destinationId,
+        WishStanding standing) =>
+        new(id, tripId, authorId, createdAt, details, destinationId, standing);
 
     /// <summary>
     /// Checks what a member typed about a wish.
