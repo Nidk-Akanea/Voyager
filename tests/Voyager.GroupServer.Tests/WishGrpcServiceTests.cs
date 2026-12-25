@@ -53,6 +53,7 @@ public sealed class WishGrpcServiceTests
             NotedByMe = true,
             AuthorName = DevelopmentIdentity.DISPLAY_NAME,
             NotedAt = Timestamp.FromDateTimeOffset(Now.ToDateTimeOffset()),
+            Status = WishStatus.New,
         });
     }
 

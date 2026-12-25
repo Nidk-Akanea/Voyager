@@ -20,7 +20,8 @@ namespace Voyager.GroupServer.Api;
 /// <param name="attachWish">Attaches a wish to a destination.</param>
 /// <param name="detachWish">Detaches a wish from its destination.</param>
 /// <param name="deleteWish">Deletes a wish.</param>
-/// <param name="accounts">The accounts the server knows, for the names of the authors.</param>
+/// <param name="accounts">The accounts the server knows, for the names of the authors and of the members who gave an
+/// opinion.</param>
 /// <param name="logger">Records the changes, by their identifiers only: the texts of a wish may hold personal data.</param>
 public sealed partial class WishGrpcService(
     AddWish addWish,
@@ -136,7 +137,7 @@ public sealed partial class WishGrpcService(
     [LoggerMessage(Level = LogLevel.Information, Message = "Wish {WishId} moved in its list")]
     private static partial void LogWishMoved(ILogger logger, Guid wishId);
 
-    private Wish ToMessage(CoreWish wish, UserId caller) => TripsMessages.ToMessage(wish, caller, accounts.DisplayNameOf(wish.AuthorId));
+    private Wish ToMessage(CoreWish wish, UserId caller) => TripsMessages.ToMessage(wish, caller, accounts.DisplayNameOf);
 
     #endregion Private Methods
 }

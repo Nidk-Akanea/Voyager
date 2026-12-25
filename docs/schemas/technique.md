@@ -432,16 +432,18 @@ services et son écran.
 - **L'écran** (`TripWishes`, dans la page du voyage) affiche les listes dans l'ordre reçu et n'envoie que la place
   voulue. Il relit la liste après chaque changement, et n'en accepte pas d'autre de place avant de l'avoir relue : une
   place se compte dans la liste que le membre voit.
-- **Le tableau et les avis** ([spec](../specs/projet-tableau-et-avis-des-envies.md)) : le cœur et le stockage sont
-  construits. Une envie porte sa **situation** (`WishStanding`) : son statut et l'avis de chaque membre
+- **Le tableau et les avis** ([spec](../specs/projet-tableau-et-avis-des-envies.md)) : le cœur, le stockage et
+  les services sont construits. Une envie porte sa **situation** (`WishStanding`) : son statut et l'avis de chaque membre
   (`WishOpinion`), dont les points font le score. `WishBoard.Arrange` donne les quatre colonnes, chacune par score
   puis par ancienneté. Un second port (`IWishBoardRepository`) garde la situation, avec les mêmes promesses que le
   premier : c'est **dans le changement lui-même** que sont vérifiées la limite de trois « Indispensable »
   (`WishBoard.Allows`) et la confirmation d'un refus (`WishStanding.NeedsConfirmation`), pour rester vraies quand deux
   membres agissent en même temps. Les deux dépôts (`WishRepository`, `WishBoardRepository`) partagent la lecture et le
   verrou du voyage (`WishTable`) : leurs changements s'attendent les uns les autres. Une envie et ses avis se lisent
-  en une seule requête. `ListWishes` et `MoveWish` disparaîtront avec la liste triée à la main, quand l'écran montrera
-  le tableau.
+  en une seule requête. Les services (`WishBoardGrpcService`, contrat `wish_board.proto`) donnent le tableau déjà rangé,
+  chaque avis avec le nom de son membre ; les changements ne renvoient rien, l'application relit le tableau. Leurs
+  journaux ne citent que l'envie et son nouveau statut, jamais l'avis ni son commentaire.
+  `ListWishes` et `MoveWish` disparaîtront avec la liste triée à la main, quand l'écran montrera le tableau (Q68).
 - **Rien n'est mis en attente**, même quand le poste est hors réseau : `AppProviders` règle TanStack Query pour que tout
   appel parte et échoue aussitôt (`networkMode: 'always'`), au lieu d'être retenu puis envoyé au retour du réseau.
 

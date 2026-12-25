@@ -65,6 +65,17 @@ public sealed class TripsStartupTests
     }
 
     [TestMethod]
+    public async Task GetWishBoard_WithoutDatabase_IsNotServed()
+    {
+        using var factory = new GroupServerFactory();
+
+        var call = async () => await new WishBoardService.WishBoardServiceClient(factory.CreateChannel())
+            .GetWishBoardAsync(new GetWishBoardRequest { TripId = TripsServer.NewId() });
+
+        (await call.Should().ThrowAsync<RpcException>()).Which.StatusCode.Should().Be(StatusCode.Unimplemented);
+    }
+
+    [TestMethod]
     public void Services_WithADatabase_AllAskForASignedInCaller()
     {
         using var factory = new GroupServerFactory(connectionString: TripsServer.UNREACHABLE_DATABASE);
@@ -75,6 +86,7 @@ public sealed class TripsStartupTests
             .ToList();
 
         methods.Should().Contain(endpoint => endpoint.DisplayName!.Contains("WishService", StringComparison.Ordinal));
+        methods.Should().Contain(endpoint => endpoint.DisplayName!.Contains("WishBoardService", StringComparison.Ordinal));
         methods.Where(endpoint => endpoint.Metadata.GetMetadata<IAuthorizeData>() is null)
             .Select(endpoint => endpoint.DisplayName)
             .Should().BeEmpty();

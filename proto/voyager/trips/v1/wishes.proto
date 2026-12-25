@@ -6,8 +6,9 @@ import "google/protobuf/timestamp.proto";
 
 option csharp_namespace = "Voyager.Contracts.Trips.V1";
 
-// The wishes of a trip (spec docs/specs/projet-envies.md): what the group would like to do, noted then refined. The
-// server runs the rules of the core and checks, at each call, that the caller is a member of the group of the trip.
+// The wishes of a trip (spec docs/specs/projet-envies.md): what the group would like to do, noted then refined. Their
+// status and the opinions of the members come from their board (wish_board.proto). The server runs the rules of the core
+// and checks, at each call, that the caller is a member of the group of the trip.
 //
 // Refusals work as those of trips.proto (google.rpc.ErrorInfo of the domain "voyager", UNAVAILABLE), with these reasons:
 // - INVALID_ARGUMENT for a field that is refused, with its field in the metadata "field": TEXT_REQUIRED, TEXT_TOO_LONG,
@@ -19,8 +20,9 @@ option csharp_namespace = "Voyager.Contracts.Trips.V1";
 // - ALREADY_EXISTS: ID_ALREADY_USED, whatever uses the identifier, even in a group the caller is not in.
 //
 // A creation sent again with the same content answers as the first time, as in trips.proto, unless another member acted
-// in between, since any member changes any wish: changed, the wish is there but the answer is ID_ALREADY_USED, so the
-// app lists the wishes to know; deleted, the wish is noted again.
+// in between, since any member changes any wish: with another text, note or type, the wish is there but the answer is
+// ID_ALREADY_USED, so the app lists the wishes to know; with another status or new opinions, the answer is the wish as it
+// is now; deleted, the wish is noted again.
 
 // The wishes of the trips of the caller's groups. Any member sees them, notes some and changes them all. A change may
 // move other wishes than the one it names: the app lists them again after each one.
@@ -42,7 +44,8 @@ service WishService {
   // Detaches a wish from its destination: it goes to the end of the main list. Detaching one attached to nothing changes
   // nothing.
   rpc DetachWish(DetachWishRequest) returns (DetachWishResponse);
-  // Deletes a wish for good. The wishes attached to a deleted destination stay, at the end of the main list.
+  // Deletes a wish for good, with the opinions of the members. The wishes attached to a deleted destination stay, at the
+  // end of the main list.
   rpc DeleteWish(DeleteWishRequest) returns (DeleteWishResponse);
 }
 
@@ -56,6 +59,49 @@ enum WishKind {
   WISH_KIND_DESTINATION = 2;
   // A thing the group would like to do.
   WISH_KIND_ACTIVITY = 3;
+}
+
+// Where the group stands about a wish: a column of the board. Apart from its type.
+enum WishStatus {
+  // Never sent by the server, and refused in a request.
+  WISH_STATUS_UNSPECIFIED = 0;
+  // Just noted: no one has dealt with it yet.
+  WISH_STATUS_NEW = 1;
+  // The group is interested, and has to refine it or talk about it.
+  WISH_STATUS_TO_WORK_ON = 2;
+  // The group wants it.
+  WISH_STATUS_SELECTED = 3;
+  // The group does not want it: kept in memory.
+  WISH_STATUS_REJECTED = 4;
+}
+
+// What a member thinks of a wish, from the least to the most wanted. The server counts the points.
+enum WishOpinionLevel {
+  // Never sent by the server, and refused in a request.
+  WISH_OPINION_LEVEL_UNSPECIFIED = 0;
+  // The member does not feel like it: 0 points.
+  WISH_OPINION_LEVEL_NOT_FOR_ME = 1;
+  // The member agrees on a condition, which the comment says: 1 point.
+  WISH_OPINION_LEVEL_YES_BUT = 2;
+  // The member agrees, no more: 2 points.
+  WISH_OPINION_LEVEL_FINE_BY_ME = 3;
+  // The member really wants it: 3 points.
+  WISH_OPINION_LEVEL_LOVE_IT = 4;
+  // Without it, the trip loses its point for the member: 4 points. A member gives three at most in a trip, without those
+  // of the rejected wishes: one that comes back may make a fourth.
+  WISH_OPINION_LEVEL_MUST_HAVE = 5;
+}
+
+// The opinion of a member on a wish. Personal data.
+message WishOpinion {
+  // What the member thinks.
+  WishOpinionLevel level = 1;
+  // Comment, 200 characters at most, on one line. Empty when there is none.
+  string comment = 2;
+  // Whether it is the opinion of the caller.
+  bool given_by_me = 3;
+  // Name of the account of the member, as the members of the group see it.
+  string member_name = 4;
 }
 
 // A wish of a trip. Its texts may hold personal data.
@@ -78,6 +124,13 @@ message Wish {
   string author_name = 8;
   // When the wish was noted, as the server saw it. Tied to no place: the app shows it in the time zone of the user.
   google.protobuf.Timestamp noted_at = 9;
+  // Where the group stands about the wish. WishBoardService changes it.
+  WishStatus status = 10;
+  // Opinions of the present members of the group, one at most for each, the most favorable first: the one of a member who
+  // left no longer counts. WishBoardService changes them.
+  repeated WishOpinion opinions = 11;
+  // Sum of the points of the opinions; 0 without any. It orders the board and never changes the status.
+  int32 score = 12;
 }
 
 // What a member types about a wish. The texts are cleaned of spaces at both ends and of control and bidirectional
