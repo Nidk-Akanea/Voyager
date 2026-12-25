@@ -137,6 +137,29 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                     b.ToTable("trip_travelers", (string)null);
                 });
 
+            modelBuilder.Entity("Voyager.Persistence.Trips.WishOpinionRow", b =>
+                {
+                    b.Property<Guid>("WishId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("wish_id");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<string>("Comment")
+                        .HasColumnType("text")
+                        .HasColumnName("comment");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("integer")
+                        .HasColumnName("level");
+
+                    b.HasKey("WishId", "MemberId");
+
+                    b.ToTable("wish_opinions", (string)null);
+                });
+
             modelBuilder.Entity("Voyager.Persistence.Trips.WishRow", b =>
                 {
                     b.Property<Guid>("Id")
@@ -166,6 +189,10 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                     b.Property<int>("Position")
                         .HasColumnType("integer")
                         .HasColumnName("position");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
 
                     b.Property<string>("Text")
                         .IsRequired()
@@ -202,6 +229,15 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Voyager.Persistence.Trips.WishOpinionRow", b =>
+                {
+                    b.HasOne("Voyager.Persistence.Trips.WishRow", null)
+                        .WithMany("Opinions")
+                        .HasForeignKey("WishId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Voyager.Persistence.Trips.WishRow", b =>
                 {
                     b.HasOne("Voyager.Persistence.Trips.WishRow", null)
@@ -214,6 +250,11 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                         .HasForeignKey("TripId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Voyager.Persistence.Trips.WishRow", b =>
+                {
+                    b.Navigation("Opinions");
                 });
 #pragma warning restore 612, 618
         }

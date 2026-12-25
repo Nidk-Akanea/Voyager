@@ -22,6 +22,7 @@ internal sealed class WishConfiguration : IEntityTypeConfiguration<WishRow>
         builder.Property(row => row.Text).HasColumnName("text");
         builder.Property(row => row.Note).HasColumnName("note");
         builder.Property(row => row.Kind).HasColumnName("kind");
+        builder.Property(row => row.Status).HasColumnName("status");
         builder.Property(row => row.DestinationId).HasColumnName("destination_id");
         builder.Property(row => row.Position).HasColumnName("position");
 
@@ -32,7 +33,7 @@ internal sealed class WishConfiguration : IEntityTypeConfiguration<WishRow>
         builder.HasOne<WishRow>().WithMany().HasForeignKey(row => row.DestinationId).OnDelete(DeleteBehavior.NoAction);
 
         // Each list in its order. Not unique: PostgreSQL checks a unique index row by row, so making room in a list would
-        // fail halfway. The lock of the trip (WishRepository) is what keeps two wishes from taking the same place.
+        // fail halfway. The lock of the trip (WishTable) is what keeps two wishes from taking the same place.
         builder.HasIndex(row => new { row.TripId, row.DestinationId, row.Position }).HasDatabaseName("ix_wishes_trip_id_destination_id_position");
         builder.HasIndex(row => row.DestinationId).HasDatabaseName("ix_wishes_destination_id");
     }

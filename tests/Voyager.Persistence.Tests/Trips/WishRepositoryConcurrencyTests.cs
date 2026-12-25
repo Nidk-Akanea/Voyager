@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
@@ -117,11 +115,11 @@ public sealed class WishRepositoryConcurrencyTests
         await AddAsync(other, "Surf", WishKind.Activity);
         await using var context = _database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync();
-        await LockTripAsync(context, trip);
+        await context.LockTripAsync(trip);
 
         // The move has read the first trip and waits for it; meanwhile, the wish is gone and its identifier used again.
         var waiting = Wishes.MoveAsync(kayak, 0, CancellationToken.None);
-        await ShouldStillWaitAsync(waiting);
+        await _database.ShouldStillWaitAsync(waiting);
         await context.Database.ExecuteSqlAsync($"UPDATE wishes SET trip_id = {other.Value}, position = 1 WHERE id = {kayak.Value}");
         await transaction.CommitAsync();
 
@@ -219,12 +217,12 @@ public sealed class WishRepositoryConcurrencyTests
         var other = await NewTripAsync();
         await using var context = _database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync();
-        await LockTripAsync(context, trip);
+        await context.LockTripAsync(trip);
 
         var waiting = Wishes.MoveAsync(kayak, 0, CancellationToken.None);
         await AddAsync(other, "Surf", WishKind.Activity);
 
-        await ShouldStillWaitAsync(waiting);
+        await _database.ShouldStillWaitAsync(waiting);
         await transaction.RollbackAsync();
         (await waiting).Should().BeTrue();
     }
@@ -235,10 +233,6 @@ public sealed class WishRepositoryConcurrencyTests
         (await Wishes.TryAddAsync(wish, CancellationToken.None)).Should().BeTrue("the wish is made to be kept");
         return wish.Id;
     }
-
-    // Another member in the middle of a change: the trip is locked as the repository does, until the transaction ends.
-    private static async Task LockTripAsync(VoyagerDbContext context, TripId trip) =>
-        await context.Database.ExecuteSqlAsync($"SELECT 1 FROM trips WHERE id = {trip.Value} FOR NO KEY UPDATE");
 
     private static async Task<TripId> NewTripAsync() => (await _database.SeedAsync(new TripBuilder().Build())).Id;
 
@@ -260,23 +254,5 @@ public sealed class WishRepositoryConcurrencyTests
             $"SELECT position::text FROM wishes WHERE trip_id = '{trip.Value}' GROUP BY destination_id, position HAVING count(*) > 1");
         shared.Should().BeEmpty("two wishes never have the same place in a list");
         return wishes;
-    }
-
-    // Until PostgreSQL itself says that a session of this database waits for a lock: a delay alone could end before the
-    // change has even started, on a slow machine.
-    private static async Task ShouldStillWaitAsync(Task change)
-    {
-        const string blockedSessions =
-            "SELECT pid::text FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'";
-
-        var elapsed = Stopwatch.StartNew();
-        while ((await _database.ColumnAsync(blockedSessions)).Count == 0)
-        {
-            change.IsCompleted.Should().BeFalse("the trip is locked by another change");
-            elapsed.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(30), "the change should reach the lock of the trip");
-            await Task.Delay(TimeSpan.FromMilliseconds(20));
-        }
-
-        change.IsCompleted.Should().BeFalse("the trip is locked by another change");
     }
 }

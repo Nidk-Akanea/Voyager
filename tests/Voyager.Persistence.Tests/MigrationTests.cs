@@ -2,6 +2,7 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Voyager.Core.Trips;
 using Voyager.Persistence.Tests.Support;
 
 namespace Voyager.Persistence.Tests;
@@ -28,7 +29,7 @@ public sealed class MigrationTests
         var tables = await _database.ColumnAsync(
             "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'");
 
-        tables.Should().Contain(["travelers", "trips", "trip_travelers", "wishes"]);
+        tables.Should().Contain(["travelers", "trips", "trip_travelers", "wishes", "wish_opinions"]);
     }
 
     [TestMethod]
@@ -71,5 +72,29 @@ public sealed class MigrationTests
         var again = async () => await context.Database.MigrateAsync();
 
         await again.Should().NotThrowAsync();
+    }
+
+    [TestMethod]
+    public async Task Migrate_WishesNotedBeforeTheBoard_BecomeNewWithoutOpinions()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        await using var context = database.CreateContext();
+        var trip = await database.SeedAsync(new TripBuilder().Build());
+        var wish = WishId.New();
+
+        // Back to the tables before the board. Plain SQL, since the repository already writes the new columns.
+        await context.Database.MigrateAsync("Wishes");
+        await context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO wishes (id, trip_id, author_id, created_at, text, kind, position)
+            VALUES ({wish.Value}, {trip.Id.Value}, {trip.CreatorId.Value}, now(), 'Kayak', {(int)WishKind.Activity}, 0)
+            """);
+
+        await context.Database.MigrateAsync();
+
+        var kept = await database.Wishes.FindAsync(wish, CancellationToken.None);
+        kept!.Text.Should().Be("Kayak");
+        kept.Standing.Status.Should().Be(WishStatus.New);
+        kept.Standing.Opinions.Should().BeEmpty();
     }
 }

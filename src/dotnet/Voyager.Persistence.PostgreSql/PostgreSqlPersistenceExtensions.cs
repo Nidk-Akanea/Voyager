@@ -40,7 +40,7 @@ public static class PostgreSqlPersistenceExtensions
         }
 
         // The details of an error may quote a whole row, and the parameters of a command are the texts themselves, such
-        // as the note of a wish. Neither may reach a log.
+        // as the comment of an opinion. Neither may reach a log.
         settings.IncludeErrorDetail = false;
         settings.LogParameters = false;
 

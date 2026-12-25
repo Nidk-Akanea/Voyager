@@ -57,6 +57,9 @@ internal static class TripsMapping
             row.Name,
             travelers.Select(id => new TravelerId(id)));
 
+    public static WishOpinion ToOpinion(WishOpinionRow row) =>
+        WishOpinion.Restore(new UserId(row.MemberId), row.Level, row.Comment);
+
     public static Wish ToWish(WishRow row) =>
         Wish.Restore(
             new WishId(row.Id),
@@ -65,8 +68,7 @@ internal static class TripsMapping
             Instant.FromDateTimeOffset(row.CreatedAt),
             new WishDetails(row.Text, row.Note, row.Kind),
             row.DestinationId is { } destination ? new WishId(destination) : null,
-            // The storage does not keep the standing yet (IWishBoardRepository): every wish reads back as new.
-            WishStanding.Initial);
+            new WishStanding(row.Status, row.Opinions.Select(ToOpinion)));
 
     #endregion Public Methods
 }

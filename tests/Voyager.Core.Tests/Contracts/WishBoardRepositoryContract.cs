@@ -8,8 +8,8 @@ using Voyager.Core.Trips;
 namespace Voyager.Core.Tests.Contracts;
 
 /// <summary>
-/// What <see cref="IWishBoardRepository"/> promises, run on the fake of the core and, once the storage keeps the
-/// standing of the wishes, on PostgreSQL.
+/// What <see cref="IWishBoardRepository"/> promises, run on the fake of the core and on PostgreSQL, like
+/// <see cref="WishRepositoryContract"/>.
 /// </summary>
 [TestClass]
 public abstract class WishBoardRepositoryContract
