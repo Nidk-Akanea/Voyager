@@ -376,12 +376,20 @@ erDiagram
         text text
         text note "facultative"
         int kind "WishKind, 0 : à classer"
+        int status "WishStatus, 0 : nouvelle"
         uuid destination_id FK "vide : liste principale"
         int position "place dans sa liste"
+    }
+    wish_opinions {
+        uuid wish_id PK, FK
+        uuid member_id PK "pas de clé vers un compte"
+        int level "WishOpinionLevel, pas les points"
+        text comment "facultatif, sauf « Oui, mais… »"
     }
     trips ||--o{ trip_travelers : "supprimer le voyage les supprime"
     trips ||--o{ wishes : "supprimer le voyage les supprime"
     wishes |o--o{ wishes : "destination de"
+    wishes ||--o{ wish_opinions : "supprimer l'envie les supprime"
     travelers ||--o{ trip_travelers : "supprimer le voyageur les supprime"
 ```
 
@@ -408,29 +416,32 @@ services et son écran.
   une activité, sous une destination du même voyage.
 - **Supprimer le voyage supprime ses envies** dans le même changement (`ITripRepository.DeleteAsync`), par la clé
   étrangère.
-- **Le stockage** (`WishRepository`) fait de chaque changement une transaction qui **verrouille d'abord la ligne du
-  voyage** (`FOR NO KEY UPDATE`) : les changements des envies d'un voyage passent l'un après l'autre, sans gêner les
-  autres voyages ni l'ajout d'un voyageur. Les places d'une liste (`position`) sont toutes différentes mais peuvent
-  avoir des trous. Aucun index unique ne le garantit : PostgreSQL le vérifie ligne par ligne, et décaler une liste
-  échouerait en route.
+- **Le stockage** (`WishRepository`, par `WishTable`) fait de chaque changement une transaction qui **verrouille
+  d'abord la ligne du voyage** (`FOR NO KEY UPDATE`) : les changements des envies d'un voyage passent l'un après
+  l'autre, sans gêner les autres voyages ni l'ajout d'un voyageur. Les places d'une liste (`position`) sont toutes
+  différentes mais peuvent avoir des trous. Aucun index unique ne le garantit : PostgreSQL le vérifie ligne par ligne,
+  et décaler une liste échouerait en route.
 - **Un même jeu de tests** (`WishRepositoryContract`) passe sur le faux du cœur et sur PostgreSQL ; des tests de
   concurrence vérifient en plus le verrou, que le faux ne peut pas montrer.
 - **Les services** (`WishGrpcService`, contrat `wishes.proto`) traduisent sans décider, comme ceux du voyage. Déplacer,
   rattacher, détacher et supprimer ne renvoient rien : un changement peut en déplacer d'autres, l'application relit la
   liste. L'auteur est montré par le nom affiché de son compte, vide pour un ancien membre.
 - **Les erreurs détaillées de PostgreSQL sont coupées** (`AddVoyagerPostgreSql`), même si la chaîne de connexion les
-  demande : elles citent une ligne entière, donc peut-être la note d'une envie, qui finirait dans un journal.
+  demande : elles citent une ligne entière, donc peut-être la note d'une envie ou le commentaire d'un avis, qui
+  finirait dans un journal.
 - **L'écran** (`TripWishes`, dans la page du voyage) affiche les listes dans l'ordre reçu et n'envoie que la place
   voulue. Il relit la liste après chaque changement, et n'en accepte pas d'autre de place avant de l'avoir relue : une
   place se compte dans la liste que le membre voit.
-- **Le tableau et les avis** ([spec](../specs/projet-tableau-et-avis-des-envies.md)) : seul le cœur est construit. Une
-  envie porte sa **situation** (`WishStanding`) : son statut et l'avis de chaque membre (`WishOpinion`), dont les points
-  font le score. `WishBoard.Arrange` donne les quatre colonnes, chacune par score puis par ancienneté. Un second port
-  (`IWishBoardRepository`) garde la situation, avec les mêmes promesses que le premier : c'est **dans le changement
-  lui-même** que sont vérifiées la limite de trois « Indispensable » (`WishBoard.Allows`) et la confirmation d'un refus
-  (`WishStanding.NeedsConfirmation`), pour rester vraies quand deux membres agissent en même temps. En attendant l'étape 2,
-  le stockage relit toute envie comme nouvelle et sans avis. `ListWishes` et `MoveWish` disparaîtront avec la liste
-  triée à la main, quand l'écran montrera le tableau.
+- **Le tableau et les avis** ([spec](../specs/projet-tableau-et-avis-des-envies.md)) : le cœur et le stockage sont
+  construits. Une envie porte sa **situation** (`WishStanding`) : son statut et l'avis de chaque membre
+  (`WishOpinion`), dont les points font le score. `WishBoard.Arrange` donne les quatre colonnes, chacune par score
+  puis par ancienneté. Un second port (`IWishBoardRepository`) garde la situation, avec les mêmes promesses que le
+  premier : c'est **dans le changement lui-même** que sont vérifiées la limite de trois « Indispensable »
+  (`WishBoard.Allows`) et la confirmation d'un refus (`WishStanding.NeedsConfirmation`), pour rester vraies quand deux
+  membres agissent en même temps. Les deux dépôts (`WishRepository`, `WishBoardRepository`) partagent la lecture et le
+  verrou du voyage (`WishTable`) : leurs changements s'attendent les uns les autres. Une envie et ses avis se lisent
+  en une seule requête. `ListWishes` et `MoveWish` disparaîtront avec la liste triée à la main, quand l'écran montrera
+  le tableau.
 - **Rien n'est mis en attente**, même quand le poste est hors réseau : `AppProviders` règle TanStack Query pour que tout
   appel parte et échoue aussitôt (`networkMode: 'always'`), au lieu d'être retenu puis envoyé au retour du réseau.
 

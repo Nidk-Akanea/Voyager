@@ -20,7 +20,11 @@ internal sealed class WishRow
 
     public string? Note { get; set; }
 
+    public List<WishOpinionRow> Opinions { get; } = [];
+
     public int Position { get; set; }
+
+    public WishStatus Status { get; set; }
 
     public string Text { get; set; } = string.Empty;
 

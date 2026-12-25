@@ -5,8 +5,8 @@ using Voyager.Core.Trips;
 namespace Voyager.Persistence.Trips;
 
 /// <summary>
-/// The wishes, kept in PostgreSQL. Each change is a transaction that locks the trip first: the changes of the wishes of
-/// one trip wait for each other, and each one sees what the previous one wrote.
+/// The wishes, kept in PostgreSQL. The changes of the wishes of one trip wait for each other, and each one sees what the
+/// previous one wrote (<see cref="WishTable"/>).
 /// </summary>
 /// <param name="database">The database of the request.</param>
 /// <remarks>
@@ -14,11 +14,17 @@ namespace Voyager.Persistence.Trips;
 /// </remarks>
 public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
 {
+    #region Fields
+
+    private readonly WishTable _table = new(database);
+
+    #endregion Fields
+
     #region Public Methods
 
     /// <inheritdoc />
     public Task<bool> AttachAsync(WishId wish, WishId destination, CancellationToken cancellationToken) =>
-        ChangeAsync(
+        _table.ChangeAsync(
             wish,
             async found =>
             {
@@ -39,7 +45,7 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
 
     /// <inheritdoc />
     public Task DeleteAsync(WishId id, CancellationToken cancellationToken) =>
-        ChangeAsync(
+        _table.ChangeAsync(
             id,
             async found =>
             {
@@ -51,7 +57,7 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
 
     /// <inheritdoc />
     public Task<bool> DetachAsync(WishId wish, CancellationToken cancellationToken) =>
-        ChangeAsync(
+        _table.ChangeAsync(
             wish,
             async found =>
             {
@@ -65,25 +71,15 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
             cancellationToken);
 
     /// <inheritdoc />
-    public async Task<Wish?> FindAsync(WishId id, CancellationToken cancellationToken) =>
-        await database.Wishes.AsNoTracking().SingleOrDefaultAsync(row => row.Id == id.Value, cancellationToken) is { } row
-            ? TripsMapping.ToWish(row)
-            : null;
+    public Task<Wish?> FindAsync(WishId id, CancellationToken cancellationToken) => _table.FindAsync(id, cancellationToken);
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<Wish>> ListByTripAsync(TripId trip, CancellationToken cancellationToken)
-    {
-        var rows = await database.Wishes.AsNoTracking()
-            .Where(row => row.TripId == trip.Value)
-            .OrderBy(row => row.Position)
-            .ThenBy(row => row.Id)
-            .ToListAsync(cancellationToken);
-        return [.. rows.Select(TripsMapping.ToWish)];
-    }
+    public Task<IReadOnlyList<Wish>> ListByTripAsync(TripId trip, CancellationToken cancellationToken) =>
+        _table.ListByTripAsync(trip, cancellationToken);
 
     /// <inheritdoc />
     public Task<bool> MoveAsync(WishId wish, int position, CancellationToken cancellationToken) =>
-        ChangeAsync(
+        _table.ChangeAsync(
             wish,
             async found =>
             {
@@ -114,7 +110,7 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
     public async Task<bool> TryAddAsync(Wish wish, CancellationToken cancellationToken)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
-        if (!await LockTripAsync(wish.TripId, cancellationToken))
+        if (!await _table.LockTripAsync(wish.TripId, cancellationToken))
         {
             return false;
         }
@@ -123,8 +119,8 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
         var position = await NextPositionAsync(wish.TripId, destination: null, cancellationToken);
         var added = await database.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO wishes (id, trip_id, author_id, created_at, text, note, kind, position)
-            VALUES ({wish.Id.Value}, {wish.TripId.Value}, {wish.AuthorId.Value}, {wish.CreatedAt.ToDateTimeOffset()}, {wish.Text}, {wish.Note}, {(int)wish.Kind}, {position})
+            INSERT INTO wishes (id, trip_id, author_id, created_at, text, note, kind, status, position)
+            VALUES ({wish.Id.Value}, {wish.TripId.Value}, {wish.AuthorId.Value}, {wish.CreatedAt.ToDateTimeOffset()}, {wish.Text}, {wish.Note}, {(int)wish.Kind}, {(int)wish.Standing.Status}, {position})
             ON CONFLICT (id) DO NOTHING
             """,
             cancellationToken);
@@ -134,7 +130,7 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
 
     /// <inheritdoc />
     public Task UpdateAsync(WishId id, WishDetails details, CancellationToken cancellationToken) =>
-        ChangeAsync(
+        _table.ChangeAsync(
             id,
             async found =>
             {
@@ -165,30 +161,6 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
 
     #region Private Methods
 
-    // Runs a change of a wish alone on its trip. The wish given to the change was read under the lock: it is as the
-    // previous change left it. False, with nothing written, when the change refuses or when the wish is gone. A wish deleted
-    // meanwhile, whose identifier is used again in another trip, is gone too: the other one is in a trip that is not locked.
-    private async Task<bool> ChangeAsync(WishId id, Func<Wish, Task<bool>> change, CancellationToken cancellationToken)
-    {
-        // Read before the lock, only to know what to lock.
-        if (await FindAsync(id, cancellationToken) is not { } before)
-        {
-            return false;
-        }
-
-        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
-        if (!await LockTripAsync(before.TripId, cancellationToken)
-            || await FindAsync(id, cancellationToken) is not { } found
-            || found.TripId != before.TripId
-            || !await change(found))
-        {
-            return false;
-        }
-
-        await transaction.CommitAsync(cancellationToken);
-        return true;
-    }
-
     // Those attached to a wish go after the main list, in their order: their places are shifted past its end.
     private async Task DetachAllFromAsync(Wish destination, CancellationToken cancellationToken)
     {
@@ -204,17 +176,6 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
     {
         var destinationId = destination?.Value;
         return database.Wishes.Where(row => row.TripId == trip.Value && row.DestinationId == destinationId);
-    }
-
-    // Until the end of the transaction. NO KEY UPDATE rather than UPDATE: it stops the other changes of the wishes and the
-    // deletion of the trip, but not the additions of travelers, whose foreign key only needs the trip to stay.
-    private async Task<bool> LockTripAsync(TripId trip, CancellationToken cancellationToken)
-    {
-        var locked = await database.Trips
-            .FromSql($"SELECT * FROM trips WHERE id = {trip.Value} FOR NO KEY UPDATE")
-            .AsNoTracking()
-            .ToListAsync(cancellationToken);
-        return locked.Count > 0;
     }
 
     private async Task<int> NextPositionAsync(TripId trip, WishId? destination, CancellationToken cancellationToken) =>

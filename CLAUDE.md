@@ -45,8 +45,9 @@ Détails : [docs/vision.md](docs/vision.md). Vocabulaire : [docs/glossaire.md](d
   Aucune release publiée.
 - **La suite** : le tableau des envies et l'avis du groupe, à la place du tri à la main
   ([spec](docs/specs/projet-tableau-et-avis-des-envies.md), validée), en quatre étapes comme les précédentes, **sur
-  demande** : l'étape 1, le cœur (`WishBoard`, `WishStanding`, `IWishBoardRepository`), est faite ; ensuite,
-  la troisième brique du cœur, à choisir avec l'utilisateur.
+  demande** : l'étape 1, le cœur (`WishBoard`, `WishStanding`, `IWishBoardRepository`), et l'étape 2, le stockage
+  (`WishBoardRepository`), sont faites ; restent les services gRPC et l'écran. Ensuite, la troisième brique du cœur,
+  à choisir avec l'utilisateur.
 - **Décisions prises** : ADR 0002 à 0013 et 0015 à 0020 ([index](docs/adr/README.md)) ; l'ADR-0014 est
   proposée, révisée au lot 2c de la bascule.
 

@@ -9,8 +9,9 @@ namespace Voyager.Persistence.Tests.Support;
 
 /// <summary>
 /// A database of its own on the shared server, migrated like the real one and dropped at the end. Each operation made
-/// through <see cref="Travelers"/>, <see cref="Trips"/> and <see cref="Wishes"/> has its own <see cref="VoyagerDbContext"/>, as each request
-/// of the server has: two calls started together are two members at the same time.
+/// through <see cref="Travelers"/>, <see cref="Trips"/>, <see cref="Wishes"/> and <see cref="WishBoard"/> has its own
+/// <see cref="VoyagerDbContext"/>, as each request of the server has: two calls started together are two members at the
+/// same time.
 /// </summary>
 internal sealed class TestDatabase : IAsyncDisposable
 {
@@ -23,6 +24,7 @@ internal sealed class TestDatabase : IAsyncDisposable
         Travelers = new PerCallTravelerRepository(this);
         Trips = new PerCallTripRepository(this);
         Wishes = new PerCallWishRepository(this);
+        WishBoard = new PerCallWishBoardRepository(this);
     }
 
     /// <summary>The connection string of this database.</summary>
@@ -33,6 +35,9 @@ internal sealed class TestDatabase : IAsyncDisposable
 
     /// <summary>The trips, each call on a new context.</summary>
     public ITripRepository Trips { get; }
+
+    /// <summary>The standing of the wishes, each call on a new context.</summary>
+    public IWishBoardRepository WishBoard { get; }
 
     /// <summary>The wishes, each call on a new context.</summary>
     public IWishRepository Wishes { get; }
