@@ -12,6 +12,12 @@ describe('failureMessageId', () => {
     );
   });
 
+  it('reads the reasons of the wishes', () => {
+    expect(failureMessageId(refusal(Code.FailedPrecondition, 'NOT_A_DESTINATION'))).toBe(
+      'wishes-refused-not-a-destination',
+    );
+  });
+
   it('takes a request too large for the server for an avatar too large', () => {
     expect(failureMessageId(new ConnectError('too large', Code.ResourceExhausted))).toBe(
       'trips-refused-avatar-too-large',

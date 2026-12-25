@@ -20,7 +20,8 @@ const TRAVELERS_KEY = ['travelers'] as const;
 const MY_TRAVELERS_KEY = [...TRAVELERS_KEY, 'mine'] as const;
 const TRIPS_OF_TRAVELER_KEY = [...TRAVELERS_KEY, 'trips-of'] as const;
 const AVATAR_KEY = [...TRAVELERS_KEY, 'avatar'] as const;
-const TRIPS_KEY = ['trips'] as const;
+/** Everything the screens read about the trips. */
+export const TRIPS_KEY = ['trips'] as const;
 
 /** What a traveler form holds: the texts as typed, and what to do with the avatar. */
 export interface TravelerDraft {

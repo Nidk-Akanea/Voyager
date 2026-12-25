@@ -5,11 +5,13 @@ import type { AccountService } from './gen/voyager/accounts/v1/accounts_pb.js';
 import type { DiagnosticsService } from './gen/voyager/diagnostics/v1/diagnostics_pb.js';
 import type { PluginHostService } from './gen/voyager/pluginhost/v1/pluginhost_pb.js';
 import type { TravelerService, TripService } from './gen/voyager/trips/v1/trips_pb.js';
+import type { WishService } from './gen/voyager/trips/v1/wishes_pb.js';
 
 export * from './gen/voyager/accounts/v1/accounts_pb.js';
 export * from './gen/voyager/diagnostics/v1/diagnostics_pb.js';
 export * from './gen/voyager/pluginhost/v1/pluginhost_pb.js';
 export * from './gen/voyager/trips/v1/trips_pb.js';
+export * from './gen/voyager/trips/v1/wishes_pb.js';
 // google.type.Date under another name: `Date` would hide the global one wherever it is imported.
 export { type Date as CalendarDate, DateSchema as CalendarDateSchema } from './gen/google/type/date_pb.js';
 export * from './servers.js';
@@ -32,4 +34,5 @@ export interface VoyagerClients {
   readonly pluginHost: Client<typeof PluginHostService>;
   readonly travelers: Client<typeof TravelerService>;
   readonly trips: Client<typeof TripService>;
+  readonly wishes: Client<typeof WishService>;
 }

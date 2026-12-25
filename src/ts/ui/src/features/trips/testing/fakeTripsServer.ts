@@ -1,7 +1,6 @@
 // A group server in memory for the tests of the trip screens: it keeps the trips and the travelers of one user, and
 // refuses as the real one does (trips.proto), for the few rules the screens show. Fictitious people only.
 import { create } from '@bufbuild/protobuf';
-import { BinaryWriter } from '@bufbuild/protobuf/wire';
 import { vi } from 'vitest';
 
 import {
@@ -19,16 +18,13 @@ import {
   type VoyagerClients,
 } from '@voyager/grpc-client';
 
+import { fakeWishes, type StoredWish } from './fakeWishes';
+import { refusal } from './refusal';
+
+export { refusal } from './refusal';
+
 export const GROUP_ID = '0190a0a0-0000-7000-8000-000000000001';
 export const ACCOUNT_NAME = 'Traveler A';
-
-/** A refusal as the server sends it: a status, and a google.rpc.ErrorInfo of Voyager with its reason. */
-export function refusal(code: Code, reason: string): ConnectError {
-  const error = new ConnectError('The request was refused.', code);
-  const info = new BinaryWriter().uint32(10).string(reason).uint32(18).string('voyager').finish();
-  error.details.push({ type: 'google.rpc.ErrorInfo', value: info });
-  return error;
-}
 
 export interface StoredTraveler {
   id: string;
@@ -55,6 +51,8 @@ export interface StoredTrip {
 export interface FakeTripsServer {
   readonly travelers: StoredTraveler[];
   readonly trips: StoredTrip[];
+  /** In their order: the main list, and the list of each destination. */
+  readonly wishes: StoredWish[];
   nextFailure?: ConnectError;
   loseNextAnswer?: boolean;
   readonly clients: VoyagerClients;
@@ -85,7 +83,12 @@ function tripMessage(trip: StoredTrip): Trip {
 
 /** Creates a fake server, empty unless the test fills it. */
 export function fakeTripsServer(): FakeTripsServer {
-  const server: FakeTripsServer = { travelers: [], trips: [], clients: undefined as unknown as VoyagerClients };
+  const server: FakeTripsServer = {
+    travelers: [],
+    trips: [],
+    wishes: [],
+    clients: undefined as unknown as VoyagerClients,
+  };
 
   // Every call first gives the failure the test asked for, once.
   const answer = <A, T>(handle: (request: A) => T) =>
@@ -245,6 +248,8 @@ export function fakeTripsServer(): FakeTripsServer {
           throw refusal(Code.PermissionDenied, 'NOT_THE_CREATOR');
         }
         server.trips.splice(server.trips.indexOf(trip), 1);
+        const kept = server.wishes.filter((wish) => wish.tripId !== trip.id);
+        server.wishes.splice(0, server.wishes.length, ...kept);
         return {};
       }),
       addTravelerToTrip: answer((request: { tripId: string; travelerId: string }) => {
@@ -261,6 +266,9 @@ export function fakeTripsServer(): FakeTripsServer {
         return { trip: tripMessage(trip) };
       }),
     },
+    wishes: fakeWishes(server.wishes, answer, (tripId) => {
+      findTrip(tripId);
+    }),
     diagnostics: { getServiceInfo: () => new Promise(() => undefined) },
     pluginHost: {
       listPlugins: () => Promise.resolve({ plugins: [] }),
