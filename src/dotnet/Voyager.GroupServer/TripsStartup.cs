@@ -55,6 +55,11 @@ internal static class TripsStartup
         services.AddScoped<DetachWish>();
         services.AddScoped<DeleteWish>();
 
+        services.AddScoped<GetWishBoard>();
+        services.AddScoped<ChangeWishStatus>();
+        services.AddScoped<GiveWishOpinion>();
+        services.AddScoped<WithdrawWishOpinion>();
+
         return services;
     }
 
@@ -72,6 +77,7 @@ internal static class TripsStartup
             app.MapGrpcService<TravelerGrpcService>().RequireAuthorization();
             app.MapGrpcService<TripGrpcService>().RequireAuthorization();
             app.MapGrpcService<WishGrpcService>().RequireAuthorization();
+            app.MapGrpcService<WishBoardGrpcService>().RequireAuthorization();
         }
 
         return app;

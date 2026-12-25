@@ -24,6 +24,9 @@ using CoreTrip = Voyager.Core.Trips.Trip;
 using CoreWish = Voyager.Core.Trips.Wish;
 using CoreWishDetails = Voyager.Core.Trips.WishDetails;
 using CoreWishKind = Voyager.Core.Trips.WishKind;
+using CoreWishOpinion = Voyager.Core.Trips.WishOpinion;
+using CoreWishOpinionLevel = Voyager.Core.Trips.WishOpinionLevel;
+using CoreWishStatus = Voyager.Core.Trips.WishStatus;
 using Traveler = Voyager.Contracts.Trips.V1.Traveler;
 using TravelerDetails = Voyager.Contracts.Trips.V1.TravelerDetails;
 using Trip = Voyager.Contracts.Trips.V1.Trip;
@@ -72,11 +75,13 @@ internal sealed class TripsServer : IDisposable
                 services.AddSingleton<ITripRepository>(_trips);
                 services.AddSingleton<ITravelerRepository>(travelers);
                 services.AddSingleton<IWishRepository>(_wishes);
+                services.AddSingleton<IWishBoardRepository>(_wishes);
             });
         _channel = _factory.CreateChannel();
         Travelers = new TravelerService.TravelerServiceClient(_channel);
         Trips = new TripService.TripServiceClient(_channel);
         Wishes = new WishService.WishServiceClient(_channel);
+        WishBoard = new WishBoardService.WishBoardServiceClient(_channel);
     }
 
     #endregion Constructors
@@ -91,6 +96,9 @@ internal sealed class TripsServer : IDisposable
 
     /// <summary>The client of the trips.</summary>
     public TripService.TripServiceClient Trips { get; }
+
+    /// <summary>The client of the board of the wishes.</summary>
+    public WishBoardService.WishBoardServiceClient WishBoard { get; }
 
     /// <summary>The client of the wishes.</summary>
     public WishService.WishServiceClient Wishes { get; }
@@ -158,13 +166,28 @@ internal sealed class TripsServer : IDisposable
         return (await Travelers.DeclareTravelerAsync(request)).Traveler;
     }
 
-    /// <summary>A destination another account noted, in a new trip of this group: the caller's or another one.</summary>
+    /// <summary>
+    /// A destination another account noted, in a new trip of this group: the caller's or another one.
+    /// </summary>
+    /// <param name="group">The group of the trip.</param>
+    /// <param name="isMustHave">Whether its author gave it a must-have; without any opinion otherwise.</param>
     /// <returns>The identifiers of the trip and of the wish, as the messages carry them.</returns>
-    public (string TripId, string WishId) SeedWishOfSomeoneElse(string group)
+    public (string TripId, string WishId) SeedWishOfSomeoneElse(string group, bool isMustHave = false)
     {
         var author = UserId.New();
         var trip = CoreTrip.Restore(TripId.New(), new GroupId(Guid.Parse(group)), author, "Weekend in Ghent", []);
-        var wish = CoreWish.Create(WishId.New(), trip.Id, author, Now, new CoreWishDetails("Ghent", null, CoreWishKind.Destination)).Value;
+        var standing = isMustHave
+            ? new WishStanding(CoreWishStatus.New, [CoreWishOpinion.Restore(author, CoreWishOpinionLevel.MustHave, "Since childhood")])
+            : WishStanding.Initial;
+        var wish = CoreWish.Restore(
+            WishId.New(),
+            trip.Id,
+            author,
+            Now,
+            new CoreWishDetails("Ghent", null, CoreWishKind.Destination),
+            destinationId: null,
+            standing);
+
         _trips.Add(trip);
         _wishes.Add(wish);
         return (Id(trip.Id.Value), Id(wish.Id.Value));

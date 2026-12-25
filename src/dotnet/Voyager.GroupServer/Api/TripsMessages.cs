@@ -15,6 +15,9 @@ using CoreTrip = Voyager.Core.Trips.Trip;
 using CoreWish = Voyager.Core.Trips.Wish;
 using CoreWishDetails = Voyager.Core.Trips.WishDetails;
 using CoreWishKind = Voyager.Core.Trips.WishKind;
+using CoreWishOpinion = Voyager.Core.Trips.WishOpinion;
+using CoreWishOpinionLevel = Voyager.Core.Trips.WishOpinionLevel;
+using CoreWishStatus = Voyager.Core.Trips.WishStatus;
 using WireAvatarFormat = Voyager.Contracts.Trips.V1.AvatarFormat;
 using WireDate = Google.Type.Date;
 using WireTraveler = Voyager.Contracts.Trips.V1.Traveler;
@@ -23,6 +26,9 @@ using WireTrip = Voyager.Contracts.Trips.V1.Trip;
 using WireWish = Voyager.Contracts.Trips.V1.Wish;
 using WireWishDetails = Voyager.Contracts.Trips.V1.WishDetails;
 using WireWishKind = Voyager.Contracts.Trips.V1.WishKind;
+using WireWishOpinion = Voyager.Contracts.Trips.V1.WishOpinion;
+using WireWishOpinionLevel = Voyager.Contracts.Trips.V1.WishOpinionLevel;
+using WireWishStatus = Voyager.Contracts.Trips.V1.WishStatus;
 
 namespace Voyager.GroupServer.Api;
 
@@ -103,6 +109,35 @@ internal static class TripsMessages
             ? new CoreWishDetails(null, null, CoreWishKind.Unclassified)
             : new CoreWishDetails(details.Text, details.Note, ToCore(details.Kind));
 
+    /// <summary>The status a member asks for.</summary>
+    /// <param name="status">The status of the request.</param>
+    /// <returns>The status.</returns>
+    /// <exception cref="Grpc.Core.RpcException">INVALID_ARGUMENT, <c>STATUS_MALFORMED</c>: none, or one the server does
+    /// not know.</exception>
+    public static CoreWishStatus ToCore(WireWishStatus status) => status switch
+    {
+        WireWishStatus.New => CoreWishStatus.New,
+        WireWishStatus.ToWorkOn => CoreWishStatus.ToWorkOn,
+        WireWishStatus.Selected => CoreWishStatus.Selected,
+        WireWishStatus.Rejected => CoreWishStatus.Rejected,
+        _ => throw Malformed(TripsErrors.STATUS_FIELD),
+    };
+
+    /// <summary>What a member says they think of a wish.</summary>
+    /// <param name="level">The opinion of the request.</param>
+    /// <returns>What they think.</returns>
+    /// <exception cref="Grpc.Core.RpcException">INVALID_ARGUMENT, <c>OPINION_MALFORMED</c>: none, or one the server does
+    /// not know.</exception>
+    public static CoreWishOpinionLevel ToCore(WireWishOpinionLevel level) => level switch
+    {
+        WireWishOpinionLevel.NotForMe => CoreWishOpinionLevel.NotForMe,
+        WireWishOpinionLevel.YesBut => CoreWishOpinionLevel.YesBut,
+        WireWishOpinionLevel.FineByMe => CoreWishOpinionLevel.FineByMe,
+        WireWishOpinionLevel.LoveIt => CoreWishOpinionLevel.LoveIt,
+        WireWishOpinionLevel.MustHave => CoreWishOpinionLevel.MustHave,
+        _ => throw Malformed(TripsErrors.OPINION_FIELD),
+    };
+
     /// <summary>The avatar a creation gives.</summary>
     /// <param name="hasAvatar">Whether the request carries one.</param>
     /// <param name="avatar">Its bytes.</param>
@@ -147,9 +182,9 @@ internal static class TripsMessages
     /// <summary>A wish, as the caller sees it.</summary>
     /// <param name="wish">The wish.</param>
     /// <param name="caller">The caller.</param>
-    /// <param name="authorName">The name of the account of its author; empty for a former member.</param>
+    /// <param name="displayNameOf">Gives the name of the account of a member; empty for a former member.</param>
     /// <returns>The message.</returns>
-    public static WireWish ToMessage(CoreWish wish, UserId caller, string authorName) => new()
+    public static WireWish ToMessage(CoreWish wish, UserId caller, Func<UserId, string> displayNameOf) => new()
     {
         WishId = ToText(wish.Id.Value),
         TripId = ToText(wish.TripId.Value),
@@ -158,8 +193,11 @@ internal static class TripsMessages
         Kind = ToMessage(wish.Kind),
         DestinationId = wish.DestinationId is { } destination ? ToText(destination.Value) : string.Empty,
         NotedByMe = wish.AuthorId == caller,
-        AuthorName = authorName,
+        AuthorName = displayNameOf(wish.AuthorId),
         NotedAt = Timestamp.FromDateTimeOffset(wish.CreatedAt.ToDateTimeOffset()),
+        Status = ToMessage(wish.Standing.Status),
+        Opinions = { wish.Standing.Opinions.Select(opinion => ToMessage(opinion, caller, displayNameOf)) },
+        Score = wish.Standing.Score,
     };
 
     /// <summary>The type of a wish.</summary>
@@ -172,6 +210,31 @@ internal static class TripsMessages
         CoreWishKind.Destination => WireWishKind.Destination,
         CoreWishKind.Activity => WireWishKind.Activity,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "A type of wish has no counterpart in the gRPC message."),
+    };
+
+    /// <summary>The status of a wish.</summary>
+    /// <param name="status">The status.</param>
+    /// <returns>Its counterpart in the messages.</returns>
+    public static WireWishStatus ToMessage(CoreWishStatus status) => status switch
+    {
+        CoreWishStatus.New => WireWishStatus.New,
+        CoreWishStatus.ToWorkOn => WireWishStatus.ToWorkOn,
+        CoreWishStatus.Selected => WireWishStatus.Selected,
+        CoreWishStatus.Rejected => WireWishStatus.Rejected,
+        _ => throw new ArgumentOutOfRangeException(nameof(status), status, "A status of wish has no counterpart in the gRPC message."),
+    };
+
+    /// <summary>What a member thinks of a wish.</summary>
+    /// <param name="level">What they think.</param>
+    /// <returns>Its counterpart in the messages.</returns>
+    public static WireWishOpinionLevel ToMessage(CoreWishOpinionLevel level) => level switch
+    {
+        CoreWishOpinionLevel.NotForMe => WireWishOpinionLevel.NotForMe,
+        CoreWishOpinionLevel.YesBut => WireWishOpinionLevel.YesBut,
+        CoreWishOpinionLevel.FineByMe => WireWishOpinionLevel.FineByMe,
+        CoreWishOpinionLevel.LoveIt => WireWishOpinionLevel.LoveIt,
+        CoreWishOpinionLevel.MustHave => WireWishOpinionLevel.MustHave,
+        _ => throw new ArgumentOutOfRangeException(nameof(level), level, "An opinion has no counterpart in the gRPC message."),
     };
 
     /// <summary>The format of an avatar.</summary>
@@ -192,6 +255,14 @@ internal static class TripsMessages
     private static Grpc.Core.RpcException Malformed(string field) => Refusal.From(TripsErrors.Invalid(field, TripsErrors.MALFORMED));
 
     private static string ToText(Guid id) => id.ToString(UUID_FORMAT, CultureInfo.InvariantCulture);
+
+    private static WireWishOpinion ToMessage(CoreWishOpinion opinion, UserId caller, Func<UserId, string> displayNameOf) => new()
+    {
+        Level = ToMessage(opinion.Level),
+        Comment = opinion.Comment ?? string.Empty,
+        GivenByMe = opinion.MemberId == caller,
+        MemberName = displayNameOf(opinion.MemberId),
+    };
 
     // A newer app may send a type this server does not know: gRPC keeps its number.
     private static CoreWishKind ToCore(WireWishKind kind) => kind switch

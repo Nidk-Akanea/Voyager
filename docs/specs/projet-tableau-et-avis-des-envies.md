@@ -164,6 +164,8 @@ pas : c'est toujours un membre qui change une envie de colonne.
 - **Un voyageur sans compte** (un enfant, par exemple) ne donne pas d'avis : seuls les membres en donnent.
 - **Envie indispensable qui revient de « Refusée »** alors que son membre en a déjà trois autres : l'avis reste, il en
   a quatre, et ne peut plus en donner avant d'être revenu sous trois.
+- **Envie que quelqu'un d'autre marque indispensable pendant qu'on confirme son refus** : le refus confirmé passe, sans
+  redemander. C'est un travail collectif, et l'envie peut revenir.
 - **Voyage préparé seul** : le tableau et les avis fonctionnent de la même façon, avec un seul avis par envie.
 - **Texte changé après des avis** (« Lisbonne » devient « Porto ») : les avis restent, chacun peut changer le sien.
 - **Envie supprimée pendant qu'un autre membre donne son avis** : l'application dit que cette envie n'existe plus.

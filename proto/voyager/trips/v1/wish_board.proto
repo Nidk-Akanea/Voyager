@@ -1,0 +1,94 @@
+syntax = "proto3";
+
+package voyager.trips.v1;
+
+import "voyager/trips/v1/wishes.proto";
+
+option csharp_namespace = "Voyager.Contracts.Trips.V1";
+
+// The board of the wishes of a trip (spec docs/specs/projet-tableau-et-avis-des-envies.md): where the group stands about
+// each wish, and what its members think of it. The server checks, at each call, that the caller is a member of the group
+// of the trip.
+//
+// Refusals work as those of trips.proto (google.rpc.ErrorInfo of the domain "voyager", UNAVAILABLE), with these reasons:
+// - INVALID_ARGUMENT for a field that is refused, with its field in the metadata "field": STATUS_MALFORMED and
+//   OPINION_MALFORMED (none, or one the server does not know), COMMENT_REQUIRED, COMMENT_TOO_LONG;
+// - FAILED_PRECONDITION for a rule that forbids the change for now: REJECTION_NOT_CONFIRMED, TOO_MANY_MUST_HAVES;
+// - NOT_FOUND: TRIP_NOT_FOUND, WISH_NOT_FOUND (both also for a trip of a group the caller is not in).
+//
+// A FAILED_PRECONDITION may come from a change of another member the app has not seen: the app reads the board again, then
+// finds there for whom a wish is a must-have, or the must-haves the caller already has.
+
+// The board of the wishes. WishService notes the wishes and changes what they say; this one says where the group stands.
+// Any member of the group changes any status, and gives only their own opinion. The app reads the board again after each
+// change.
+service WishBoardService {
+  // Gives the board of a trip: every column, even empty, in the order they are shown.
+  rpc GetWishBoard(GetWishBoardRequest) returns (GetWishBoardResponse);
+  // Moves a wish to another column, in any direction. The last change wins. The wishes attached to a destination keep
+  // their own status. Rejecting a wish that is a must-have for a member is refused as REJECTION_NOT_CONFIRMED until the
+  // request says that the caller confirmed it.
+  rpc ChangeWishStatus(ChangeWishStatusRequest) returns (ChangeWishStatusResponse);
+  // Gives the opinion of the caller on a wish, whatever its status, in place of the one they had. A fourth must-have in
+  // the same trip is refused as TOO_MANY_MUST_HAVES; those of the rejected wishes do not count.
+  rpc GiveWishOpinion(GiveWishOpinionRequest) returns (GiveWishOpinionResponse);
+  // Withdraws the opinion of the caller on a wish, with its comment. Withdrawing none changes nothing.
+  rpc WithdrawWishOpinion(WithdrawWishOpinionRequest) returns (WithdrawWishOpinionResponse);
+}
+
+// A column of the board.
+message WishColumn {
+  // Status of its wishes.
+  WishStatus status = 1;
+  // Its wishes, in the order they are shown: the highest score first and, for the same score, the oldest.
+  repeated Wish wishes = 2;
+}
+
+// Request of WishBoardService.GetWishBoard.
+message GetWishBoardRequest {
+  // The trip.
+  string trip_id = 1;
+}
+
+// Response of WishBoardService.GetWishBoard.
+message GetWishBoardResponse {
+  // The columns, in the order they are shown.
+  repeated WishColumn columns = 1;
+}
+
+// Request of WishBoardService.ChangeWishStatus.
+message ChangeWishStatusRequest {
+  // The wish.
+  string wish_id = 1;
+  // Its new status. WISH_STATUS_UNSPECIFIED is refused.
+  WishStatus status = 2;
+  // Whether the caller confirmed the rejection of a must-have, once the app told them for whom. It holds even if the wish
+  // became a must-have for one more member meanwhile. Not needed for the other changes.
+  bool confirmed = 3;
+}
+
+// Response of WishBoardService.ChangeWishStatus. Intentionally empty.
+message ChangeWishStatusResponse {}
+
+// Request of WishBoardService.GiveWishOpinion.
+message GiveWishOpinionRequest {
+  // The wish.
+  string wish_id = 1;
+  // What the caller thinks of it. WISH_OPINION_LEVEL_UNSPECIFIED is refused.
+  WishOpinionLevel level = 2;
+  // Comment, 200 characters at most, on one line: required for WISH_OPINION_LEVEL_YES_BUT, empty for none otherwise. It
+  // replaces the former one: to change the level only, the app sends the former comment again.
+  string comment = 3;
+}
+
+// Response of WishBoardService.GiveWishOpinion. Intentionally empty.
+message GiveWishOpinionResponse {}
+
+// Request of WishBoardService.WithdrawWishOpinion.
+message WithdrawWishOpinionRequest {
+  // The wish.
+  string wish_id = 1;
+}
+
+// Response of WishBoardService.WithdrawWishOpinion. Intentionally empty.
+message WithdrawWishOpinionResponse {}
