@@ -186,6 +186,13 @@ E0 (cadrage) et E9 (plateforme modulaire) sont transverses et commencent tout de
     formulaire au-dessus de la liste, monter ou descendre d'une place, et un menu pour aller à un bout de la liste,
     rattacher, détacher et supprimer. Essayé avec 300 envies ; glisser-déposer et recherche viendront avec le design si
     le besoin se confirme
+- [ ] Le tableau des envies et l'avis du groupe, à la place du tri à la main : un statut par envie, en colonnes, et un
+  avis par membre qui range chaque colonne : [projet-tableau-et-avis-des-envies](specs/projet-tableau-et-avis-des-envies.md)
+  (validée)
+  - [ ] Étape 1 : le cœur (statut, avis, score, limite des « Indispensable »)
+  - [ ] Étape 2 : le stockage PostgreSQL
+  - [ ] Étape 3 : les services gRPC
+  - [ ] Étape 4 : le tableau, à la place de la liste
 
 ### E2 — Catalogue, lieux et tarifs
 
