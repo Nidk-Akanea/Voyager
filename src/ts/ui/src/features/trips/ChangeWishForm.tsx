@@ -41,7 +41,7 @@ export interface ChangeWishFormProps {
   readonly destinationId: string;
   /** The wishes attached to it now. */
   readonly attached: readonly Wish[];
-  /** The first field, for the list to bring the user back to the open form. */
+  /** The first field, for the board to bring the user back to the open form. */
   readonly textField: RefObject<HTMLInputElement | null>;
   readonly onSaved: () => void;
   readonly onCancel: () => void;
@@ -70,7 +70,7 @@ export function ChangeWishForm({ wish, destinationId, attached, textField, onSav
       <Title3 as="h3">{title}</Title3>
       <Field label={l10n.getString('wishes-text')} required>
         <Input
-          // The form opens above the list, maybe far from the wish: the focus brings the user there.
+          // The form opens above the board, maybe far from the wish: the focus brings the user there.
           autoFocus
           ref={textField}
           value={text}

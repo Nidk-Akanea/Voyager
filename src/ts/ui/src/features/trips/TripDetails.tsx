@@ -1,6 +1,6 @@
 // A trip: its name, its travelers in full and its wishes; any member renames it and changes them, only its creator
 // deletes it (spec of the trip and its travelers, the trip, rules 3 and 4; spec of the wishes).
-import { Body1, Button, MessageBar, MessageBarBody, Spinner, Title2 } from '@fluentui/react-components';
+import { Body1, Button, mergeClasses, MessageBar, MessageBarBody, Spinner, Title2 } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import { useState } from 'react';
 
@@ -43,47 +43,49 @@ export function TripDetails({ tripId, onClose }: TripDetailsProps) {
   }
 
   return (
-    <main className={styles.page}>
+    <main className={mergeClasses(styles.page, styles.widePage)}>
       <div>{back}</div>
       {trip.isPending && <Spinner label={l10n.getString('trips-loading')} />}
       {trip.isError && <LoadFailure error={trip.error} onRetry={() => void trip.refetch()} />}
       {trip.data?.trip !== undefined && (
         <>
-          <Title2 as="h1">{trip.data.trip.name}</Title2>
-          <RenameTripForm trip={trip.data.trip} />
-          {trip.data.trip.createdByMe && (
-            <div>
-              <Button
-                onClick={() => {
-                  setDeleting(true);
-                }}
-              >
-                {l10n.getString('trips-trip-delete')}
-              </Button>
-            </div>
-          )}
-          <Title2 as="h2">{l10n.getString('trips-trip-travelers')}</Title2>
-          {trip.data.travelers.length === 0 && <Body1>{l10n.getString('trips-trip-no-traveler')}</Body1>}
-          <FailureBar error={removeTraveler.error} />
-          <ul className={styles.list}>
-            {trip.data.travelers.map((traveler) => (
-              <TravelerRow
-                key={traveler.travelerId}
-                traveler={traveler}
-                actions={
-                  <Button
-                    disabled={removeTraveler.isPending}
-                    onClick={() => {
-                      removeTraveler.mutate({ tripId, travelerId: traveler.travelerId });
-                    }}
-                  >
-                    {l10n.getString('trips-trip-remove-traveler')}
-                  </Button>
-                }
-              />
-            ))}
-          </ul>
-          <AddTravelersToTrip trip={trip.data.trip} />
+          <div className={styles.content}>
+            <Title2 as="h1">{trip.data.trip.name}</Title2>
+            <RenameTripForm trip={trip.data.trip} />
+            {trip.data.trip.createdByMe && (
+              <div>
+                <Button
+                  onClick={() => {
+                    setDeleting(true);
+                  }}
+                >
+                  {l10n.getString('trips-trip-delete')}
+                </Button>
+              </div>
+            )}
+            <Title2 as="h2">{l10n.getString('trips-trip-travelers')}</Title2>
+            {trip.data.travelers.length === 0 && <Body1>{l10n.getString('trips-trip-no-traveler')}</Body1>}
+            <FailureBar error={removeTraveler.error} />
+            <ul className={styles.list}>
+              {trip.data.travelers.map((traveler) => (
+                <TravelerRow
+                  key={traveler.travelerId}
+                  traveler={traveler}
+                  actions={
+                    <Button
+                      disabled={removeTraveler.isPending}
+                      onClick={() => {
+                        removeTraveler.mutate({ tripId, travelerId: traveler.travelerId });
+                      }}
+                    >
+                      {l10n.getString('trips-trip-remove-traveler')}
+                    </Button>
+                  }
+                />
+              ))}
+            </ul>
+            <AddTravelersToTrip trip={trip.data.trip} />
+          </div>
           <TripWishes tripId={tripId} />
           {deleting && (
             <DeleteTripDialog

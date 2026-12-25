@@ -1,13 +1,33 @@
-// The wish service of the fake group server: it orders, attaches and refuses as the real one does (wishes.proto), for
-// the few rules the screens show.
+// The wish services of the fake group server: they order, attach and refuse as the real ones do (wishes.proto and
+// wish_board.proto), for the few rules the screens show.
 import { create } from '@bufbuild/protobuf';
 import { timestampFromDate } from '@bufbuild/protobuf/wkt';
 
-import { Code, WishKind, WishSchema, type Wish, type WishDetails } from '@voyager/grpc-client';
+import {
+  Code,
+  WishColumnSchema,
+  WishKind,
+  WishOpinionLevel,
+  WishOpinionSchema,
+  WishSchema,
+  WishStatus,
+  type Wish,
+  type WishDetails,
+} from '@voyager/grpc-client';
 
 import { refusal } from './refusal';
 
 const MAXIMUM_TEXT_LENGTH = 200;
+const MAXIMUM_MUST_HAVES = 3;
+const STATUSES = [WishStatus.NEW, WishStatus.TO_WORK_ON, WishStatus.SELECTED, WishStatus.REJECTED];
+
+/** The opinion of a member: the user, unless it names another one. */
+export interface StoredOpinion {
+  /** Empty for the user. */
+  readonly member: string;
+  readonly level: WishOpinionLevel;
+  readonly comment: string;
+}
 
 export interface StoredWish {
   id: string;
@@ -15,12 +35,18 @@ export interface StoredWish {
   text: string;
   note: string;
   kind: WishKind;
-  /** Empty for a wish of the main list. */
+  /** Empty for a wish attached to none. */
   destinationId: string;
   notedByMe: boolean;
   /** Empty for a former member. */
   authorName: string;
   notedAt: Date;
+  status: WishStatus;
+  opinions: StoredOpinion[];
+}
+
+export function opinion(level: WishOpinionLevel, member = '', comment = ''): StoredOpinion {
+  return { level, member, comment };
 }
 
 /** A wish the user noted in a trip, not classed yet unless the test says otherwise. */
@@ -35,6 +61,8 @@ export function storedWish(id: string, tripId: string, text: string, values: Par
     notedByMe: true,
     authorName: 'Traveler A',
     notedAt: new Date('2026-12-20T12:00:00Z'),
+    status: WishStatus.NEW,
+    opinions: [],
     ...values,
   };
 }
@@ -44,13 +72,36 @@ function canBeAttached(wish: StoredWish): boolean {
 }
 
 function wishMessage(wish: StoredWish): Wish {
-  const { id, notedAt, ...values } = wish;
-  return create(WishSchema, { ...values, wishId: id, notedAt: timestampFromDate(notedAt) });
+  const { id, notedAt, opinions, ...values } = wish;
+  return create(WishSchema, {
+    ...values,
+    wishId: id,
+    notedAt: timestampFromDate(notedAt),
+    score: scoreOf(wish),
+    opinions: [...opinions]
+      .sort((one, other) => other.level - one.level)
+      .map(({ member, level, comment }) =>
+        create(WishOpinionSchema, { level, comment, givenByMe: member === '', memberName: member || 'Traveler A' }),
+      ),
+  });
+}
+
+// The levels follow one another, from the opinion worth no point.
+function scoreOf(wish: StoredWish): number {
+  return wish.opinions.reduce((total, { level }) => total + level - WishOpinionLevel.NOT_FOR_ME, 0);
+}
+
+function isMustHaveOfUser(wish: StoredWish): boolean {
+  return wish.opinions.some(({ member, level }) => member === '' && level === WishOpinionLevel.MUST_HAVE);
+}
+
+function isMustHave(wish: StoredWish): boolean {
+  return wish.opinions.some(({ level }) => level === WishOpinionLevel.MUST_HAVE);
 }
 
 /**
- * The calls of the wish service.
- * @param wishes What the server holds, in order.
+ * The calls of the wish service and of the board.
+ * @param wishes What the server holds, from the oldest.
  * @param answer Wraps each call, to give the failure a test asked for.
  * @param checkTrip Refuses a trip that does not exist.
  */
@@ -76,21 +127,13 @@ export function fakeWishes(
     }
     return { text, note: details?.note.trim() ?? '', kind: details?.kind ?? WishKind.UNSPECIFIED };
   };
-  const listOf = (tripId: string, destinationId: string) =>
-    wishes.filter((wish) => wish.tripId === tripId && wish.destinationId === destinationId);
-  // At the end of the list of a destination, or of the main list.
-  const putLast = (wish: StoredWish, destinationId: string) => {
-    wishes.splice(wishes.indexOf(wish), 1);
-    wish.destinationId = destinationId;
-    wishes.push(wish);
-  };
   const detachAllFrom = (destination: StoredWish) => {
-    for (const attached of listOf(destination.tripId, destination.id)) {
-      putLast(attached, '');
+    for (const attached of wishes.filter((wish) => wish.destinationId === destination.id)) {
+      attached.destinationId = '';
     }
   };
 
-  return {
+  const service = {
     addWish: answer((request: { wishId: string; tripId: string; details?: WishDetails }) => {
       checkTrip(request.tripId);
       const values = valuesOf(request.details);
@@ -105,32 +148,16 @@ export function fakeWishes(
       wishes.push(wish);
       return { wish: wishMessage(wish) };
     }),
-    listWishes: answer((request: { tripId: string }) => {
-      checkTrip(request.tripId);
-      return {
-        wishes: listOf(request.tripId, '')
-          .flatMap((wish) => [wish, ...listOf(request.tripId, wish.id)])
-          .map(wishMessage),
-      };
-    }),
     updateWish: answer((request: { wishId: string; details?: WishDetails }) => {
       const wish = find(request.wishId);
       Object.assign(wish, valuesOf(request.details));
       if (wish.kind !== WishKind.DESTINATION) {
         detachAllFrom(wish);
       }
-      if (wish.destinationId !== '' && !canBeAttached(wish)) {
-        putLast(wish, '');
+      if (!canBeAttached(wish)) {
+        wish.destinationId = '';
       }
       return { wish: wishMessage(wish) };
-    }),
-    moveWish: answer((request: { wishId: string; position: number }) => {
-      const wish = find(request.wishId);
-      const others = listOf(wish.tripId, wish.destinationId).filter((other) => other !== wish);
-      const next = others[request.position];
-      wishes.splice(wishes.indexOf(wish), 1);
-      wishes.splice(next === undefined ? wishes.length : wishes.indexOf(next), 0, wish);
-      return {};
     }),
     attachWish: answer((request: { wishId: string; destinationId: string }) => {
       const wish = find(request.wishId);
@@ -140,16 +167,11 @@ export function fakeWishes(
       if (!canBeAttached(wish)) {
         throw refusal(Code.FailedPrecondition, 'CANNOT_BE_ATTACHED');
       }
-      if (wish.destinationId !== request.destinationId) {
-        putLast(wish, request.destinationId);
-      }
+      wish.destinationId = request.destinationId;
       return {};
     }),
     detachWish: answer((request: { wishId: string }) => {
-      const wish = find(request.wishId);
-      if (wish.destinationId !== '') {
-        putLast(wish, '');
-      }
+      find(request.wishId).destinationId = '';
       return {};
     }),
     deleteWish: answer((request: { wishId: string }) => {
@@ -159,4 +181,61 @@ export function fakeWishes(
       return {};
     }),
   };
+
+  const board = {
+    getWishBoard: answer((request: { tripId: string }) => {
+      checkTrip(request.tripId);
+      const ofTrip = wishes.filter((wish) => wish.tripId === request.tripId);
+      return {
+        columns: STATUSES.map((status) =>
+          create(WishColumnSchema, {
+            status,
+            // For the same score, the sort keeps the oldest first.
+            wishes: ofTrip
+              .filter((wish) => wish.status === status)
+              .sort((one, other) => scoreOf(other) - scoreOf(one))
+              .map(wishMessage),
+          }),
+        ),
+      };
+    }),
+    changeWishStatus: answer((request: { wishId: string; status: WishStatus; confirmed: boolean }) => {
+      const wish = find(request.wishId);
+      if (request.status === WishStatus.REJECTED && isMustHave(wish) && !request.confirmed) {
+        throw refusal(Code.FailedPrecondition, 'REJECTION_NOT_CONFIRMED');
+      }
+      wish.status = request.status;
+      return {};
+    }),
+    giveWishOpinion: answer((request: { wishId: string; level: WishOpinionLevel; comment: string }) => {
+      const wish = find(request.wishId);
+      const { level } = request;
+      const comment = request.comment.trim();
+      if (level === WishOpinionLevel.UNSPECIFIED) {
+        throw refusal(Code.InvalidArgument, 'OPINION_MALFORMED');
+      }
+      if (level === WishOpinionLevel.YES_BUT && comment === '') {
+        throw refusal(Code.InvalidArgument, 'COMMENT_REQUIRED');
+      }
+      const mustHaves = wishes.filter(
+        (other) =>
+          other !== wish &&
+          other.tripId === wish.tripId &&
+          other.status !== WishStatus.REJECTED &&
+          isMustHaveOfUser(other),
+      );
+      const isOneMore = wish.status !== WishStatus.REJECTED && !isMustHaveOfUser(wish);
+      if (level === WishOpinionLevel.MUST_HAVE && isOneMore && mustHaves.length >= MAXIMUM_MUST_HAVES) {
+        throw refusal(Code.FailedPrecondition, 'TOO_MANY_MUST_HAVES');
+      }
+      wish.opinions = [...wish.opinions.filter(({ member }) => member !== ''), opinion(level, '', comment)];
+      return {};
+    }),
+    withdrawWishOpinion: answer((request: { wishId: string }) => {
+      const wish = find(request.wishId);
+      wish.opinions = wish.opinions.filter(({ member }) => member !== '');
+      return {};
+    }),
+  };
+  return { service, board };
 }

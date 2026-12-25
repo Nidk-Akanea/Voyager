@@ -11,7 +11,7 @@ flowchart LR
         Wish["Envies<br/>thèmes · destinations · activités"]
     end
     subgraph P2["2 · Affinage"]
-        Refined["Envies triées<br/>et précisées"]
+        Refined["Envies précisées<br/>et rangées par avis"]
     end
     subgraph P3["3 · Planification"]
         Quote["Devis<br/>un ou plusieurs par membre<br/>jours · créneaux · lignes"]

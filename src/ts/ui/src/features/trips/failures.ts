@@ -1,8 +1,8 @@
-// What the screens of the trips say when a call fails: the reason the server gave (trips.proto and wishes.proto list
-// them), or that the server does not answer.
+// What the screens of the trips say when a call fails: the reason the server gave (trips.proto, wishes.proto and
+// wish_board.proto list them), or that the server does not answer.
 import { Code, ConnectError, describeServerProblem, refusalReason } from '@voyager/grpc-client';
 
-/** The message of each reason of trips.proto and wishes.proto the user can do something about. */
+/** The message of each reason of these contracts the user can do something about. */
 const REASON_MESSAGES: ReadonlyMap<string, string> = new Map([
   ['NAME_REQUIRED', 'trips-refused-name-required'],
   ['NAME_TOO_LONG', 'trips-refused-name-too-long'],
@@ -26,6 +26,10 @@ const REASON_MESSAGES: ReadonlyMap<string, string> = new Map([
   ['CANNOT_BE_ATTACHED', 'wishes-refused-cannot-be-attached'],
   ['WISH_NOT_FOUND', 'wishes-refused-wish-not-found'],
   ['DESTINATION_NOT_FOUND', 'wishes-refused-destination-not-found'],
+  ['OPINION_MALFORMED', 'wishes-refused-opinion-malformed'],
+  ['COMMENT_REQUIRED', 'wishes-refused-comment-required'],
+  ['COMMENT_TOO_LONG', 'wishes-refused-comment-too-long'],
+  ['TOO_MANY_MUST_HAVES', 'wishes-refused-too-many-must-haves'],
 ]);
 
 /** The message that says why a call about trips, travelers or wishes failed. */
@@ -53,4 +57,14 @@ export function isIdAlreadyUsed(error: unknown): boolean {
 /** Whether the server said that the trip asked for does not exist, or no longer does. */
 export function isTripNotFound(error: unknown): boolean {
   return refusalReason(error) === 'TRIP_NOT_FOUND';
+}
+
+/** Whether the server asks to confirm the rejection of a wish some members cannot do without. */
+export function isRejectionNotConfirmed(error: unknown): boolean {
+  return refusalReason(error) === 'REJECTION_NOT_CONFIRMED';
+}
+
+/** Whether the server refused a must-have because the user already has three in the trip. */
+export function isTooManyMustHaves(error: unknown): boolean {
+  return refusalReason(error) === 'TOO_MANY_MUST_HAVES';
 }

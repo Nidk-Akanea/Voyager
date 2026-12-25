@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { create } from '@bufbuild/protobuf';
-import { screen, within } from '@testing-library/react';
+import { createEvent, fireEvent, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { Code, ListWishesResponseSchema, WishKind } from '@voyager/grpc-client';
+import { Code, GetWishBoardResponseSchema, WishKind, WishOpinionLevel, WishStatus } from '@voyager/grpc-client';
 
 import { fakeTripsServer, refusal, type FakeTripsServer } from './testing/fakeTripsServer';
-import { storedWish, type StoredWish } from './testing/fakeWishes';
+import { opinion, storedWish, type StoredWish } from './testing/fakeWishes';
 import { renderTrips } from './testing/renderTrips';
 import { TripDetails } from './TripDetails';
 import { TripWishes } from './TripWishes';
@@ -26,21 +26,16 @@ const gulf = () => wish('w-gulf', 'Golfe du Morbihan', { kind: WishKind.DESTINAT
 const kayak = (values: Partial<StoredWish> = {}) => wish('w-kayak', 'Kayak', { kind: WishKind.ACTIVITY, ...values });
 const nature = () => wish('w-nature', 'Plutôt nature', { kind: WishKind.THEME });
 
-function row(name: string): HTMLElement {
+function cardOf(name: string): HTMLElement {
   return screen.getByRole('listitem', { name });
 }
 
-function changeButton(name: string): HTMLElement | undefined {
-  return within(row(name)).getAllByRole('button', { name: 'Modifier' })[0];
+function changeButton(name: string): HTMLElement {
+  return within(cardOf(name)).getByRole('button', { name: 'Modifier' });
 }
 
-/** The buttons of the wish itself come before those of the wishes attached to it. */
-async function press(name: string, button: string) {
-  const found = within(await screen.findByRole('listitem', { name })).getAllByRole('button', { name: button })[0];
-  if (found === undefined) {
-    throw new Error(`${name} has no button ${button}.`);
-  }
-  await userEvent.click(found);
+async function press(name: string, button: RegExp | string) {
+  await userEvent.click(within(await screen.findByRole('listitem', { name })).getByRole('button', { name: button }));
 }
 
 async function choose(name: string, item: RegExp | string) {
@@ -48,9 +43,78 @@ async function choose(name: string, item: RegExp | string) {
   await userEvent.click(await screen.findByRole('menuitem', { name: item }));
 }
 
-/** The wishes shown, in order, whatever list they are in. */
+function column(name: string): HTMLElement {
+  return screen.getByRole('region', { name });
+}
+
+/** The wishes shown in a column, in order. */
+function shownIn(name: string): (string | null)[] {
+  return [...column(name).querySelectorAll('li[aria-label]')].map((item) => item.getAttribute('aria-label'));
+}
+
+/** Every wish shown, column after column. */
 function shown(): (string | null)[] {
-  return screen.queryAllByRole('listitem').map((item) => item.getAttribute('aria-label'));
+  return ['Nouvelle', 'À travailler', 'Retenue', 'Refusée'].flatMap(shownIn);
+}
+
+/** Opens the opinion of the user on a wish, and chooses one. */
+async function judge(name: string, level: string): Promise<HTMLElement> {
+  await press(name, /avis$/);
+  // Opened a second time, jsdom keeps the dialog hidden from screen readers; a browser does not.
+  const dialog = await screen.findByRole('dialog', { hidden: true });
+  await userEvent.click(within(dialog).getByRole('radio', { name: level, hidden: true }));
+  return dialog;
+}
+
+async function save(dialog: HTMLElement) {
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer', hidden: true }));
+}
+
+/**
+ * Drags a wish over a column and drops it there, with the data the browser carries from one to the other. As a browser
+ * does, it drops the wish only when the card can be dragged and the column accepts it. Returns what is dragged.
+ */
+function drag(name: string, target: string): readonly string[] {
+  // The text selected on the page, which the browser puts there first.
+  const values = new Map([['text/plain', 'Traveler A']]);
+  const dataTransfer = {
+    get types() {
+      return [...values.keys()];
+    },
+    clearData: () => {
+      values.clear();
+    },
+    setData: (type: string, value: string) => values.set(type, value),
+    getData: (type: string) => values.get(type) ?? '',
+  };
+  expect(cardOf(name).draggable).toBe(true);
+  fireEvent.dragStart(cardOf(name), { dataTransfer });
+  // False: the column prevented what the browser does by default, which is to refuse the drop.
+  expect(fireEvent.dragEnter(column(target), { dataTransfer })).toBe(false);
+  expect(fireEvent.dragOver(column(target), { dataTransfer })).toBe(false);
+  fireEvent.drop(column(target), { dataTransfer });
+  return dataTransfer.types;
+}
+
+/** Leaves the next call without an answer, until the test makes it fail: the server does not answer. */
+function holdNextAnswer(call: (...args: never[]) => Promise<unknown>): () => void {
+  let fail: () => void = () => undefined;
+  vi.mocked(call).mockImplementationOnce(
+    () =>
+      new Promise((_, reject) => {
+        fail = () => {
+          reject(refusal(Code.Unavailable, 'DATABASE_UNAVAILABLE'));
+        };
+      }),
+  );
+  return () => {
+    fail();
+  };
+}
+
+/** Leaves the time for a call that should not be sent to be sent. */
+async function settle() {
+  await new Promise((resolve) => setTimeout(resolve, 50));
 }
 
 describe('TripWishes', () => {
@@ -64,6 +128,8 @@ describe('TripWishes', () => {
 
     const noted = await screen.findByRole('listitem', { name: 'Golfe du Morbihan' });
     expect(within(noted).getByText('À classer')).toBeTruthy();
+    expect(within(noted).getByText(/^Score.*0.*aucun avis$/)).toBeTruthy();
+    expect(shownIn('Nouvelle')).toEqual(['Golfe du Morbihan']);
     expect(within(noted).getByText(/Notée par vous/)).toBeTruthy();
     // Ready for the next one.
     await expect.poll(() => text.value).toBe('');
@@ -92,7 +158,7 @@ describe('TripWishes', () => {
     renderTrips(server, <TripWishes tripId={TRIP_ID} />);
 
     expect(within(await screen.findByRole('listitem', { name: 'Voile' })).getByText(/Member B/)).toBeTruthy();
-    expect(within(row('Phare')).getByText(/ancien membre.*20 décembre 2026/)).toBeTruthy();
+    expect(within(cardOf('Phare')).getByText(/ancien membre.*20 décembre 2026/)).toBeTruthy();
   });
 
   it('gives a wish a type and a note', async () => {
@@ -107,9 +173,9 @@ describe('TripWishes', () => {
     await userEvent.click(within(form).getByRole('button', { name: 'Enregistrer' }));
 
     await expect.poll(() => screen.queryByRole('form')).toBeNull();
-    expect(within(row('Golfe du Morbihan')).getByText('Destination')).toBeTruthy();
-    expect(within(row('Golfe du Morbihan')).getByText('Plutôt en juillet')).toBeTruthy();
-    // Back where the member was in the list.
+    expect(within(cardOf('Golfe du Morbihan')).getByText('Destination')).toBeTruthy();
+    expect(within(cardOf('Golfe du Morbihan')).getByText('Plutôt en juillet')).toBeTruthy();
+    // Back where the member was on the board.
     expect(document.activeElement).toBe(changeButton('Golfe du Morbihan'));
   });
 
@@ -133,58 +199,124 @@ describe('TripWishes', () => {
     expect(server.wishes.map((stored) => stored.text)).toEqual(['Kayak']);
   });
 
-  it('moves a wish one place at a time, or straight to an end', async () => {
-    renderTrips(serverWithWishes(kayak(), nature(), gulf()), <TripWishes tripId={TRIP_ID} />);
+  it('has a column for each status, which says how many wishes it has and puts the best score first', async () => {
+    renderTrips(
+      serverWithWishes(
+        wish('w-lighthouse', 'Phare', { opinions: [opinion(WishOpinionLevel.FINE_BY_ME)] }),
+        wish('w-sailing', 'Voile', { opinions: [opinion(WishOpinionLevel.FINE_BY_ME, 'Member B')] }),
+        kayak({ opinions: [opinion(WishOpinionLevel.LOVE_IT), opinion(WishOpinionLevel.FINE_BY_ME, 'Member B')] }),
+        wish('w-nature', 'Plutôt nature', { status: WishStatus.REJECTED }),
+      ),
+      <TripWishes tripId={TRIP_ID} />,
+    );
+    await screen.findByRole('listitem', { name: 'Kayak' });
 
-    await choose('Golfe du Morbihan', 'Placer en premier');
-    await expect.poll(shown).toEqual(['Golfe du Morbihan', 'Kayak', 'Plutôt nature']);
-
-    await press('Kayak', 'Descendre');
-    await expect.poll(shown).toEqual(['Golfe du Morbihan', 'Plutôt nature', 'Kayak']);
-
-    await press('Kayak', 'Monter');
-    await expect.poll(shown).toEqual(['Golfe du Morbihan', 'Kayak', 'Plutôt nature']);
-
-    await choose('Golfe du Morbihan', 'Placer en dernier');
-    await expect.poll(shown).toEqual(['Kayak', 'Plutôt nature', 'Golfe du Morbihan']);
+    expect(screen.getAllByRole('heading', { level: 3 }).map((title) => title.textContent)).toEqual([
+      expect.stringMatching(/Nouvelle.*3/),
+      expect.stringMatching(/À travailler.*0/),
+      expect.stringMatching(/Retenue.*0/),
+      expect.stringMatching(/Refusée.*1/),
+    ]);
+    expect(shownIn('Nouvelle')).toEqual(['Kayak', 'Phare', 'Voile']);
+    expect(shownIn('Refusée')).toEqual(['Plutôt nature']);
   });
 
-  it('does not offer to move the first wish up, nor the last one down', async () => {
+  it('moves a wish to another column by its menu, where it keeps its opinions', async () => {
+    const server = serverWithWishes(kayak({ opinions: [opinion(WishOpinionLevel.LOVE_IT, 'Member B')] }), nature());
+    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+
+    await choose('Kayak', /Mettre dans .*À travailler/);
+
+    await expect.poll(() => shownIn('À travailler')).toEqual(['Kayak']);
+    expect(within(cardOf('Kayak')).getByText('Member B')).toBeTruthy();
+    // Its card is drawn anew in the other column: the member keeps their place.
+    await expect.poll(() => document.activeElement).toBe(changeButton('Kayak'));
+  });
+
+  it('moves a wish to the column it is dropped on', async () => {
     const server = serverWithWishes(kayak(), nature());
     renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    await screen.findByRole('listitem', { name: 'Kayak' });
 
-    await press('Kayak', 'Monter');
-    await press('Plutôt nature', 'Descendre');
+    // Nothing but the wish goes with it: another program would read the rest.
+    expect(drag('Kayak', 'Retenue')).toEqual(['application/x-voyager-wish']);
+    await expect.poll(() => shownIn('Retenue')).toEqual(['Kayak']);
+    await expect.poll(() => document.activeElement).toBe(changeButton('Kayak'));
 
-    expect(server.clients.wishes.moveWish).not.toHaveBeenCalled();
+    drag('Kayak', 'Retenue');
+    await settle();
+    expect(server.clients.wishBoard.changeWishStatus).toHaveBeenCalledOnce();
   });
 
-  it('shows the wishes attached to a destination under it, moves them there, and detaches them', async () => {
-    const server = serverWithWishes(kayak(), nature(), gulf());
+  it('ignores what is not a wish dropped on a column', async () => {
+    const server = serverWithWishes(kayak());
     renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    await screen.findByRole('listitem', { name: 'Kayak' });
+
+    const dataTransfer = { types: ['Files'], getData: () => 'w-kayak' };
+    const over = createEvent.dragOver(column('Retenue'), { dataTransfer });
+    fireEvent(column('Retenue'), over);
+    fireEvent.drop(column('Retenue'), { dataTransfer });
+
+    expect(over.defaultPrevented).toBe(false);
+    await settle();
+    expect(server.clients.wishBoard.changeWishStatus).not.toHaveBeenCalled();
+  });
+
+  it('names the destination of an attached wish, wherever each of them is, then detaches it', async () => {
+    renderTrips(serverWithWishes(kayak(), gulf()), <TripWishes tripId={TRIP_ID} />);
 
     await choose('Kayak', /Rattacher à .*Golfe du Morbihan/);
-    expect(await within(row('Golfe du Morbihan')).findByRole('listitem', { name: 'Kayak' })).toBeTruthy();
-    await choose('Plutôt nature', /Rattacher à .*Golfe du Morbihan/);
-    await expect.poll(shown).toEqual(['Golfe du Morbihan', 'Kayak', 'Plutôt nature']);
+    expect(await within(cardOf('Kayak')).findByText(/Rattachée à .*Golfe du Morbihan/)).toBeTruthy();
 
-    await press('Plutôt nature', 'Monter');
-    await expect.poll(shown).toEqual(['Golfe du Morbihan', 'Plutôt nature', 'Kayak']);
+    await choose('Golfe du Morbihan', /Mettre dans .*Retenue/);
+    await expect.poll(() => shownIn('Retenue')).toEqual(['Golfe du Morbihan']);
+    expect(shownIn('Nouvelle')).toEqual(['Kayak']);
+    expect(within(cardOf('Kayak')).getByText(/Rattachée à .*Golfe du Morbihan/)).toBeTruthy();
 
-    await choose('Plutôt nature', 'Détacher de sa destination');
-    await expect.poll(shown).toEqual(['Golfe du Morbihan', 'Kayak', 'Plutôt nature']);
-    expect(within(row('Golfe du Morbihan')).queryByRole('listitem', { name: 'Plutôt nature' })).toBeNull();
-    // Its row is drawn anew in the other list: the member keeps their place.
-    await expect.poll(() => document.activeElement).toBe(changeButton('Plutôt nature'));
+    await choose('Kayak', 'Détacher de sa destination');
+    await expect.poll(() => within(cardOf('Kayak')).queryByText(/Rattachée à/)).toBeNull();
   });
 
-  it('shows in the main list a wish whose destination is not there', async () => {
+  it('shows only a destination and its wishes when asked, and everything again for a new wish', async () => {
+    renderTrips(
+      serverWithWishes(gulf(), kayak({ destinationId: 'w-gulf', status: WishStatus.SELECTED }), nature()),
+      <TripWishes tripId={TRIP_ID} />,
+    );
+    const limit = await screen.findByRole('combobox', { name: 'Montrer' });
+
+    await userEvent.selectOptions(limit, 'Golfe du Morbihan');
+    expect(shown()).toEqual(['Golfe du Morbihan', 'Kayak']);
+    await userEvent.selectOptions(limit, 'Toutes les envies');
+    expect(shown()).toEqual(['Golfe du Morbihan', 'Plutôt nature', 'Kayak']);
+
+    await userEvent.selectOptions(limit, 'Golfe du Morbihan');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Nouvelle envie' }), 'Voile{Enter}');
+    expect(await screen.findByRole('listitem', { name: 'Voile' })).toBeTruthy();
+  });
+
+  it('shows the whole board again when the destination it was limited to is deleted', async () => {
+    renderTrips(serverWithWishes(gulf(), nature()), <TripWishes tripId={TRIP_ID} />);
+
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Montrer' }), 'Golfe du Morbihan');
+    expect(shown()).toEqual(['Golfe du Morbihan']);
+    await choose('Golfe du Morbihan', 'Supprimer');
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Supprimer' }));
+
+    await expect.poll(shown).toEqual(['Plutôt nature']);
+  });
+
+  it('shows a wish whose destination is not there', async () => {
     const server = serverWithWishes(kayak(), nature());
-    const list = server.clients.wishes.listWishes;
-    vi.mocked(list).mockImplementation(() =>
+    vi.mocked(server.clients.wishBoard.getWishBoard).mockImplementation(() =>
       Promise.resolve(
-        create(ListWishesResponseSchema, {
-          wishes: [{ wishId: 'w-lost', tripId: TRIP_ID, text: 'Kayak', destinationId: 'w-unknown' }],
+        create(GetWishBoardResponseSchema, {
+          columns: [
+            {
+              status: WishStatus.NEW,
+              wishes: [{ wishId: 'w-lost', tripId: TRIP_ID, text: 'Kayak', destinationId: 'w-unknown' }],
+            },
+          ],
         }),
       ),
     );
@@ -253,6 +385,7 @@ describe('TripWishes', () => {
     let dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText(/C’est définitif/)).toBeTruthy();
     expect(within(dialog).getByText('Kayak')).toBeTruthy();
+    expect(within(dialog).queryByText(/Les avis/)).toBeNull();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
     expect(server.wishes).toHaveLength(2);
 
@@ -263,6 +396,17 @@ describe('TripWishes', () => {
     await expect.poll(() => server.wishes.map((stored) => stored.text)).toEqual(['Kayak']);
     await expect.poll(shown).toEqual(['Kayak']);
     await expect.poll(() => document.activeElement).toBe(changeButton('Kayak'));
+  });
+
+  it('says that deleting a wish deletes the opinions given on it', async () => {
+    const server = serverWithWishes(
+      kayak({ opinions: [opinion(WishOpinionLevel.LOVE_IT), opinion(WishOpinionLevel.FINE_BY_ME, 'Member B')] }),
+    );
+    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+
+    await choose('Kayak', 'Supprimer');
+
+    expect(within(await screen.findByRole('alertdialog')).getByText(/Les avis donnés/)).toBeTruthy();
   });
 
   it('says that a wish deleted by another member meanwhile no longer exists', async () => {
@@ -312,10 +456,10 @@ describe('TripWishes', () => {
 
     await screen.findByRole('listitem', { name: 'Kayak' });
     server.nextFailure = refusal(Code.Unavailable, 'DATABASE_UNAVAILABLE');
-    await press('Kayak', 'Descendre');
+    await choose('Kayak', /Mettre dans .*Retenue/);
 
     expect(await screen.findByText(/Le serveur ne répond pas/)).toBeTruthy();
-    expect(shown()).toEqual(['Kayak', 'Plutôt nature']);
+    expect(shownIn('Nouvelle')).toEqual(['Kayak', 'Plutôt nature']);
 
     // Everything works again, and the failure goes away with the next success, whatever it is.
     await userEvent.type(screen.getByRole('textbox', { name: 'Nouvelle envie' }), 'Voile{Enter}');
@@ -359,6 +503,230 @@ describe('TripWishes', () => {
   });
 });
 
+describe('The opinions on the board', () => {
+  it('shows the score, how many gave each opinion, who, and their comments', async () => {
+    renderTrips(
+      serverWithWishes(
+        kayak({
+          opinions: [
+            opinion(WishOpinionLevel.FINE_BY_ME),
+            opinion(WishOpinionLevel.MUST_HAVE, 'Member B', 'Depuis toujours'),
+            opinion(WishOpinionLevel.FINE_BY_ME, 'Member C'),
+          ],
+        }),
+      ),
+      <TripWishes tripId={TRIP_ID} />,
+    );
+
+    const card = await screen.findByRole('listitem', { name: 'Kayak' });
+
+    expect(within(card).getByText(/^Score.*8/)).toBeTruthy();
+    const opinions = within(within(card).getByRole('list', { name: 'Avis du groupe' })).getAllByRole('listitem');
+    expect(opinions.map((item) => item.textContent)).toEqual([
+      expect.stringMatching(/Indispensable.*1.*Member B.*Depuis toujours/),
+      expect.stringMatching(/Ça me va.*2.*Vous.*Member C/),
+    ]);
+  });
+
+  it('gives an opinion, replaces it, then withdraws it', async () => {
+    const server = serverWithWishes(kayak({ opinions: [opinion(WishOpinionLevel.FINE_BY_ME, 'Member B')] }));
+    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+
+    await save(await judge('Kayak', 'J’adore'));
+    expect(await within(cardOf('Kayak')).findByText(/^Score.*5/)).toBeTruthy();
+    expect(within(cardOf('Kayak')).getByText('Vous')).toBeTruthy();
+    await expect.poll(() => document.activeElement).toBe(changeButton('Kayak'));
+
+    await save(await judge('Kayak', 'Pas pour moi'));
+    expect(await within(cardOf('Kayak')).findByText(/^Score.*2/)).toBeTruthy();
+    expect(within(cardOf('Kayak')).queryByText(/J’adore/)).toBeNull();
+
+    await press('Kayak', 'Changer mon avis');
+    await userEvent.click(await screen.findByRole('button', { name: 'Retirer mon avis', hidden: true }));
+    await expect.poll(() => within(cardOf('Kayak')).queryByText('Vous')).toBeNull();
+    expect(within(cardOf('Kayak')).getByText('Member B')).toBeTruthy();
+  });
+
+  it('asks a question that depends on the opinion, and keeps the comment from one to the other', async () => {
+    const server = serverWithWishes(kayak({ opinions: [opinion(WishOpinionLevel.LOVE_IT, '', 'Le calme')] }));
+    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+
+    const dialog = await judge('Kayak', 'Pas pour moi');
+    const comment = within(dialog).getByRole<HTMLInputElement>('textbox', { name: /Qu’est-ce qui vous gêne/ });
+    expect(comment.value).toBe('Le calme');
+    expect(within(dialog).getByText(/Tout le groupe lira ce commentaire/)).toBeTruthy();
+    await userEvent.clear(comment);
+    await userEvent.type(comment, 'J’ai le mal de mer');
+    await save(dialog);
+
+    expect(await within(cardOf('Kayak')).findByText(/Vous.*J’ai le mal de mer/)).toBeTruthy();
+  });
+
+  it('refuses a condition that is not said, then shows it on the wish', async () => {
+    renderTrips(serverWithWishes(kayak()), <TripWishes tripId={TRIP_ID} />);
+
+    const dialog = await judge('Kayak', 'Oui, mais…');
+    await save(dialog);
+    expect(await within(dialog).findByText('Dites à quelle condition.')).toBeTruthy();
+
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /À quelle condition/ }), 'Pas le matin{Enter}');
+
+    expect(await within(cardOf('Kayak')).findByText(/Vous.*Pas le matin/)).toBeTruthy();
+  });
+
+  it('asks to choose an opinion first', async () => {
+    renderTrips(serverWithWishes(kayak()), <TripWishes tripId={TRIP_ID} />);
+
+    await press('Kayak', 'Donner mon avis');
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByRole('textbox')).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: 'Retirer mon avis' })).toBeNull();
+    await save(dialog);
+
+    expect(await within(dialog).findByText('Choisissez un avis.')).toBeTruthy();
+  });
+
+  it('names the three must-haves of the user when a fourth is refused', async () => {
+    const mine = { opinions: [opinion(WishOpinionLevel.MUST_HAVE)] };
+    renderTrips(
+      serverWithWishes(
+        wish('w1', 'Phare', mine),
+        wish('w2', 'Voile', mine),
+        wish('w3', 'Marché', { ...mine, status: WishStatus.SELECTED }),
+        wish('w4', 'Musée', { opinions: [opinion(WishOpinionLevel.MUST_HAVE, 'Member B')] }),
+        wish('w5', 'Plongée', { ...mine, status: WishStatus.REJECTED }),
+        kayak(),
+      ),
+      <TripWishes tripId={TRIP_ID} />,
+    );
+
+    const dialog = await judge('Kayak', 'Indispensable');
+    await save(dialog);
+
+    expect(await within(dialog).findByText(/déjà trois envies indispensables/)).toBeTruthy();
+    expect(
+      within(dialog)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Phare', 'Voile', 'Marché']);
+  });
+
+  it('names who cannot do without a wish before rejecting it, and leaves it there on "Annuler"', async () => {
+    const server = serverWithWishes(kayak({ opinions: [opinion(WishOpinionLevel.MUST_HAVE, 'Member B')] }));
+    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+
+    await choose('Kayak', /Mettre dans .*Refusée/);
+    let dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText('Member B')).toBeTruthy();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+    await expect.poll(() => screen.queryByRole('alertdialog')).toBeNull();
+    expect(shownIn('Nouvelle')).toEqual(['Kayak']);
+    expect(server.clients.wishBoard.changeWishStatus).not.toHaveBeenCalled();
+
+    drag('Kayak', 'Refusée');
+    // Opened a second time, jsdom keeps the dialog hidden from screen readers; a browser does not.
+    dialog = await screen.findByRole('alertdialog', { hidden: true });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Refuser l’envie', hidden: true }));
+
+    await expect.poll(() => shownIn('Refusée')).toEqual(['Kayak']);
+  });
+
+  it('asks the same when the wish became a must-have since the board was read', async () => {
+    const server = serverWithWishes(kayak());
+    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    await screen.findByRole('listitem', { name: 'Kayak' });
+
+    server.wishes[0]?.opinions.push(opinion(WishOpinionLevel.MUST_HAVE, 'Member B'));
+    await choose('Kayak', /Mettre dans .*Refusée/);
+
+    const dialog = await screen.findByRole('alertdialog');
+    expect(await within(dialog).findByText('Member B')).toBeTruthy();
+    expect(server.wishes[0]?.status).toBe(WishStatus.NEW);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Refuser l’envie' }));
+    await expect.poll(() => shownIn('Refusée')).toEqual(['Kayak']);
+  });
+
+  it('does not reject a wish when it cannot say for whom it is a must-have', async () => {
+    const server = serverWithWishes(kayak());
+    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    await screen.findByRole('listitem', { name: 'Kayak' });
+
+    server.wishes[0]?.opinions.push(opinion(WishOpinionLevel.MUST_HAVE, 'Member B'));
+    vi.mocked(server.clients.wishBoard.getWishBoard).mockRejectedValue(
+      refusal(Code.Unavailable, 'DATABASE_UNAVAILABLE'),
+    );
+    await choose('Kayak', /Mettre dans .*Refusée/);
+
+    const dialog = await screen.findByRole('alertdialog');
+    expect(await within(dialog).findByText(/Le serveur ne répond pas/)).toBeTruthy();
+    expect(within(dialog).getByRole<HTMLButtonElement>('button', { name: 'Refuser l’envie' }).disabled).toBe(true);
+  });
+
+  it('says that the wish no longer exists when it was deleted while its rejection was confirmed', async () => {
+    const server = serverWithWishes(kayak({ opinions: [opinion(WishOpinionLevel.MUST_HAVE, 'Member B')] }), nature());
+    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+
+    await choose('Kayak', /Mettre dans .*Refusée/);
+    const dialog = await screen.findByRole('alertdialog');
+    server.wishes.splice(0, 1);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Refuser l’envie' }));
+
+    await expect.poll(() => screen.queryByRole('listitem', { name: 'Kayak', hidden: true })).toBeNull();
+    expect(within(dialog).getByText('Cette envie n’existe plus.')).toBeTruthy();
+  });
+
+  it('stays open while the opinion is sent, to say why it fails', async () => {
+    const server = serverWithWishes(kayak());
+    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    const fail = holdNextAnswer(server.clients.wishBoard.giveWishOpinion);
+
+    const dialog = await judge('Kayak', 'J’adore');
+    await save(dialog);
+    await userEvent.keyboard('{Escape}');
+    fail();
+
+    expect(await within(dialog).findByText(/Le serveur ne répond pas/)).toBeTruthy();
+  });
+
+  it('says that a move failed even when a wish was noted meanwhile', async () => {
+    const server = serverWithWishes(kayak());
+    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    const fail = holdNextAnswer(server.clients.wishBoard.changeWishStatus);
+
+    await choose('Kayak', /Mettre dans .*Retenue/);
+    await userEvent.type(screen.getByRole('textbox', { name: 'Nouvelle envie' }), 'Voile{Enter}');
+    await screen.findByRole('listitem', { name: 'Voile' });
+    fail();
+
+    expect(await screen.findByText(/Le serveur ne répond pas/)).toBeTruthy();
+  });
+
+  it('keeps the opinion being given when the server does not answer', async () => {
+    const server = serverWithWishes(kayak());
+    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+
+    const dialog = await judge('Kayak', 'J’adore');
+    await userEvent.type(within(dialog).getByRole('textbox'), 'Le calme');
+    server.nextFailure = refusal(Code.Unavailable, 'DATABASE_UNAVAILABLE');
+    await save(dialog);
+
+    expect(await within(dialog).findByText(/Le serveur ne répond pas/)).toBeTruthy();
+    expect(within(dialog).getByRole<HTMLInputElement>('textbox').value).toBe('Le calme');
+    expect(server.wishes[0]?.opinions).toEqual([]);
+  });
+
+  it('says that the wish no longer exists when it was deleted while the opinion was given', async () => {
+    const server = serverWithWishes(kayak());
+    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+
+    const dialog = await judge('Kayak', 'J’adore');
+    server.wishes.splice(0);
+    await save(dialog);
+
+    expect(await within(dialog).findByText('Cette envie n’existe plus.')).toBeTruthy();
+  });
+});
+
 describe('TripDetails with wishes', () => {
   it('says that the trip no longer exists when it was deleted while a wish was noted', async () => {
     const server = serverWithWishes();
@@ -379,7 +747,7 @@ describe('TripDetails with wishes', () => {
 
     server.trips.splice(0);
     server.wishes.splice(0);
-    await press('Kayak', 'Descendre');
+    await choose('Kayak', /Mettre dans .*Retenue/);
 
     expect(await screen.findByText('Ce voyage n’existe plus.')).toBeTruthy();
     await expect.poll(() => screen.queryByRole('textbox', { name: 'Nouvelle envie' })).toBeNull();

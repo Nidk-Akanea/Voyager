@@ -42,12 +42,11 @@ Détails : [docs/vision.md](docs/vision.md). Vocabulaire : [docs/glossaire.md](d
   la [spec](docs/specs/projet-voyage-et-voyageurs.md) est faite, en quatre étapes. La deuxième brique, les envies
   ([spec](docs/specs/projet-envies.md)), est faite de la même façon : le cœur (`Wish`, `IWishRepository`), le
   stockage (`WishRepository`), les services (`WishService`) et l'écran, dans la page du voyage (`TripWishes`).
-  Aucune release publiée.
-- **La suite** : le tableau des envies et l'avis du groupe, à la place du tri à la main
-  ([spec](docs/specs/projet-tableau-et-avis-des-envies.md), validée), en quatre étapes comme les précédentes, **sur
-  demande** : l'étape 1, le cœur (`WishBoard`, `WishStanding`, `IWishBoardRepository`), l'étape 2, le stockage
-  (`WishBoardRepository`), et l'étape 3, les services gRPC (`WishBoardService`), sont faites ; reste l'écran. Ensuite,
-  la troisième brique du cœur, à choisir avec l'utilisateur.
+  Le tableau des envies et l'avis du groupe ([spec](docs/specs/projet-tableau-et-avis-des-envies.md)) ont remplacé
+  leur tri à la main : `WishBoard`, `WishStanding` et `IWishBoardRepository` dans le cœur, `WishBoardRepository`,
+  `WishBoardService`, et les colonnes de `TripWishes`. Aucune release publiée.
+- **La suite** : la troisième brique du cœur, à choisir avec l'utilisateur ; et décider
+  si l'on retire du serveur ce qui servait au tri à la main des envies (Q68 du [backlog](docs/backlog.md)).
 - **Décisions prises** : ADR 0002 à 0013 et 0015 à 0020 ([index](docs/adr/README.md)) ; l'ADR-0014 est
   proposée, révisée au lot 2c de la bascule.
 

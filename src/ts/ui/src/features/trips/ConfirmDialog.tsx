@@ -1,4 +1,4 @@
-// Asks before something that cannot be undone, such as a deletion (spec, "Supprimer").
+// Asks before something the user may regret: a deletion, which is final, or the rejection of a must-have.
 import {
   Button,
   Dialog,
@@ -43,7 +43,8 @@ export function ConfirmDialog({
       open
       modalType="alert"
       onOpenChange={(_, data) => {
-        if (!data.open) {
+        // Once sent, the action is done: leaving would look like a cancellation, and hide its failure.
+        if (!data.open && !pending) {
           onCancel();
         }
       }}
