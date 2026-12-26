@@ -9,9 +9,6 @@ const STATUS_MESSAGES: ReadonlyMap<WishStatus, string> = new Map([
   [WishStatus.REJECTED, 'wishes-status-rejected'],
 ]);
 
-/** The statuses, in the order of the columns. */
-export const WISH_STATUSES: readonly WishStatus[] = [...STATUS_MESSAGES.keys()];
-
 /** The name of a status; one this version of the app does not know has a name that says nothing more. */
 export function statusMessageId(status: WishStatus): string {
   return STATUS_MESSAGES.get(status) ?? 'wishes-status-other';

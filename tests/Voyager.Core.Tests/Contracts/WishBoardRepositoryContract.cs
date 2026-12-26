@@ -43,12 +43,27 @@ public abstract class WishBoardRepositoryContract
         var opinion = Opinion(_me, WishOpinionLevel.YesBut, "Not in the morning");
         await GiveAsync(kayak, opinion);
 
-        (await ChangeStatusAsync(kayak, status)).Should().BeTrue();
+        await TakeToAsync(kayak, status);
         await ShouldStandAsync(kayak, status, opinion);
         await ShouldStandAsync(sailing, WishStatus.New);
 
-        (await ChangeStatusAsync(kayak, WishStatus.New)).Should().BeTrue();
-        await ShouldStandAsync(kayak, WishStatus.New, opinion);
+        (await ChangeStatusAsync(kayak, WishStatus.ToWorkOn)).Should().BeTrue();
+        await ShouldStandAsync(kayak, WishStatus.ToWorkOn, opinion);
+    }
+
+    [TestMethod]
+    [DataRow(WishStatus.New, WishStatus.Selected)]
+    [DataRow(WishStatus.New, WishStatus.Rejected)]
+    [DataRow(WishStatus.ToWorkOn, WishStatus.New)]
+    [DataRow(WishStatus.Selected, WishStatus.Rejected)]
+    public async Task ChangeStatus_OffThePath_IsRefusedEvenConfirmed(WishStatus from, WishStatus to)
+    {
+        var kayak = await AddAsync(await NewTripAsync(), "Kayak");
+        await TakeToAsync(kayak, from);
+
+        (await ChangeStatusAsync(kayak, to, confirmed: true)).Should().BeFalse();
+
+        await ShouldStandAsync(kayak, from);
     }
 
     [TestMethod]
@@ -57,9 +72,10 @@ public abstract class WishBoardRepositoryContract
         var kayak = await AddAsync(await NewTripAsync(), "Kayak");
         var must = Opinion(_memberB, WishOpinionLevel.MustHave);
         await GiveAsync(kayak, must);
+        await TakeToAsync(kayak, WishStatus.ToWorkOn);
 
         (await ChangeStatusAsync(kayak, WishStatus.Rejected)).Should().BeFalse();
-        await ShouldStandAsync(kayak, WishStatus.New, must);
+        await ShouldStandAsync(kayak, WishStatus.ToWorkOn, must);
 
         (await ChangeStatusAsync(kayak, WishStatus.Rejected, confirmed: true)).Should().BeTrue();
         await ShouldStandAsync(kayak, WishStatus.Rejected, must);
@@ -69,11 +85,11 @@ public abstract class WishBoardRepositoryContract
     public async Task ChangeStatus_Destination_LeavesItsWishesAsTheyAre()
     {
         var trip = await NewTripAsync();
-        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Place);
         var tram = await AddAsync(trip, "Tram 28");
         await Wishes.AttachAsync(tram, lisbon, CancellationToken.None);
 
-        await ChangeStatusAsync(lisbon, WishStatus.Rejected);
+        await TakeToAsync(lisbon, WishStatus.Rejected);
 
         await ShouldStandAsync(tram, WishStatus.New);
         (await FindAsync(tram)).DestinationId.Should().Be(lisbon);
@@ -127,7 +143,7 @@ public abstract class WishBoardRepositoryContract
         var kayak = await AddAsync(await NewTripAsync(), "Kayak");
         var first = Opinion(_me, WishOpinionLevel.LoveIt);
         var second = Opinion(_me, WishOpinionLevel.NotForMe);
-        await ChangeStatusAsync(kayak, status);
+        await TakeToAsync(kayak, status);
 
         await GiveAsync(kayak, first);
         await ShouldStandAsync(kayak, status, first);
@@ -156,7 +172,7 @@ public abstract class WishBoardRepositoryContract
         var trip = await NewTripAsync();
         var musts = await AddMustHavesAsync(trip, WishBoard.MAXIMUM_MUST_HAVES);
         var kayak = await AddAsync(trip, "Kayak");
-        await ChangeStatusAsync(musts[0], WishStatus.Rejected, confirmed: true);
+        await TakeToAsync(musts[0], WishStatus.Rejected);
 
         (await GiveAsync(kayak, Opinion(_me, WishOpinionLevel.MustHave))).Should().BeTrue();
     }
@@ -198,11 +214,11 @@ public abstract class WishBoardRepositoryContract
     public async Task OtherChangesOfTheWish_KeepItsStanding()
     {
         var trip = await NewTripAsync();
-        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Place);
         var tram = await AddAsync(trip, "Tram 28");
         var opinion = Opinion(_me, WishOpinionLevel.YesBut, "Not in the morning");
         await GiveAsync(tram, opinion);
-        await ChangeStatusAsync(tram, WishStatus.Selected);
+        await TakeToAsync(tram, WishStatus.Selected);
 
         await Wishes.AttachAsync(tram, lisbon, CancellationToken.None);
         await Wishes.UpdateAsync(tram, new WishDetails("Trams", null, WishKind.Theme), CancellationToken.None);
@@ -287,6 +303,17 @@ public abstract class WishBoardRepositoryContract
 
     private Task<bool> ChangeStatusAsync(WishId wish, WishStatus status, bool confirmed = false) =>
         Board.ChangeStatusAsync(wish, status, confirmed, CancellationToken.None);
+
+    // Along the path a wish follows from new; the rejection of a must-have is confirmed.
+    private async Task TakeToAsync(WishId wish, WishStatus status)
+    {
+        if (status is WishStatus.Selected or WishStatus.Rejected)
+        {
+            (await ChangeStatusAsync(wish, WishStatus.ToWorkOn)).Should().BeTrue();
+        }
+
+        (await ChangeStatusAsync(wish, status, confirmed: true)).Should().BeTrue();
+    }
 
     private async Task<Wish> FindAsync(WishId id) =>
         await Wishes.FindAsync(id, CancellationToken.None) ?? throw new AssertFailedException("The wish is expected to exist.");

@@ -90,7 +90,7 @@ public sealed class WishRepositoryConcurrencyTests
         for (var attempt = 0; attempt < ATTEMPTS; attempt++)
         {
             var trip = await NewTripAsync();
-            var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+            var lisbon = await AddAsync(trip, "Lisbon", WishKind.Place);
             var tram = await AddAsync(trip, "Tram 28", WishKind.Activity);
             var fado = await AddAsync(trip, "Fado", WishKind.Activity);
             await Wishes.AttachAsync(fado, lisbon, CancellationToken.None);
@@ -151,7 +151,7 @@ public sealed class WishRepositoryConcurrencyTests
         for (var attempt = 0; attempt < ATTEMPTS; attempt++)
         {
             var trip = await NewTripAsync();
-            var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+            var lisbon = await AddAsync(trip, "Lisbon", WishKind.Place);
             var tram = await AddAsync(trip, "Tram 28", WishKind.Activity);
             var fado = await AddAsync(trip, "Fado", WishKind.Activity);
 
@@ -173,15 +173,15 @@ public sealed class WishRepositoryConcurrencyTests
         for (var attempt = 0; attempt < ATTEMPTS; attempt++)
         {
             var trip = await NewTripAsync();
-            var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+            var lisbon = await AddAsync(trip, "Lisbon", WishKind.Place);
             var sintra = await AddAsync(trip, "Sintra", WishKind.Activity);
 
             await TestDatabaseSeeding.RunTogetherAsync(
                 () => Wishes.AttachAsync(sintra, lisbon, CancellationToken.None),
-                () => Wishes.UpdateAsync(sintra, new WishDetails("Sintra", null, WishKind.Destination), CancellationToken.None));
+                () => Wishes.UpdateAsync(sintra, new WishDetails("Sintra", null, WishKind.Place), CancellationToken.None));
 
             await ShouldBeWholeAsync(trip, 2);
-            (await Wishes.FindAsync(sintra, CancellationToken.None))!.Kind.Should().Be(WishKind.Destination);
+            (await Wishes.FindAsync(sintra, CancellationToken.None))!.Kind.Should().Be(WishKind.Place);
         }
     }
 

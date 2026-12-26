@@ -6,8 +6,8 @@ namespace Voyager.Core.Trips;
 /// </summary>
 /// <remarks>
 /// The wishes of a trip form lists: the main list, and the list of each destination. A wish is in exactly one of them,
-/// at one place. A wish attached to a destination is always a theme or an activity, and its destination always a
-/// destination of the same trip: each change keeps it so.
+/// at one position. An attached wish always has a type that allows it (<see cref="Wish.CanBeAttached"/>), and its
+/// destination is always a place of the same trip: each change keeps it so.
 /// <para>
 /// The changes of the wishes of one trip are applied one after the other, never interleaved, even when members send
 /// them at the same time: an attachment and a change of type of its destination, or two additions at the end of a list,
@@ -18,8 +18,9 @@ public interface IWishRepository
 {
     /// <summary>
     /// Attaches a wish to a destination, at the end of the destination's list, as a single change that checks again that
-    /// both are still in the same trip, that the destination is still one, and that the wish is still a theme or an
-    /// activity. A wish already attached to that destination keeps its place.
+    /// both are still in the same trip, that the destination still holds wishes (<see cref="Wish.CanHoldWishes"/>) and
+    /// that the wish may still be attached (<see cref="Wish.CanBeAttached"/>). A wish already attached to that destination
+    /// keeps its position.
     /// </summary>
     /// <param name="wish">The wish.</param>
     /// <param name="destination">The destination.</param>
@@ -74,9 +75,8 @@ public interface IWishRepository
 
     /// <summary>
     /// Changes the text, the note and the type of a wish, and only those; the last writing wins. In the same change, what
-    /// the new type no longer allows is undone: a wish that is no longer a destination lets go of the wishes attached to
-    /// it, and an attached wish that is no longer a theme or an activity is detached. Both go to the end of the main
-    /// list.
+    /// the new type no longer allows is undone: a wish that is no longer a place lets go of the wishes attached to it,
+    /// and an attached wish that may no longer be is detached. Both go to the end of the main list.
     /// </summary>
     /// <param name="id">The wish. Nothing happens when it is gone.</param>
     /// <param name="details">The new details, already checked.</param>

@@ -38,7 +38,7 @@ public sealed class AddWishTests
     public async Task ExecuteAsync_AnotherWish_ComesAtTheEndOfTheMainList()
     {
         var trip = _world.AddTripOfMyGroup();
-        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Destination);
+        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Place);
         _world.AddWish(trip, "Tram 28", WishKind.Activity, lisbon);
 
         await Execute(_world.Me, WishId.New(), trip.Id, new WishDetails("Kayak", null, WishKind.Activity));

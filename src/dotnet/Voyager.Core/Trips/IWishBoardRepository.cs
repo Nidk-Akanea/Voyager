@@ -15,14 +15,18 @@ namespace Voyager.Core.Trips;
 public interface IWishBoardRepository
 {
     /// <summary>
-    /// Changes the status of a wish, as a single change that checks again whether it must be confirmed
-    /// (<see cref="WishStanding.NeedsConfirmation"/>). The last writing wins.
+    /// Changes the status of a wish, as a single change that checks whether the wish can take it
+    /// (<see cref="WishStanding.CanBecome"/>) and whether it must be confirmed
+    /// (<see cref="WishStanding.NeedsConfirmation"/>).
     /// </summary>
     /// <param name="wish">The wish.</param>
     /// <param name="status">The new status.</param>
     /// <param name="confirmed">Whether the member confirmed the change.</param>
     /// <param name="cancellationToken">Stops the writing.</param>
-    /// <returns>True once the wish has the status; false when it is gone or when the change must be confirmed first.</returns>
+    /// <returns>
+    /// True once the wish has the status; false when it is gone, when it cannot take the status from the one it has, or
+    /// when the change must be confirmed first.
+    /// </returns>
     Task<bool> ChangeStatusAsync(WishId wish, WishStatus status, bool confirmed, CancellationToken cancellationToken);
 
     /// <summary>

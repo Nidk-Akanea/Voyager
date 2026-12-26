@@ -1,7 +1,8 @@
-## The wishes of a trip (specs docs/specs/projet-envies.md, docs/specs/projet-tableau-et-avis-des-envies.md).
+## The wishes of a trip (specs docs/specs/projet-envies.md, docs/specs/projet-tableau-et-avis-des-envies.md and
+## docs/specs/projet-parcours-de-l-ebauche.md).
 
 wishes-title = Wishes
-wishes-intro = What the group would like to do. A few words are enough: the type and the note can wait. Every member of the group sees the wishes, may change them and give their opinion: what the group likes most comes at the top of each column.
+wishes-intro = What the group would like to do. A few words are enough: the type and the note can wait. Every member of the group sees the wishes, may change them and give their opinion: what the group likes most comes at the top of each column. A wish is worked on before it is selected or rejected.
 wishes-none = No wish yet.
 wishes-new-text = New wish
 wishes-add = Add the wish
@@ -13,9 +14,12 @@ wishes-note = Note
 wishes-note-hint = A link, a price seen somewhere, a remark.
 wishes-kind = Type
 wishes-kind-unclassified = To classify
-wishes-kind-theme = Theme
-wishes-kind-destination = Destination
+wishes-kind-time = Time
+wishes-kind-place = Place
 wishes-kind-activity = Activity
+wishes-kind-transport = Transport
+wishes-kind-lodging = Lodging
+wishes-kind-theme = Theme
 
 wishes-noted-by-me = Noted by you on { $date }
 wishes-noted-by = Noted by { $author } on { $date }
@@ -64,11 +68,11 @@ wishes-attached-to = Attached to “{ $destination }”
 wishes-move-to = Move to “{ $status }”
 wishes-more = More
 wishes-attach-to = Attach to “{ $destination }”
-wishes-detach = Detach from its destination
+wishes-detach = Detach from its place
 
 wishes-change-title = Change “{ $text }”
-wishes-change-detaches-attached = Once it is no longer a destination, this wish will lose the wishes attached to it. They stay on the board:
-wishes-change-detaches-itself = Only a theme or an activity can be attached to a destination: this wish will be detached.
+wishes-change-detaches-attached = Once it is no longer a place, this wish will lose the wishes attached to it. They stay on the board:
+wishes-change-detaches-itself = Neither a place nor a wish to classify can be attached to a place: this wish will be detached.
 
 wishes-delete-title = Delete “{ $text }”?
 wishes-delete-warning = This is final: this wish will disappear for the whole group.
@@ -78,10 +82,11 @@ wishes-delete-detaches-attached = The wishes attached to it stay on the board: t
 wishes-refused-text-required = The text of the wish is required.
 wishes-refused-text-too-long = The text of the wish is longer than 200 characters.
 wishes-refused-note-too-long = The note is longer than 1,000 characters.
-wishes-refused-not-a-destination = A wish can only be attached to a destination, and the chosen wish is no longer one.
-wishes-refused-cannot-be-attached = Only a theme or an activity can be attached to a destination.
+wishes-refused-not-a-destination = A wish can only be attached to a place, and the chosen wish is no longer one.
+wishes-refused-cannot-be-attached = Neither a place nor a wish to classify can be attached to a place.
 wishes-refused-wish-not-found = This wish no longer exists.
-wishes-refused-destination-not-found = This destination no longer exists: the wish stayed where it was.
+wishes-refused-destination-not-found = This place no longer exists: the wish stayed where it was.
+wishes-refused-status-change-not-allowed = This wish can no longer go to this column: another member may have moved it.
 wishes-refused-opinion-malformed = Choose an opinion.
 wishes-refused-comment-required = Say on what condition.
 wishes-refused-comment-too-long = The comment is longer than 200 characters.

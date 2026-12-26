@@ -12,9 +12,21 @@ public enum WishKind
     /// <summary>An orientation of the trip: nature, culture, beach...</summary>
     Theme = 1,
 
-    /// <summary>A place considered for the trip, as a text for now: a country, a region, a city.</summary>
-    Destination = 2,
+    /// <summary>
+    /// A place to see, as a text for now: a country, a city, a lighthouse. Other wishes may be attached to it: it is then
+    /// their destination.
+    /// </summary>
+    Place = 2,
 
     /// <summary>A thing the group would like to do.</summary>
     Activity = 3,
+
+    /// <summary>When to leave, or for how long: a month, a long weekend.</summary>
+    Time = 4,
+
+    /// <summary>A way to travel: a night train, a camper van.</summary>
+    Transport = 5,
+
+    /// <summary>A place to sleep, wanted for itself: a night in a lighthouse.</summary>
+    Lodging = 6,
 }

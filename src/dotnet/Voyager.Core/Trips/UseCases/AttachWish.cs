@@ -3,7 +3,7 @@ using Voyager.Core.Shared;
 namespace Voyager.Core.Trips.UseCases;
 
 /// <summary>
-/// Attaches a theme or an activity to a destination of the same trip, at the end of the destination's list ("Tram 28"
+/// Attaches a wish to a destination, a place of the same trip, at the end of the destination's list ("Tram 28"
 /// under "Lisbon"). One destination at a time, on one level. Any member of the group of the trip may.
 /// </summary>
 /// <param name="wishes">Where the wishes are kept.</param>
@@ -66,7 +66,7 @@ public sealed class AttachWish(IWishRepository wishes, ITripRepository trips, IG
 
     /// <summary>Which wish to attach.</summary>
     /// <param name="Caller">The member who asks.</param>
-    /// <param name="Id">The wish: a theme or an activity.</param>
+    /// <param name="Id">The wish: any classed one but a place.</param>
     /// <param name="Destination">The destination, in the same trip.</param>
     public sealed record Command(UserId Caller, WishId Id, WishId Destination);
 

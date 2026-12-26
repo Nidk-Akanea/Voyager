@@ -33,13 +33,13 @@ service WishService {
   // attached to it.
   rpc ListWishes(ListWishesRequest) returns (ListWishesResponse);
   // Changes the text, the note and the type of a wish. The last change wins. A destination that becomes something else
-  // lets go of its wishes, and an attached wish that is no longer a theme or an activity is detached: all of them go to
-  // the end of the main list.
+  // lets go of its wishes, and an attached wish that becomes a destination or is no longer classed is detached: all of
+  // them go to the end of the main list.
   rpc UpdateWish(UpdateWishRequest) returns (UpdateWishResponse);
   // Moves a wish to another place in its list; the others keep their order.
   rpc MoveWish(MoveWishRequest) returns (MoveWishResponse);
-  // Attaches a theme or an activity to a destination of the same trip, after those already there. Attaching it where it
-  // already is changes nothing.
+  // Attaches a wish, any classed one but a destination, to a destination of the same trip, after those already there.
+  // Attaching it where it already is changes nothing.
   rpc AttachWish(AttachWishRequest) returns (AttachWishResponse);
   // Detaches a wish from its destination: it goes to the end of the main list. Detaching one attached to nothing changes
   // nothing.
@@ -55,10 +55,17 @@ enum WishKind {
   WISH_KIND_UNSPECIFIED = 0;
   // An orientation of the trip: nature, culture, beach.
   WISH_KIND_THEME = 1;
-  // A place considered for the trip, as a text for now.
+  // A place to see, as a text for now, which the app calls a place. The only type other wishes are attached to: it is then
+  // their destination, hence its name.
   WISH_KIND_DESTINATION = 2;
   // A thing the group would like to do.
   WISH_KIND_ACTIVITY = 3;
+  // When to leave, or for how long: a month, a long weekend.
+  WISH_KIND_TIME = 4;
+  // A way to travel: a night train, a camper van.
+  WISH_KIND_TRANSPORT = 5;
+  // A place to sleep, wanted for itself.
+  WISH_KIND_LODGING = 6;
 }
 
 // Where the group stands about a wish: a column of the board. Apart from its type.
@@ -201,7 +208,7 @@ message MoveWishResponse {}
 
 // Request of WishService.AttachWish.
 message AttachWishRequest {
-  // The wish, a theme or an activity.
+  // The wish: any classed one but a destination.
   string wish_id = 1;
   // The destination, a wish of the same trip.
   string destination_id = 2;

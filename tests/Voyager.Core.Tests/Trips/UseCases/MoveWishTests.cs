@@ -24,7 +24,7 @@ public sealed class MoveWishTests
         var trip = _world.AddTripOfMyGroup();
         _world.AddWish(trip, "Kayak", WishKind.Activity);
         _world.AddWish(trip, "Rather nature", WishKind.Theme);
-        var gulf = _world.AddWish(trip, "Golfe du Morbihan", WishKind.Destination);
+        var gulf = _world.AddWish(trip, "Golfe du Morbihan", WishKind.Place);
 
         var result = await Execute(_world.MemberB, gulf.Id, 0);
 
@@ -48,7 +48,7 @@ public sealed class MoveWishTests
     public async Task ExecuteAsync_MainListWish_MovesAmongTheMainListAndKeepsTheAttachedWishesUnderTheirDestination()
     {
         var trip = _world.AddTripOfMyGroup();
-        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Destination);
+        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Place);
         _world.AddWish(trip, "Tram 28", WishKind.Activity, lisbon);
         var nature = _world.AddWish(trip, "Rather nature", WishKind.Theme);
 
@@ -61,7 +61,7 @@ public sealed class MoveWishTests
     public async Task ExecuteAsync_AttachedWish_MovesWithinTheListOfItsDestination()
     {
         var trip = _world.AddTripOfMyGroup();
-        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Destination);
+        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Place);
         _world.AddWish(trip, "Tram 28", WishKind.Activity, lisbon);
         _world.AddWish(trip, "Rather nature", WishKind.Theme);
         var fado = _world.AddWish(trip, "Fado", WishKind.Activity, lisbon);
@@ -93,7 +93,7 @@ public sealed class MoveWishTests
         var trip = _world.AddTripOfMyGroup();
         var kayak = _world.AddWish(trip, "Kayak", WishKind.Activity);
         _world.AddWish(trip, "Rather nature", WishKind.Theme);
-        var gulf = _world.AddWish(trip, "Golfe du Morbihan", WishKind.Destination);
+        var gulf = _world.AddWish(trip, "Golfe du Morbihan", WishKind.Place);
 
         await Execute(_world.Me, gulf.Id, 0);
         await Execute(_world.MemberB, kayak.Id, 2);

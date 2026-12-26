@@ -30,22 +30,47 @@ public sealed class ChangeWishStatusTests
     }
 
     [TestMethod]
-    public async Task ExecuteAsync_RejectedWish_MayComeBack()
+    public async Task ExecuteAsync_RejectedWish_ComesBackToBeWorkedOn()
     {
         var kayak = _world.AddWish(_world.AddTripOfMyGroup(), "Kayak", status: WishStatus.Rejected);
 
-        (await Execute(_world.Me, kayak.Id, WishStatus.Selected)).IsSuccess.Should().BeTrue();
+        (await Execute(_world.Me, kayak.Id, WishStatus.Selected)).ShouldFailWith(TripsErrors.StatusChangeNotAllowed);
+        (await Execute(_world.Me, kayak.Id, WishStatus.ToWorkOn)).IsSuccess.Should().BeTrue();
 
-        StandingOf(kayak).Status.Should().Be(WishStatus.Selected);
+        StandingOf(kayak).Status.Should().Be(WishStatus.ToWorkOn);
+    }
+
+    [TestMethod]
+    public async Task ExecuteAsync_RejectANewMustHave_IsNotAskedToConfirmWhatIsNotAllowed()
+    {
+        var kayak = _world.AddWish(_world.AddTripOfMyGroup(), "Kayak", opinions: Opinion(_world.MemberB, WishOpinionLevel.MustHave));
+
+        (await Execute(_world.Me, kayak.Id, WishStatus.Rejected)).ShouldFailWith(TripsErrors.StatusChangeNotAllowed);
+        StandingOf(kayak).Status.Should().Be(WishStatus.New);
+    }
+
+    [TestMethod]
+    public async Task ExecuteAsync_MovedByAnotherMemberMeanwhile_IsRefused()
+    {
+        var kayak = _world.AddWish(_world.AddTripOfMyGroup(), "Kayak", status: WishStatus.ToWorkOn);
+        _world.Wishes.BeforeNextChange = () =>
+            _world.Wishes.ChangeStatusAsync(kayak.Id, WishStatus.Rejected, confirmed: false, CancellationToken.None);
+
+        (await Execute(_world.Me, kayak.Id, WishStatus.Selected)).ShouldFailWith(TripsErrors.StatusChangeNotAllowed);
+        StandingOf(kayak).Status.Should().Be(WishStatus.Rejected);
     }
 
     [TestMethod]
     public async Task ExecuteAsync_RejectAMustHaveOfAnotherMember_AsksForAConfirmationFirst()
     {
-        var kayak = _world.AddWish(_world.AddTripOfMyGroup(), "Kayak", opinions: Opinion(_world.MemberB, WishOpinionLevel.MustHave));
+        var kayak = _world.AddWish(
+            _world.AddTripOfMyGroup(),
+            "Kayak",
+            status: WishStatus.ToWorkOn,
+            opinions: Opinion(_world.MemberB, WishOpinionLevel.MustHave));
 
         (await Execute(_world.Me, kayak.Id, WishStatus.Rejected)).ShouldFailWith(TripsErrors.RejectionNotConfirmed);
-        StandingOf(kayak).Status.Should().Be(WishStatus.New);
+        StandingOf(kayak).Status.Should().Be(WishStatus.ToWorkOn);
 
         (await Execute(_world.Me, kayak.Id, WishStatus.Rejected, confirmed: true)).IsSuccess.Should().BeTrue();
         StandingOf(kayak).Status.Should().Be(WishStatus.Rejected);
@@ -54,7 +79,7 @@ public sealed class ChangeWishStatusTests
     [TestMethod]
     public async Task ExecuteAsync_BecomesAMustHaveMeanwhile_AsksForAConfirmation()
     {
-        var kayak = _world.AddWish(_world.AddTripOfMyGroup(), "Kayak");
+        var kayak = _world.AddWish(_world.AddTripOfMyGroup(), "Kayak", status: WishStatus.ToWorkOn);
         _world.Wishes.BeforeNextChange = () =>
             _world.Wishes.GiveOpinionAsync(kayak.Id, Opinion(_world.MemberB, WishOpinionLevel.MustHave), CancellationToken.None);
 
@@ -73,7 +98,7 @@ public sealed class ChangeWishStatusTests
     [TestMethod]
     public async Task ExecuteAsync_WishDeletedMeanwhile_ReceivesWishNotFound()
     {
-        var kayak = _world.AddWish(_world.AddTripOfMyGroup(), "Kayak");
+        var kayak = _world.AddWish(_world.AddTripOfMyGroup(), "Kayak", status: WishStatus.ToWorkOn);
         _world.Wishes.BeforeNextChange = () => _world.Wishes.DeleteAsync(kayak.Id, CancellationToken.None);
 
         (await Execute(_world.Me, kayak.Id, WishStatus.Selected)).ShouldFailWith(TripsErrors.WishNotFound);

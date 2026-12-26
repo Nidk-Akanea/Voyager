@@ -3,6 +3,8 @@
 - **Statut** : Validée
 - **Épic** : E1 — Projet de voyage et idéation
 - **Date** : 2026-12-25
+- **Complétée par** : [le parcours de l'ébauche](projet-parcours-de-l-ebauche.md), qui fixe les passages permis entre
+  les colonnes
 
 ## Objectif
 

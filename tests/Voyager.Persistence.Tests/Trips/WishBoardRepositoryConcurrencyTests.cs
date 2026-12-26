@@ -69,12 +69,12 @@ public sealed class WishBoardRepositoryConcurrencyTests
             var results = await TestDatabaseSeeding.RunTogetherAsync(
                 () => GiveAsync(wish, _me, WishOpinionLevel.LoveIt),
                 () => GiveAsync(wish, _memberB, WishOpinionLevel.FineByMe),
-                () => Board.ChangeStatusAsync(wish, WishStatus.Selected, confirmed: false, CancellationToken.None));
+                () => Board.ChangeStatusAsync(wish, WishStatus.ToWorkOn, confirmed: false, CancellationToken.None));
 
             results.Should().OnlyContain(done => done);
             var standing = (await _database.Wishes.FindAsync(wish, CancellationToken.None))!.Standing;
             standing.Score.Should().Be(5, $"attempt {attempt}: no opinion undoes another");
-            standing.Status.Should().Be(WishStatus.Selected);
+            standing.Status.Should().Be(WishStatus.ToWorkOn);
         }
     }
 
@@ -99,6 +99,7 @@ public sealed class WishBoardRepositoryConcurrencyTests
     {
         var trip = await NewTripAsync();
         var wish = await AddAsync(trip);
+        (await Board.ChangeStatusAsync(wish, WishStatus.ToWorkOn, confirmed: false, CancellationToken.None)).Should().BeTrue();
         await using var context = _database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync();
         await context.LockTripAsync(trip);
@@ -111,7 +112,23 @@ public sealed class WishBoardRepositoryConcurrencyTests
         await transaction.CommitAsync();
 
         (await waiting).Should().BeFalse();
-        (await _database.Wishes.FindAsync(wish, CancellationToken.None))!.Standing.Status.Should().Be(WishStatus.New);
+        (await _database.Wishes.FindAsync(wish, CancellationToken.None))!.Standing.Status.Should().Be(WishStatus.ToWorkOn);
+    }
+
+    [TestMethod]
+    public async Task ChangeStatus_SelectedAndRejectedAtTheSameTime_OnlyOneIsDone()
+    {
+        for (var attempt = 0; attempt < ATTEMPTS; attempt++)
+        {
+            var wish = await AddAsync(await NewTripAsync());
+            await Board.ChangeStatusAsync(wish, WishStatus.ToWorkOn, confirmed: false, CancellationToken.None);
+
+            var results = await TestDatabaseSeeding.RunTogetherAsync(
+                () => Board.ChangeStatusAsync(wish, WishStatus.Selected, confirmed: false, CancellationToken.None),
+                () => Board.ChangeStatusAsync(wish, WishStatus.Rejected, confirmed: false, CancellationToken.None));
+
+            results.Should().ContainSingle(done => done, $"attempt {attempt}: the second one no longer starts from there");
+        }
     }
 
     [TestMethod]
@@ -127,7 +144,7 @@ public sealed class WishBoardRepositoryConcurrencyTests
 
             await TestDatabaseSeeding.RunTogetherAsync(
                 () => GiveAsync(wish, _me, WishOpinionLevel.LoveIt),
-                () => Board.ChangeStatusAsync(wish, WishStatus.Selected, confirmed: false, CancellationToken.None),
+                () => Board.ChangeStatusAsync(wish, WishStatus.ToWorkOn, confirmed: false, CancellationToken.None),
                 () => Board.WithdrawOpinionAsync(wish, _memberB, CancellationToken.None),
                 () => wholeTrip
                     ? _database.Trips.DeleteAsync(trip, CancellationToken.None)

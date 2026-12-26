@@ -57,7 +57,9 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips) : IWi
     public async Task<bool> ChangeStatusAsync(WishId wish, WishStatus status, bool confirmed, CancellationToken cancellationToken)
     {
         await OtherMemberAsync();
-        if (Find(wish) is not { } found || (!confirmed && found.Standing.NeedsConfirmation(status)))
+        if (Find(wish) is not { } found
+            || !found.Standing.CanBecome(status)
+            || (!confirmed && found.Standing.NeedsConfirmation(status)))
         {
             return false;
         }

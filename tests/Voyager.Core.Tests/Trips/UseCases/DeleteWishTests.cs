@@ -36,7 +36,7 @@ public sealed class DeleteWishTests
     public async Task ExecuteAsync_Destination_DetachesItsWishesToTheEndOfTheMainListInTheirOrder()
     {
         var trip = _world.AddTripOfMyGroup();
-        var gulf = _world.AddWish(trip, "Golfe du Morbihan", WishKind.Destination);
+        var gulf = _world.AddWish(trip, "Golfe du Morbihan", WishKind.Place);
         _world.AddWish(trip, "Kayak", WishKind.Activity, gulf);
         _world.AddWish(trip, "Rather nature", WishKind.Theme);
         _world.AddWish(trip, "Islands", WishKind.Activity, gulf);
@@ -68,9 +68,9 @@ public sealed class DeleteWishTests
     {
         var trip = _world.AddTripOfMyGroup();
         var other = _world.AddTripOfMyGroup();
-        var gulf = _world.AddWish(trip, "Golfe du Morbihan", WishKind.Destination);
+        var gulf = _world.AddWish(trip, "Golfe du Morbihan", WishKind.Place);
         _world.AddWish(trip, "Kayak", WishKind.Activity, gulf);
-        var kept = _world.AddWish(other, "Lisbon", WishKind.Destination);
+        var kept = _world.AddWish(other, "Lisbon", WishKind.Place);
 
         var result = await new DeleteTrip(_world.Trips, _world.Groups)
             .ExecuteAsync(new DeleteTrip.Command(_world.Me, trip.Id), CancellationToken.None);

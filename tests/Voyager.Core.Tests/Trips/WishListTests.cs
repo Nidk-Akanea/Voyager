@@ -26,10 +26,10 @@ public sealed class WishListTests
     public void Arrange_EachDestinationIsFollowedByItsWishesInTheirOrder()
     {
         var trip = _world.AddTripOfMyGroup();
-        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Destination);
+        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Place);
         _world.AddWish(trip, "Rather nature", WishKind.Theme);
         _world.AddWish(trip, "Tram 28", WishKind.Activity, lisbon);
-        var porto = _world.AddWish(trip, "Porto", WishKind.Destination);
+        var porto = _world.AddWish(trip, "Porto", WishKind.Place);
         _world.AddWish(trip, "Cellars", WishKind.Activity, porto);
         _world.AddWish(trip, "Fado", WishKind.Activity, lisbon);
 
@@ -41,7 +41,7 @@ public sealed class WishListTests
     {
         var trip = _world.AddTripOfMyGroup();
         var gone = Wish.Create(
-            WishId.New(), trip.Id, _world.Me, _world.Clock.GetCurrentInstant(), new WishDetails("Gone", null, WishKind.Destination)).Value;
+            WishId.New(), trip.Id, _world.Me, _world.Clock.GetCurrentInstant(), new WishDetails("Gone", null, WishKind.Place)).Value;
         var orphan = _world.AddWish(trip, "Tram 28", WishKind.Activity, gone);
         var first = _world.AddWish(trip, "Kayak", WishKind.Activity);
 

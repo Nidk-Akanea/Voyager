@@ -19,7 +19,13 @@ import { refusal } from './refusal';
 
 const MAXIMUM_TEXT_LENGTH = 200;
 const MAXIMUM_MUST_HAVES = 3;
-const STATUSES = [WishStatus.NEW, WishStatus.TO_WORK_ON, WishStatus.SELECTED, WishStatus.REJECTED];
+// The columns, and where their wishes can go.
+const NEXT_STATUSES: ReadonlyMap<WishStatus, readonly WishStatus[]> = new Map([
+  [WishStatus.NEW, [WishStatus.TO_WORK_ON]],
+  [WishStatus.TO_WORK_ON, [WishStatus.SELECTED, WishStatus.REJECTED]],
+  [WishStatus.SELECTED, [WishStatus.TO_WORK_ON]],
+  [WishStatus.REJECTED, [WishStatus.TO_WORK_ON]],
+]);
 
 /** The opinion of a member: the user, unless it names another one. */
 export interface StoredOpinion {
@@ -68,7 +74,7 @@ export function storedWish(id: string, tripId: string, text: string, values: Par
 }
 
 function canBeAttached(wish: StoredWish): boolean {
-  return wish.kind === WishKind.THEME || wish.kind === WishKind.ACTIVITY;
+  return wish.kind !== WishKind.UNSPECIFIED && wish.kind !== WishKind.DESTINATION;
 }
 
 function wishMessage(wish: StoredWish): Wish {
@@ -187,9 +193,10 @@ export function fakeWishes(
       checkTrip(request.tripId);
       const ofTrip = wishes.filter((wish) => wish.tripId === request.tripId);
       return {
-        columns: STATUSES.map((status) =>
+        columns: [...NEXT_STATUSES].map(([status, nextStatuses]) =>
           create(WishColumnSchema, {
             status,
+            nextStatuses: [...nextStatuses],
             // For the same score, the sort keeps the oldest first.
             wishes: ofTrip
               .filter((wish) => wish.status === status)
@@ -201,6 +208,9 @@ export function fakeWishes(
     }),
     changeWishStatus: answer((request: { wishId: string; status: WishStatus; confirmed: boolean }) => {
       const wish = find(request.wishId);
+      if (request.status !== wish.status && NEXT_STATUSES.get(wish.status)?.includes(request.status) !== true) {
+        throw refusal(Code.FailedPrecondition, 'STATUS_CHANGE_NOT_ALLOWED');
+      }
       if (request.status === WishStatus.REJECTED && isMustHave(wish) && !request.confirmed) {
         throw refusal(Code.FailedPrecondition, 'REJECTION_NOT_CONFIRMED');
       }

@@ -26,7 +26,7 @@ public sealed class WishBoardRepository(VoyagerDbContext database) : IWishBoardR
             wish,
             async found =>
             {
-                if (!confirmed && found.Standing.NeedsConfirmation(status))
+                if (!found.Standing.CanBecome(status) || (!confirmed && found.Standing.NeedsConfirmation(status)))
                 {
                     return false;
                 }

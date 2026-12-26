@@ -5,8 +5,9 @@ using Voyager.Core.Shared;
 namespace Voyager.Core.Trips;
 
 /// <summary>
-/// A wish: an idea a member notes for a trip, a theme, a destination or an activity the group would like. Every member
-/// of the group of the trip sees it and changes it. It does not change: each change makes another wish.
+/// A wish: an idea a member notes for a trip, such as a place, an activity or a time to leave (<see cref="WishKind"/>).
+/// Every member of the group of the trip sees it and changes it. The object itself is immutable: each change makes
+/// another one.
 /// </summary>
 public sealed class Wish
 {
@@ -49,16 +50,16 @@ public sealed class Wish
     /// <summary>The member who noted the wish. They may have left the group since: the wish stays.</summary>
     public UserId AuthorId { get; }
 
-    /// <summary>Whether it may be attached to a destination: only a theme or an activity.</summary>
-    public bool CanBeAttached => Kind is WishKind.Theme or WishKind.Activity;
+    /// <summary>Whether it may be attached to a destination: any classed wish but a place.</summary>
+    public bool CanBeAttached => Kind is not (WishKind.Unclassified or WishKind.Place);
 
-    /// <summary>Whether wishes may be attached to it: only to a destination.</summary>
-    public bool CanHoldWishes => Kind == WishKind.Destination;
+    /// <summary>Whether wishes may be attached to it, which makes it their destination: only to a place.</summary>
+    public bool CanHoldWishes => Kind == WishKind.Place;
 
     /// <summary>When the wish was noted.</summary>
     public Instant CreatedAt { get; }
 
-    /// <summary>The destination the wish is attached to; null when it is in the main list.</summary>
+    /// <summary>The destination the wish is attached to, a wish of the type place; null when it is in the main list.</summary>
     public WishId? DestinationId { get; }
 
     /// <summary>The identifier of the wish.</summary>
