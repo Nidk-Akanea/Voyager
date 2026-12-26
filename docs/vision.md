@@ -66,15 +66,16 @@ prestation est **réservée ou payée**, elle devient un **engagement** :
 
 ## Le cycle de vie d'un voyage
 
-1. **Idéation** — on liste les envies : thèmes, destinations, activités qu'on aimerait faire.
-2. **Affinage** — on trie, on précise, on ajoute des idées.
-3. **Planification** — on construit des devis : un programme jour par jour, avec des prestations
+1. **Ébauche** — on note les envies (un moment, des lieux, des activités : l'idéation), puis on en
+   discute, on les précise et on retient celles que le groupe veut (l'affinage).
+2. **Chiffrage** — on donne un prix à ce qui est retenu, d'abord estimé, puis de plus en plus précis.
+3. **Planification** — on place ces éléments jour par jour : un programme, avec des prestations
    choisies dans le catalogue.
-4. **Décision** — on compare les devis, chacun vote, et un membre retient le devis choisi. Ce choix
-   reste révisable.
-5. **Préparation** — on réserve (en dehors de Voyager) et on enregistre ce qui a été payé, et par qui.
-   Chaque réservation devient un engagement qui contraint les devis.
-6. **Voyage** — on suit les dépenses réelles ; plus tard, on tient le carnet.
+4. **Devis** — on compare les programmes et leur prix, chacun vote, et un membre retient le devis
+   choisi. Ce choix reste révisable.
+5. **Voyage final** — on réserve (en dehors de Voyager) et on enregistre ce qui a été payé, et par
+   qui. Chaque réservation devient un engagement qui contraint les devis.
+6. **Voyage en cours** — on suit les dépenses réelles ; plus tard, on tient le carnet.
 7. **Bilan** — on solde les comptes entre voyageurs : qui doit combien à qui.
 
 ## Ce que Voyager calcule

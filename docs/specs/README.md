@@ -14,3 +14,4 @@ qu'une spec validée.
 | [projet-voyage-et-voyageurs](projet-voyage-et-voyageurs.md)               | E1 — Projet de voyage     | Validée     |
 | [projet-envies](projet-envies.md)                                         | E1 — Projet de voyage     | Validée     |
 | [projet-tableau-et-avis-des-envies](projet-tableau-et-avis-des-envies.md) | E1 — Projet de voyage     | Validée     |
+| [projet-parcours-de-l-ebauche](projet-parcours-de-l-ebauche.md)           | E1 — Projet de voyage     | Validée     |
