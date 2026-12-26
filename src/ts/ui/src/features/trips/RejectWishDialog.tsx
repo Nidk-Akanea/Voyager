@@ -6,7 +6,7 @@ import { WishStatus, type Wish } from '@voyager/grpc-client';
 
 import { ConfirmDialog } from './ConfirmDialog';
 import { isStatusChangeNotAllowed } from './failures';
-import { useMemberName } from './useMemberName';
+import { giverOf, useMemberName } from './useMemberName';
 import { useArrangeWish } from './wishesApi';
 import { mustHaveOpinions } from './wishStanding';
 
@@ -48,7 +48,7 @@ export function RejectWishDialog({ wish, reading, readError, onRejected, onCance
           <Body1 as="p">{l10n.getString('wishes-reject-must-have')}</Body1>
           <ul>
             {members.map((opinion, index) => (
-              <li key={index}>{memberName(opinion)}</li>
+              <li key={index}>{memberName(giverOf(opinion))}</li>
             ))}
           </ul>
         </>

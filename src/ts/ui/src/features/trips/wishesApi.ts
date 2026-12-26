@@ -64,7 +64,7 @@ export function useWishBoard(tripId: string) {
  * then sees its effect. After a failure, it says so at once, and the board follows: the change may have been done all the
  * same (a lost answer).
  */
-function useWishChange<T>(tripId: string, change: (clients: VoyagerClients, value: T) => Promise<unknown>) {
+export function useWishChange<T>(tripId: string, change: (clients: VoyagerClients, value: T) => Promise<unknown>) {
   const { clients } = useAppContext();
   const queryClient = useQueryClient();
   return useMutation({
@@ -119,7 +119,10 @@ export function useChangeMyOpinion(tripId: string) {
   );
 }
 
-/** Deletes a wish for good, with the opinions of the members; the wishes attached to a deleted destination stay. */
+/**
+ * Deletes a wish for good, with the opinions and the questions of the members; the wishes attached to a deleted
+ * destination stay.
+ */
 export function useDeleteWish(tripId: string) {
   return useWishChange(tripId, ({ wishes }, wishId: string) => wishes.deleteWish({ wishId }));
 }

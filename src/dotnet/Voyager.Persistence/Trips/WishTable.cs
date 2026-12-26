@@ -1,3 +1,5 @@
+using System.Data;
+
 using Microsoft.EntityFrameworkCore;
 
 using Voyager.Core.Trips;
@@ -5,7 +7,7 @@ using Voyager.Core.Trips;
 namespace Voyager.Persistence.Trips;
 
 /// <summary>
-/// What the two repositories of the wishes share: reading them with their standing, and changing them one change after
+/// What the repositories of the wishes share: reading them with their standing, and changing them one change after
 /// the other. Each change is a transaction that locks the trip first: the changes of the wishes of one trip wait for each
 /// other, whichever repository makes them, and each one sees what the previous one wrote.
 /// </summary>
@@ -51,10 +53,11 @@ internal sealed class WishTable(VoyagerDbContext database)
     /// <param name="id">The wish.</param>
     /// <param name="cancellationToken">Stops the reading.</param>
     /// <returns>The wish, or null when there is none.</returns>
-    public async Task<Wish?> FindAsync(WishId id, CancellationToken cancellationToken) =>
-        await Read().SingleOrDefaultAsync(row => row.Id == id.Value, cancellationToken) is { } row
-            ? TripsMapping.ToWish(row)
-            : null;
+    public async Task<Wish?> FindAsync(WishId id, CancellationToken cancellationToken)
+    {
+        var rows = await ReadAsync(wishes => wishes.Where(row => row.Id == id.Value), cancellationToken);
+        return rows is [var row] ? TripsMapping.ToWish(row) : null;
+    }
 
     /// <summary>Lists the wishes of a trip, with their standing.</summary>
     /// <param name="trip">The trip.</param>
@@ -62,11 +65,9 @@ internal sealed class WishTable(VoyagerDbContext database)
     /// <returns>The wishes, each list in its order.</returns>
     public async Task<IReadOnlyList<Wish>> ListByTripAsync(TripId trip, CancellationToken cancellationToken)
     {
-        var rows = await Read()
-            .Where(row => row.TripId == trip.Value)
-            .OrderBy(row => row.Position)
-            .ThenBy(row => row.Id)
-            .ToListAsync(cancellationToken);
+        var rows = await ReadAsync(
+            wishes => wishes.Where(row => row.TripId == trip.Value).OrderBy(row => row.Position).ThenBy(row => row.Id),
+            cancellationToken);
         return [.. rows.Select(TripsMapping.ToWish)];
     }
 
@@ -91,8 +92,24 @@ internal sealed class WishTable(VoyagerDbContext database)
 
     #region Private Methods
 
-    // The wishes and their opinions in a single query: two would let a change of another member slip in between.
-    private IQueryable<WishRow> Read() => database.Wishes.AsNoTracking().AsSingleQuery().Include(row => row.Opinions);
+    // One query for the wishes, one for each list they hold: a single one would repeat every question for every opinion.
+    // They see the same moment, so that a change of another member cannot slip in between: under the lock of a change,
+    // because the others wait; outside, because they share a snapshot.
+    private async Task<List<WishRow>> ReadAsync(
+        Func<IQueryable<WishRow>, IQueryable<WishRow>> choose,
+        CancellationToken cancellationToken)
+    {
+        await using var snapshot = database.Database.CurrentTransaction is null
+            ? await database.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken)
+            : null;
+        var wishes = database.Wishes
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Include(row => row.Opinions)
+            .Include(row => row.Questions)
+            .ThenInclude(question => question.Answers);
+        return await choose(wishes).ToListAsync(cancellationToken);
+    }
 
     #endregion Private Methods
 }

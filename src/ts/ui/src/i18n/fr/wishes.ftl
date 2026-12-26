@@ -59,6 +59,57 @@ wishes-opinion-comment-hint = Tout le groupe lira ce commentaire. 200 caractère
 wishes-opinion-withdraw = Retirer mon avis
 wishes-opinion-my-must-haves = Vos envies indispensables :
 
+wishes-concerns = { $count ->
+    [one] { $count } réserve
+   *[other] { $count } réserves
+}
+wishes-concern-question = Question ({ $member }) : { $text }
+wishes-concern-condition = Condition ({ $member }) : { $text }
+wishes-concern-other = { $member } : { $text }
+
+wishes-questions = Questions
+wishes-questions-none-yet = Poser une question
+wishes-questions-count = Questions ({ $count })
+wishes-questions-title = Questions sur « { $text } »
+wishes-questions-intro = Tout le groupe lira ce que vous écrivez ici. Une question ouverte est une réserve : elle se lève quand un membre la clôt, en écrivant ce que le groupe en garde.
+wishes-questions-read-only = Cette envie n’est pas « À travailler » : ses questions se lisent seulement. Remettez-la à travailler pour en poser une ou pour y répondre.
+wishes-questions-leave = Fermer
+wishes-unsent = Un texte n’a pas été envoyé. Il sera perdu si vous fermez.
+wishes-unsent-continue = Continuer à écrire
+wishes-unsent-leave = Fermer sans envoyer
+
+wishes-question-new = Nouvelle question
+wishes-question-hint = 200 caractères au plus.
+wishes-question-ask = Poser la question
+wishes-question-answer = Répondre
+wishes-question-close = Clore la question
+wishes-question-closed = Close
+wishes-question-reopen = Rouvrir la question
+wishes-question-correct = Corriger ma question
+wishes-question-corrected = Ma question, corrigée
+wishes-question-delete = Supprimer ma question
+wishes-question-delete-warning = Supprimer définitivement votre question ?
+wishes-question-conclusion = Réponse retenue
+wishes-question-conclusion-hint = Ce que le groupe garde de cette question. 500 caractères au plus.
+wishes-question-conclusion-kept = Réponse retenue : { $conclusion }
+
+wishes-answers = Réponses
+wishes-answers-count = { $count ->
+    [one] { $count } réponse
+   *[other] { $count } réponses
+}
+wishes-answer-new = Votre réponse
+wishes-answer-hint = 1 000 caractères au plus.
+wishes-answer-send = Envoyer la réponse
+wishes-answer-correct = Corriger ma réponse
+wishes-answer-corrected = Ma réponse, corrigée
+wishes-answer-delete = Supprimer ma réponse
+wishes-answer-delete-warning = Supprimer définitivement votre réponse ?
+
+wishes-written-by = { $author }, le { $date }
+wishes-written-by-edited = { $author }, le { $date } (modifiée)
+wishes-written-by-former-member = Ancien membre
+
 wishes-reject = Refuser l’envie
 wishes-reject-title = Refuser « { $text } » ?
 wishes-reject-must-have = Cette envie est indispensable pour :
@@ -77,6 +128,7 @@ wishes-change-detaches-itself = Ni un lieu ni une envie à classer ne peuvent ê
 wishes-delete-title = Supprimer « { $text } » ?
 wishes-delete-warning = C’est définitif : cette envie disparaîtra pour tout le groupe.
 wishes-delete-opinions = Les avis donnés sur cette envie seront supprimés aussi.
+wishes-delete-questions = Ses questions et leurs réponses seront supprimées aussi.
 wishes-delete-detaches-attached = Les envies qui lui sont rattachées restent sur le tableau : elles seront seulement détachées.
 
 wishes-refused-text-required = Le texte de l’envie est obligatoire.
@@ -91,3 +143,15 @@ wishes-refused-opinion-malformed = Choisissez un avis.
 wishes-refused-comment-required = Dites à quelle condition.
 wishes-refused-comment-too-long = Le commentaire dépasse 200 caractères.
 wishes-refused-too-many-must-haves = Vous avez déjà trois envies indispensables dans ce voyage. Changez ou retirez d’abord un de ces avis.
+wishes-refused-question-required = La question est vide.
+wishes-refused-question-too-long = La question dépasse 200 caractères.
+wishes-refused-answer-required = La réponse est vide.
+wishes-refused-answer-too-long = La réponse dépasse 1 000 caractères.
+wishes-refused-conclusion-required = Écrivez la réponse retenue : une question ne se clôt pas sans elle.
+wishes-refused-conclusion-too-long = La réponse retenue dépasse 500 caractères.
+wishes-refused-not-being-worked-on = Cette envie n’est plus « À travailler » : un autre membre l’a peut-être déplacée. Ses questions ne changent plus.
+wishes-refused-question-closed = Cette question est close : un autre membre vient peut-être de la clore. Rouvrez-la pour y revenir.
+wishes-refused-question-answered = Cette question a déjà une réponse : on ne peut plus la supprimer, seulement la clore.
+wishes-refused-not-the-author = Seul son auteur peut corriger ou supprimer ce texte.
+wishes-refused-question-not-found = Cette question n’existe plus : son auteur l’a peut-être supprimée.
+wishes-refused-answer-not-found = Cette réponse n’existe plus.

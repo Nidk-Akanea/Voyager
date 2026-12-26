@@ -71,7 +71,7 @@ public sealed class Wish
     /// <summary>The note; null when there is none.</summary>
     public string? Note { get; }
 
-    /// <summary>Where the group stands about it: its status and the opinions of the members.</summary>
+    /// <summary>Where the group stands about it: its status, the opinions of the members and their questions.</summary>
     public WishStanding Standing { get; }
 
     /// <summary>The text.</summary>
@@ -102,7 +102,7 @@ public sealed class Wish
                 id,
                 tripId,
                 authorId,
-                ToMicrosecond(createdAt),
+                StoredInstant.From(createdAt),
                 checkedDetails.Value,
                 destinationId: null,
                 WishStanding.Initial));
@@ -117,7 +117,7 @@ public sealed class Wish
     /// <param name="createdAt">When it was noted.</param>
     /// <param name="details">Its text, note and type.</param>
     /// <param name="destinationId">The destination it is attached to; null for none.</param>
-    /// <param name="standing">Its status and the opinions of the members.</param>
+    /// <param name="standing">Its status, the opinions of the members and their questions.</param>
     /// <returns>The wish.</returns>
     public static Wish Restore(
         WishId id,
@@ -162,14 +162,4 @@ public sealed class Wish
         other is not null && Text == other.Text && Note == other.Note && Kind == other.Kind;
 
     #endregion Public Methods
-
-    #region Private Methods
-
-    private static Instant ToMicrosecond(Instant instant)
-    {
-        const long ticksPerMicrosecond = NodaConstants.TicksPerMillisecond / 1000;
-        return Instant.FromUnixTimeTicks(instant.ToUnixTimeTicks() / ticksPerMicrosecond * ticksPerMicrosecond);
-    }
-
-    #endregion Private Methods
 }

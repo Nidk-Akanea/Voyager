@@ -57,6 +57,25 @@ internal static class TripsMapping
             row.Name,
             travelers.Select(id => new TravelerId(id)));
 
+    public static WishAnswer ToAnswer(WishAnswerRow row) =>
+        WishAnswer.Restore(
+            new WishAnswerId(row.Id),
+            new UserId(row.AuthorId),
+            Instant.FromDateTimeOffset(row.CreatedAt),
+            row.Text,
+            row.IsEdited);
+
+    public static WishQuestion ToQuestion(WishQuestionRow row) =>
+        WishQuestion.Restore(
+            new WishQuestionId(row.Id),
+            new UserId(row.AuthorId),
+            Instant.FromDateTimeOffset(row.CreatedAt),
+            row.Text,
+            row.IsEdited,
+            row.IsOpen,
+            row.Conclusion,
+            row.Answers.Select(ToAnswer));
+
     public static WishOpinion ToOpinion(WishOpinionRow row) =>
         WishOpinion.Restore(new UserId(row.MemberId), row.Level, row.Comment);
 
@@ -68,7 +87,7 @@ internal static class TripsMapping
             Instant.FromDateTimeOffset(row.CreatedAt),
             new WishDetails(row.Text, row.Note, row.Kind),
             row.DestinationId is { } destination ? new WishId(destination) : null,
-            new WishStanding(row.Status, row.Opinions.Select(ToOpinion)));
+            new WishStanding(row.Status, row.Opinions.Select(ToOpinion), row.Questions.Select(ToQuestion)));
 
     #endregion Public Methods
 }

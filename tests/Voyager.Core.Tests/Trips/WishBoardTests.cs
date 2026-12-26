@@ -162,7 +162,7 @@ public sealed class WishBoardTests
             _world.Clock.GetCurrentInstant() + Duration.FromMinutes(minutes),
             new WishDetails(text, null, kind),
             destination?.Id,
-            new WishStanding(status, opinions));
+            new WishStanding(status, opinions, []));
 
     #endregion Private Methods
 }

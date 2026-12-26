@@ -13,10 +13,14 @@ using CoreTraveler = Voyager.Core.Trips.Traveler;
 using CoreTravelerDetails = Voyager.Core.Trips.TravelerDetails;
 using CoreTrip = Voyager.Core.Trips.Trip;
 using CoreWish = Voyager.Core.Trips.Wish;
+using CoreWishAnswer = Voyager.Core.Trips.WishAnswer;
+using CoreWishConcern = Voyager.Core.Trips.WishConcern;
+using CoreWishConcernKind = Voyager.Core.Trips.WishConcernKind;
 using CoreWishDetails = Voyager.Core.Trips.WishDetails;
 using CoreWishKind = Voyager.Core.Trips.WishKind;
 using CoreWishOpinion = Voyager.Core.Trips.WishOpinion;
 using CoreWishOpinionLevel = Voyager.Core.Trips.WishOpinionLevel;
+using CoreWishQuestion = Voyager.Core.Trips.WishQuestion;
 using CoreWishStatus = Voyager.Core.Trips.WishStatus;
 using WireAvatarFormat = Voyager.Contracts.Trips.V1.AvatarFormat;
 using WireDate = Google.Type.Date;
@@ -24,10 +28,14 @@ using WireTraveler = Voyager.Contracts.Trips.V1.Traveler;
 using WireTravelerDetails = Voyager.Contracts.Trips.V1.TravelerDetails;
 using WireTrip = Voyager.Contracts.Trips.V1.Trip;
 using WireWish = Voyager.Contracts.Trips.V1.Wish;
+using WireWishAnswer = Voyager.Contracts.Trips.V1.WishAnswer;
+using WireWishConcern = Voyager.Contracts.Trips.V1.WishConcern;
+using WireWishConcernKind = Voyager.Contracts.Trips.V1.WishConcernKind;
 using WireWishDetails = Voyager.Contracts.Trips.V1.WishDetails;
 using WireWishKind = Voyager.Contracts.Trips.V1.WishKind;
 using WireWishOpinion = Voyager.Contracts.Trips.V1.WishOpinion;
 using WireWishOpinionLevel = Voyager.Contracts.Trips.V1.WishOpinionLevel;
+using WireWishQuestion = Voyager.Contracts.Trips.V1.WishQuestion;
 using WireWishStatus = Voyager.Contracts.Trips.V1.WishStatus;
 
 namespace Voyager.GroupServer.Api;
@@ -47,7 +55,7 @@ internal static class TripsMessages
 
     #region Public Methods
 
-    /// <summary>The identifier of a traveler, a trip or a wish to create.</summary>
+    /// <summary>The identifier of a traveler, a trip, a wish, a question or an answer to create.</summary>
     /// <param name="text">The identifier the app made.</param>
     /// <returns>The UUID; empty for an empty text, which the core refuses as required.</returns>
     /// <exception cref="Grpc.Core.RpcException">INVALID_ARGUMENT, <c>ID_MALFORMED</c>: not a UUID.</exception>
@@ -76,6 +84,26 @@ internal static class TripsMessages
     /// <exception cref="Grpc.Core.RpcException">NOT_FOUND, <c>WISH_NOT_FOUND</c>: not a UUID, so no wish.</exception>
     public static WishId Wish(string text) =>
         Guid.TryParseExact(text, UUID_FORMAT, out var id) ? new WishId(id) : throw Refusal.From(TripsErrors.WishNotFound);
+
+    /// <summary>A question the request names.</summary>
+    /// <param name="text">The identifier.</param>
+    /// <returns>The question.</returns>
+    /// <exception cref="Grpc.Core.RpcException">
+    /// NOT_FOUND, <c>QUESTION_NOT_FOUND</c>: not a UUID, so no question.
+    /// </exception>
+    public static WishQuestionId Question(string text) =>
+        Guid.TryParseExact(text, UUID_FORMAT, out var id)
+            ? new WishQuestionId(id)
+            : throw Refusal.From(TripsErrors.QuestionNotFound);
+
+    /// <summary>An answer the request names.</summary>
+    /// <param name="text">The identifier.</param>
+    /// <returns>The answer.</returns>
+    /// <exception cref="Grpc.Core.RpcException">NOT_FOUND, <c>ANSWER_NOT_FOUND</c>: not a UUID, so no answer.</exception>
+    public static WishAnswerId Answer(string text) =>
+        Guid.TryParseExact(text, UUID_FORMAT, out var id)
+            ? new WishAnswerId(id)
+            : throw Refusal.From(TripsErrors.AnswerNotFound);
 
     /// <summary>A traveler the request names.</summary>
     /// <param name="text">The identifier.</param>
@@ -198,6 +226,8 @@ internal static class TripsMessages
         Status = ToMessage(wish.Standing.Status),
         Opinions = { wish.Standing.Opinions.Select(opinion => ToMessage(opinion, caller, displayNameOf)) },
         Score = wish.Standing.Score,
+        Questions = { wish.Standing.Questions.Select(question => ToMessage(question, caller, displayNameOf)) },
+        Concerns = { wish.Standing.Concerns.Select(concern => ToMessage(concern, caller, displayNameOf)) },
     };
 
     /// <summary>The type of a wish.</summary>
@@ -265,6 +295,43 @@ internal static class TripsMessages
         Comment = opinion.Comment ?? string.Empty,
         GivenByMe = opinion.MemberId == caller,
         MemberName = displayNameOf(opinion.MemberId),
+    };
+
+    private static WireWishQuestion ToMessage(CoreWishQuestion question, UserId caller, Func<UserId, string> displayNameOf) => new()
+    {
+        QuestionId = ToText(question.Id.Value),
+        Text = question.Text,
+        AskedByMe = question.AuthorId == caller,
+        AuthorName = displayNameOf(question.AuthorId),
+        AskedAt = Timestamp.FromDateTimeOffset(question.CreatedAt.ToDateTimeOffset()),
+        IsEdited = question.IsEdited,
+        IsOpen = question.IsOpen,
+        Conclusion = question.Conclusion ?? string.Empty,
+        Answers = { question.Answers.Select(answer => ToMessage(answer, caller, displayNameOf)) },
+    };
+
+    private static WireWishAnswer ToMessage(CoreWishAnswer answer, UserId caller, Func<UserId, string> displayNameOf) => new()
+    {
+        AnswerId = ToText(answer.Id.Value),
+        Text = answer.Text,
+        WrittenByMe = answer.AuthorId == caller,
+        AuthorName = displayNameOf(answer.AuthorId),
+        WrittenAt = Timestamp.FromDateTimeOffset(answer.CreatedAt.ToDateTimeOffset()),
+        IsEdited = answer.IsEdited,
+    };
+
+    private static WireWishConcern ToMessage(CoreWishConcern concern, UserId caller, Func<UserId, string> displayNameOf) => new()
+    {
+        Kind = concern.Kind switch
+        {
+            CoreWishConcernKind.Question => WireWishConcernKind.Question,
+            CoreWishConcernKind.Condition => WireWishConcernKind.Condition,
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(concern), concern.Kind, "A kind of concern has no counterpart in the gRPC message."),
+        },
+        Text = concern.Text,
+        RaisedByMe = concern.MemberId == caller,
+        MemberName = displayNameOf(concern.MemberId),
     };
 
     // A newer app may send a type this server does not know: gRPC keeps its number.

@@ -45,9 +45,11 @@ Détails : [docs/vision.md](docs/vision.md). Vocabulaire : [docs/glossaire.md](d
   Le tableau des envies et l'avis du groupe ([spec](docs/specs/projet-tableau-et-avis-des-envies.md)) ont remplacé
   leur tri à la main : `WishBoard`, `WishStanding` et `IWishBoardRepository` dans le cœur, `WishBoardRepository`,
   `WishBoardService`, et les colonnes de `TripWishes`. Le parcours de l'ébauche
-  ([spec](docs/specs/projet-parcours-de-l-ebauche.md)) se construit en trois tranches ; la première est faite : six
-  types d'envie et le passage obligé par « À travailler » (`WishStanding.NextStatusesFrom`). Aucune release publiée.
-- **La suite** : les tranches 2 (questions et réserves) et 3 (accord du groupe) de ce parcours ; et décider
+  ([spec](docs/specs/projet-parcours-de-l-ebauche.md)) se construit en trois tranches ; deux sont faites : six
+  types d'envie et le passage obligé par « À travailler » (`WishStanding.NextStatusesFrom`), puis les questions et les
+  réserves (`WishQuestion`, `WishConcern`, `IWishQuestionRepository`, `WishQuestionService`, `WishQuestionsDialog`).
+  Aucune release publiée.
+- **La suite** : la tranche 3 (accord du groupe) de ce parcours ; et décider
   si l'on retire du serveur ce qui servait au tri à la main des envies (Q68 du [backlog](docs/backlog.md)).
 - **Décisions prises** : ADR 0002 à 0013 et 0015 à 0020 ([index](docs/adr/README.md)) ; l'ADR-0014 est
   proposée, révisée au lot 2c de la bascule.

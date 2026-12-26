@@ -41,6 +41,11 @@ export function myOpinion(wish: Wish): WishOpinion | undefined {
   return wish.opinions.find((opinion) => opinion.givenByMe);
 }
 
+/** Whether the group works on the wish: only then do its questions change (spec of the draft, "Les questions", rule 8). */
+export function canHaveQuestions(wish: Wish): boolean {
+  return wish.status === WishStatus.TO_WORK_ON;
+}
+
 /** The opinions of the members who cannot do without the wish: its rejection asks for a confirmation that names them. */
 export function mustHaveOpinions(wish: Wish): readonly WishOpinion[] {
   return wish.opinions.filter((opinion) => opinion.level === WishOpinionLevel.MUST_HAVE);

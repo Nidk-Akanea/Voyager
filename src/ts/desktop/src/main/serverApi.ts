@@ -9,6 +9,7 @@ import {
   TravelerService,
   TripService,
   WishBoardService,
+  WishQuestionService,
   WishService,
 } from '@voyager/grpc-client';
 
@@ -68,6 +69,16 @@ export const ALLOWED_METHODS: ReadonlySet<string> = new Set([
   ]),
   ...methodsOf(WishService, ['AddWish', 'UpdateWish', 'AttachWish', 'DetachWish', 'DeleteWish']),
   ...methodsOf(WishBoardService, ['GetWishBoard', 'ChangeWishStatus', 'GiveWishOpinion', 'WithdrawWishOpinion']),
+  ...methodsOf(WishQuestionService, [
+    'AskWishQuestion',
+    'CorrectWishQuestion',
+    'DeleteWishQuestion',
+    'AnswerWishQuestion',
+    'CorrectWishAnswer',
+    'DeleteWishAnswer',
+    'CloseWishQuestion',
+    'ReopenWishQuestion',
+  ]),
 ]);
 
 // The headers of a gRPC-Web call that go to the server; the rest (cookies, origin) stays here.

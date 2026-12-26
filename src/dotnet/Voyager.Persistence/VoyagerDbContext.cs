@@ -18,7 +18,11 @@ public sealed class VoyagerDbContext(DbContextOptions<VoyagerDbContext> options)
 
     internal DbSet<TripTravelerRow> TripTravelers => Set<TripTravelerRow>();
 
+    internal DbSet<WishAnswerRow> WishAnswers => Set<WishAnswerRow>();
+
     internal DbSet<WishOpinionRow> WishOpinions => Set<WishOpinionRow>();
+
+    internal DbSet<WishQuestionRow> WishQuestions => Set<WishQuestionRow>();
 
     internal DbSet<WishRow> Wishes => Set<WishRow>();
 
@@ -34,6 +38,8 @@ public sealed class VoyagerDbContext(DbContextOptions<VoyagerDbContext> options)
         modelBuilder.ApplyConfiguration(new TripTravelerConfiguration());
         modelBuilder.ApplyConfiguration(new WishConfiguration());
         modelBuilder.ApplyConfiguration(new WishOpinionConfiguration());
+        modelBuilder.ApplyConfiguration(new WishQuestionConfiguration());
+        modelBuilder.ApplyConfiguration(new WishAnswerConfiguration());
     }
 
     #endregion Protected Methods

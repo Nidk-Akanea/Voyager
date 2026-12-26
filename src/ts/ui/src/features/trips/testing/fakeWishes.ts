@@ -6,6 +6,8 @@ import { timestampFromDate } from '@bufbuild/protobuf/wkt';
 import {
   Code,
   WishColumnSchema,
+  WishConcernKind,
+  WishConcernSchema,
   WishKind,
   WishOpinionLevel,
   WishOpinionSchema,
@@ -15,6 +17,7 @@ import {
   type WishDetails,
 } from '@voyager/grpc-client';
 
+import { fakeQuestions, nameOf, questionMessage, type StoredQuestion } from './fakeQuestions';
 import { refusal } from './refusal';
 
 const MAXIMUM_TEXT_LENGTH = 200;
@@ -49,6 +52,8 @@ export interface StoredWish {
   notedAt: Date;
   status: WishStatus;
   opinions: StoredOpinion[];
+  /** The open ones first, as the server gives them. */
+  questions: StoredQuestion[];
 }
 
 export function opinion(level: WishOpinionLevel, member = '', comment = ''): StoredOpinion {
@@ -69,6 +74,7 @@ export function storedWish(id: string, tripId: string, text: string, values: Par
     notedAt: new Date('2026-12-20T12:00:00Z'),
     status: WishStatus.NEW,
     opinions: [],
+    questions: [],
     ...values,
   };
 }
@@ -78,7 +84,7 @@ function canBeAttached(wish: StoredWish): boolean {
 }
 
 function wishMessage(wish: StoredWish): Wish {
-  const { id, notedAt, opinions, ...values } = wish;
+  const { id, notedAt, opinions, questions, ...values } = wish;
   return create(WishSchema, {
     ...values,
     wishId: id,
@@ -89,7 +95,22 @@ function wishMessage(wish: StoredWish): Wish {
       .map(({ member, level, comment }) =>
         create(WishOpinionSchema, { level, comment, givenByMe: member === '', memberName: member || 'Traveler A' }),
       ),
+    questions: questions.map(questionMessage),
+    concerns: concernsOf(wish),
   });
+}
+
+function concernsOf({ questions, opinions }: StoredWish) {
+  return [
+    ...questions
+      .filter(({ isOpen }) => isOpen)
+      .map(({ author, text }) => ({ kind: WishConcernKind.QUESTION, member: author, text })),
+    ...opinions
+      .filter(({ level }) => level === WishOpinionLevel.YES_BUT)
+      .map(({ member, comment }) => ({ kind: WishConcernKind.CONDITION, member, text: comment })),
+  ].map(({ kind, member, text }) =>
+    create(WishConcernSchema, { kind, text, raisedByMe: member === '', memberName: nameOf(member) }),
+  );
 }
 
 // The levels follow one another, from the opinion worth no point.
@@ -106,7 +127,7 @@ function isMustHave(wish: StoredWish): boolean {
 }
 
 /**
- * The calls of the wish service and of the board.
+ * The calls of the wish service, of the board and of the questions.
  * @param wishes What the server holds, from the oldest.
  * @param answer Wraps each call, to give the failure a test asked for.
  * @param checkTrip Refuses a trip that does not exist.
@@ -247,5 +268,5 @@ export function fakeWishes(
       return {};
     }),
   };
-  return { service, board };
+  return { service, board, questions: fakeQuestions((id) => find(id), answer) };
 }

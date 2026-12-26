@@ -60,6 +60,15 @@ internal static class TripsStartup
         services.AddScoped<GiveWishOpinion>();
         services.AddScoped<WithdrawWishOpinion>();
 
+        services.AddScoped<AskWishQuestion>();
+        services.AddScoped<CorrectWishQuestion>();
+        services.AddScoped<DeleteWishQuestion>();
+        services.AddScoped<AnswerWishQuestion>();
+        services.AddScoped<CorrectWishAnswer>();
+        services.AddScoped<DeleteWishAnswer>();
+        services.AddScoped<CloseWishQuestion>();
+        services.AddScoped<ReopenWishQuestion>();
+
         return services;
     }
 
@@ -78,6 +87,7 @@ internal static class TripsStartup
             app.MapGrpcService<TripGrpcService>().RequireAuthorization();
             app.MapGrpcService<WishGrpcService>().RequireAuthorization();
             app.MapGrpcService<WishBoardGrpcService>().RequireAuthorization();
+            app.MapGrpcService<WishQuestionGrpcService>().RequireAuthorization();
         }
 
         return app;

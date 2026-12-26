@@ -137,6 +137,41 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                     b.ToTable("trip_travelers", (string)null);
                 });
 
+            modelBuilder.Entity("Voyager.Persistence.Trips.WishAnswerRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsEdited")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_edited");
+
+                    b.Property<Guid>("QuestionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("question_id");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuestionId")
+                        .HasDatabaseName("ix_wish_answers_question_id");
+
+                    b.ToTable("wish_answers", (string)null);
+                });
+
             modelBuilder.Entity("Voyager.Persistence.Trips.WishOpinionRow", b =>
                 {
                     b.Property<Guid>("WishId")
@@ -158,6 +193,49 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                     b.HasKey("WishId", "MemberId");
 
                     b.ToTable("wish_opinions", (string)null);
+                });
+
+            modelBuilder.Entity("Voyager.Persistence.Trips.WishQuestionRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_id");
+
+                    b.Property<string>("Conclusion")
+                        .HasColumnType("text")
+                        .HasColumnName("conclusion");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsEdited")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_edited");
+
+                    b.Property<bool>("IsOpen")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_open");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.Property<Guid>("WishId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("wish_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WishId")
+                        .HasDatabaseName("ix_wish_questions_wish_id");
+
+                    b.ToTable("wish_questions", (string)null);
                 });
 
             modelBuilder.Entity("Voyager.Persistence.Trips.WishRow", b =>
@@ -229,10 +307,28 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Voyager.Persistence.Trips.WishAnswerRow", b =>
+                {
+                    b.HasOne("Voyager.Persistence.Trips.WishQuestionRow", null)
+                        .WithMany("Answers")
+                        .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Voyager.Persistence.Trips.WishOpinionRow", b =>
                 {
                     b.HasOne("Voyager.Persistence.Trips.WishRow", null)
                         .WithMany("Opinions")
+                        .HasForeignKey("WishId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Voyager.Persistence.Trips.WishQuestionRow", b =>
+                {
+                    b.HasOne("Voyager.Persistence.Trips.WishRow", null)
+                        .WithMany("Questions")
                         .HasForeignKey("WishId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -252,9 +348,16 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Voyager.Persistence.Trips.WishQuestionRow", b =>
+                {
+                    b.Navigation("Answers");
+                });
+
             modelBuilder.Entity("Voyager.Persistence.Trips.WishRow", b =>
                 {
                     b.Navigation("Opinions");
+
+                    b.Navigation("Questions");
                 });
 #pragma warning restore 612, 618
         }

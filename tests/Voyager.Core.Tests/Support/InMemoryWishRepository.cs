@@ -6,10 +6,11 @@ namespace Voyager.Core.Tests.Support;
 /// <summary>
 /// The wishes of the test, as the port promises: one list for all trips, whose order gives the order of each list (the
 /// main list of a trip, the list of each destination), and changes that keep a wish attached only to a destination.
-/// It keeps the standing of the wishes too: the two ports share their promises.
+/// It keeps the standing of the wishes too: the three ports share their promises.
 /// </summary>
 /// <param name="trips">The trips of the same test: a wish is kept only in one of them.</param>
-internal sealed class InMemoryWishRepository(InMemoryTripRepository trips) : IWishRepository, IWishBoardRepository
+internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
+    : IWishRepository, IWishBoardRepository, IWishQuestionRepository
 {
     #region Fields
 
@@ -54,6 +55,32 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips) : IWi
         return true;
     }
 
+    public async Task<Result<Unit>> ChangeAsync(
+        WishId wish,
+        Func<WishStanding, Result<WishQuestion>> change,
+        CancellationToken cancellationToken)
+    {
+        await OtherMemberAsync();
+        if (Find(wish) is not { } found)
+        {
+            return Result.Failure<Unit>(TripsErrors.WishNotFound);
+        }
+
+        var changed = change(found.Standing);
+        if (changed.IsFailure)
+        {
+            return Result.Failure<Unit>(changed.Error);
+        }
+
+        if (IsUsedElsewhere(found, changed.Value))
+        {
+            return Result.Failure<Unit>(TripsErrors.IdAlreadyUsed);
+        }
+
+        ReplaceQuestions(found, Others(found, changed.Value.Id).Append(changed.Value));
+        return Result.Success();
+    }
+
     public async Task<bool> ChangeStatusAsync(WishId wish, WishStatus status, bool confirmed, CancellationToken cancellationToken)
     {
         await OtherMemberAsync();
@@ -64,8 +91,29 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips) : IWi
             return false;
         }
 
-        Replace(With(found, new WishStanding(status, found.Standing.Opinions)));
+        Replace(With(found, new WishStanding(status, found.Standing.Opinions, found.Standing.Questions)));
         return true;
+    }
+
+    public async Task<Result<Unit>> DeleteAsync(
+        WishId wish,
+        WishQuestionId question,
+        Func<WishStanding, Result<Unit>> check,
+        CancellationToken cancellationToken)
+    {
+        await OtherMemberAsync();
+        if (Find(wish) is not { } found)
+        {
+            return Result.Failure<Unit>(TripsErrors.WishNotFound);
+        }
+
+        var allowed = check(found.Standing);
+        if (allowed.IsSuccess)
+        {
+            ReplaceQuestions(found, Others(found, question));
+        }
+
+        return allowed;
     }
 
     public Task DeleteAsync(WishId id, CancellationToken cancellationToken)
@@ -110,7 +158,7 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips) : IWi
         }
 
         var others = found.Standing.Opinions.Where(other => other.MemberId != opinion.MemberId);
-        Replace(With(found, new WishStanding(found.Standing.Status, others.Append(opinion))));
+        Replace(With(found, new WishStanding(found.Standing.Status, others.Append(opinion), found.Standing.Questions)));
         return true;
     }
 
@@ -182,13 +230,16 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips) : IWi
         }
 
         var others = found.Standing.Opinions.Where(opinion => opinion.MemberId != member);
-        Replace(With(found, new WishStanding(found.Standing.Status, others)));
+        Replace(With(found, new WishStanding(found.Standing.Status, others, found.Standing.Questions)));
         return true;
     }
 
     #endregion Public Methods
 
     #region Private Methods
+
+    private static IEnumerable<WishQuestion> Others(Wish wish, WishQuestionId question) =>
+        wish.Standing.Questions.Where(other => other.Id != question);
 
     private static Wish With(Wish wish, WishStanding standing) => With(wish, wish.DestinationId, standing);
 
@@ -210,6 +261,14 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips) : IWi
         }
     }
 
+    private bool IsUsedElsewhere(Wish wish, WishQuestion question)
+    {
+        var others = _wishes.SelectMany(
+            other => other.Standing.Questions.Where(asked => other.Id != wish.Id || asked.Id != question.Id)).ToList();
+        return others.Exists(other => other.Id == question.Id)
+            || others.SelectMany(other => other.Answers).Any(used => question.Answers.Any(answer => answer.Id == used.Id));
+    }
+
     private async Task OtherMemberAsync()
     {
         var change = BeforeNextChange;
@@ -228,6 +287,9 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips) : IWi
     }
 
     private void Replace(Wish wish) => _wishes[_wishes.FindIndex(other => other.Id == wish.Id)] = wish;
+
+    private void ReplaceQuestions(Wish wish, IEnumerable<WishQuestion> questions) =>
+        Replace(With(wish, new WishStanding(wish.Standing.Status, wish.Standing.Opinions, questions)));
 
     #endregion Private Methods
 }

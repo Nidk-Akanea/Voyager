@@ -95,6 +95,26 @@ describe('handleServerApiRequest', () => {
     },
   );
 
+  it.each([
+    'AskWishQuestion',
+    'CorrectWishQuestion',
+    'DeleteWishQuestion',
+    'AnswerWishQuestion',
+    'CorrectWishAnswer',
+    'DeleteWishAnswer',
+    'CloseWishQuestion',
+    'ReopenWishQuestion',
+  ])('lets the page call %s on the questions of the wishes', async (method) => {
+    const fetch = vi.fn<ServerApiOptions['fetch']>().mockResolvedValue(new Response(null));
+
+    await handleServerApiRequest(
+      call(`/api/development/voyager.trips.v1.WishQuestionService/${method}`),
+      options(fetch),
+    );
+
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
   it('refuses a call that is not a POST', async () => {
     const response = await handleServerApiRequest(
       call(`/api/development/${GET_SERVICE_INFO}`, { method: 'GET', body: null }),

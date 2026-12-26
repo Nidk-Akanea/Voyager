@@ -1,0 +1,190 @@
+syntax = "proto3";
+
+package voyager.trips.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option csharp_namespace = "Voyager.Contracts.Trips.V1";
+
+// The questions asked on the wishes the group works on (spec docs/specs/projet-parcours-de-l-ebauche.md). The app reads
+// them on each wish of the board (wish_board.proto, wishes.proto). The server checks, at each call, that the caller is a
+// member of the group of the trip.
+//
+// Refusals work as those of trips.proto (google.rpc.ErrorInfo of the domain "voyager", UNAVAILABLE), with these reasons:
+// - INVALID_ARGUMENT for a field that is refused, with its field in the metadata "field": QUESTION_REQUIRED,
+//   QUESTION_TOO_LONG, ANSWER_REQUIRED, ANSWER_TOO_LONG, CONCLUSION_REQUIRED, CONCLUSION_TOO_LONG, ID_REQUIRED,
+//   ID_MALFORMED;
+// - FAILED_PRECONDITION for a rule that forbids the change for now: NOT_BEING_WORKED_ON (the wish is new, or already
+//   selected or rejected), QUESTION_CLOSED, QUESTION_ANSWERED;
+// - PERMISSION_DENIED: NOT_THE_AUTHOR;
+// - NOT_FOUND: WISH_NOT_FOUND (also for a wish of a group the caller is not in), QUESTION_NOT_FOUND, ANSWER_NOT_FOUND;
+// - ALREADY_EXISTS: ID_ALREADY_USED, whatever uses the identifier, even in a group the caller is not in.
+//
+// Any refusal but INVALID_ARGUMENT may come from a change of another member the app has not seen: the app reads the board
+// again, and keeps what the member typed.
+
+// The questions of the wishes. Any member of the group asks, answers, closes and opens again; only the author of a
+// question or of an answer corrects it or deletes it. Everything but reading needs a wish whose status is
+// WISH_STATUS_TO_WORK_ON. A question or an answer sent again with the same identifier and the same text works as the first
+// time. The app reads the board again after each change.
+service WishQuestionService {
+  // Asks a question on a wish. The caller is its author.
+  rpc AskWishQuestion(AskWishQuestionRequest) returns (AskWishQuestionResponse);
+  // Changes the text of an open question of the caller: it is then shown as edited.
+  rpc CorrectWishQuestion(CorrectWishQuestionRequest) returns (CorrectWishQuestionResponse);
+  // Deletes an open question of the caller. Once it has answers it is refused as QUESTION_ANSWERED: it is closed instead.
+  rpc DeleteWishQuestion(DeleteWishQuestionRequest) returns (DeleteWishQuestionResponse);
+  // Answers an open question. The caller is the author of the answer.
+  rpc AnswerWishQuestion(AnswerWishQuestionRequest) returns (AnswerWishQuestionResponse);
+  // Changes the text of an answer of the caller to an open question: it is then shown as edited.
+  rpc CorrectWishAnswer(CorrectWishAnswerRequest) returns (CorrectWishAnswerResponse);
+  // Deletes an answer of the caller to an open question.
+  rpc DeleteWishAnswer(DeleteWishAnswerRequest) returns (DeleteWishAnswerResponse);
+  // Closes a question with its conclusion: it is no longer a concern.
+  rpc CloseWishQuestion(CloseWishQuestionRequest) returns (CloseWishQuestionResponse);
+  // Opens a closed question again, with its answers. Opening an open one changes nothing.
+  rpc ReopenWishQuestion(ReopenWishQuestionRequest) returns (ReopenWishQuestionResponse);
+}
+
+// An answer to a question. Personal data.
+message WishAnswer {
+  // Identifier of the answer, a UUID.
+  string answer_id = 1;
+  // Text, 1 to 1,000 characters, which may have several lines.
+  string text = 2;
+  // Whether the caller wrote it: only its author corrects it or deletes it.
+  bool written_by_me = 3;
+  // Name of the account of the author, as the members of the group see it. Empty for a former member, which the app says.
+  string author_name = 4;
+  // When it was written, before any correction. Tied to no place: the app shows it in the time zone of the user.
+  google.protobuf.Timestamp written_at = 5;
+  // Whether its author changed the text since.
+  bool is_edited = 6;
+}
+
+// A question asked on a wish. Personal data.
+message WishQuestion {
+  // Identifier of the question, a UUID.
+  string question_id = 1;
+  // Text, 1 to 200 characters, on one line.
+  string text = 2;
+  // Whether the caller asked it: only its author corrects it or deletes it.
+  bool asked_by_me = 3;
+  // Name of the account of the author, as the members of the group see it. Empty for a former member, which the app says.
+  string author_name = 4;
+  // When it was asked, before any correction. Tied to no place: the app shows it in the time zone of the user.
+  google.protobuf.Timestamp asked_at = 5;
+  // Whether its author changed the text since.
+  bool is_edited = 6;
+  // Whether it is open: it is then a concern of the wish.
+  bool is_open = 7;
+  // What the group keeps of a closed question. In one opened again, the former conclusion, for the next one to start from.
+  // Empty for a question never closed.
+  string conclusion = 8;
+  // Answers, in the order they were written.
+  repeated WishAnswer answers = 9;
+}
+
+// Request of WishQuestionService.AskWishQuestion.
+message AskWishQuestionRequest {
+  // The wish.
+  string wish_id = 1;
+  // Identifier of the question, a UUID the app made.
+  string question_id = 2;
+  // Text: required, 200 characters at most, on one line.
+  string text = 3;
+}
+
+// Response of WishQuestionService.AskWishQuestion. Intentionally empty.
+message AskWishQuestionResponse {}
+
+// Request of WishQuestionService.CorrectWishQuestion.
+message CorrectWishQuestionRequest {
+  // The wish.
+  string wish_id = 1;
+  // The question.
+  string question_id = 2;
+  // New text: required, 200 characters at most, on one line.
+  string text = 3;
+}
+
+// Response of WishQuestionService.CorrectWishQuestion. Intentionally empty.
+message CorrectWishQuestionResponse {}
+
+// Request of WishQuestionService.DeleteWishQuestion.
+message DeleteWishQuestionRequest {
+  // The wish.
+  string wish_id = 1;
+  // The question.
+  string question_id = 2;
+}
+
+// Response of WishQuestionService.DeleteWishQuestion. Intentionally empty.
+message DeleteWishQuestionResponse {}
+
+// Request of WishQuestionService.AnswerWishQuestion.
+message AnswerWishQuestionRequest {
+  // The wish.
+  string wish_id = 1;
+  // The question.
+  string question_id = 2;
+  // Identifier of the answer, a UUID the app made.
+  string answer_id = 3;
+  // Text: required, 1,000 characters at most. Its line breaks are kept.
+  string text = 4;
+}
+
+// Response of WishQuestionService.AnswerWishQuestion. Intentionally empty.
+message AnswerWishQuestionResponse {}
+
+// Request of WishQuestionService.CorrectWishAnswer.
+message CorrectWishAnswerRequest {
+  // The wish.
+  string wish_id = 1;
+  // The question.
+  string question_id = 2;
+  // The answer.
+  string answer_id = 3;
+  // New text: required, 1,000 characters at most. Its line breaks are kept.
+  string text = 4;
+}
+
+// Response of WishQuestionService.CorrectWishAnswer. Intentionally empty.
+message CorrectWishAnswerResponse {}
+
+// Request of WishQuestionService.DeleteWishAnswer.
+message DeleteWishAnswerRequest {
+  // The wish.
+  string wish_id = 1;
+  // The question.
+  string question_id = 2;
+  // The answer.
+  string answer_id = 3;
+}
+
+// Response of WishQuestionService.DeleteWishAnswer. Intentionally empty.
+message DeleteWishAnswerResponse {}
+
+// Request of WishQuestionService.CloseWishQuestion.
+message CloseWishQuestionRequest {
+  // The wish.
+  string wish_id = 1;
+  // The question.
+  string question_id = 2;
+  // What the group keeps of it: required, 500 characters at most, on one line.
+  string conclusion = 3;
+}
+
+// Response of WishQuestionService.CloseWishQuestion. Intentionally empty.
+message CloseWishQuestionResponse {}
+
+// Request of WishQuestionService.ReopenWishQuestion.
+message ReopenWishQuestionRequest {
+  // The wish.
+  string wish_id = 1;
+  // The question.
+  string question_id = 2;
+}
+
+// Response of WishQuestionService.ReopenWishQuestion. Intentionally empty.
+message ReopenWishQuestionResponse {}

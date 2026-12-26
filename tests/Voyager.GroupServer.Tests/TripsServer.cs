@@ -22,10 +22,12 @@ using Voyager.GroupServer.Authentication;
 
 using CoreTrip = Voyager.Core.Trips.Trip;
 using CoreWish = Voyager.Core.Trips.Wish;
+using CoreWishAnswer = Voyager.Core.Trips.WishAnswer;
 using CoreWishDetails = Voyager.Core.Trips.WishDetails;
 using CoreWishKind = Voyager.Core.Trips.WishKind;
 using CoreWishOpinion = Voyager.Core.Trips.WishOpinion;
 using CoreWishOpinionLevel = Voyager.Core.Trips.WishOpinionLevel;
+using CoreWishQuestion = Voyager.Core.Trips.WishQuestion;
 using CoreWishStatus = Voyager.Core.Trips.WishStatus;
 using Traveler = Voyager.Contracts.Trips.V1.Traveler;
 using TravelerDetails = Voyager.Contracts.Trips.V1.TravelerDetails;
@@ -76,12 +78,14 @@ internal sealed class TripsServer : IDisposable
                 services.AddSingleton<ITravelerRepository>(travelers);
                 services.AddSingleton<IWishRepository>(_wishes);
                 services.AddSingleton<IWishBoardRepository>(_wishes);
+                services.AddSingleton<IWishQuestionRepository>(_wishes);
             });
         _channel = _factory.CreateChannel();
         Travelers = new TravelerService.TravelerServiceClient(_channel);
         Trips = new TripService.TripServiceClient(_channel);
         Wishes = new WishService.WishServiceClient(_channel);
         WishBoard = new WishBoardService.WishBoardServiceClient(_channel);
+        WishQuestions = new WishQuestionService.WishQuestionServiceClient(_channel);
     }
 
     #endregion Constructors
@@ -99,6 +103,9 @@ internal sealed class TripsServer : IDisposable
 
     /// <summary>The client of the board of the wishes.</summary>
     public WishBoardService.WishBoardServiceClient WishBoard { get; }
+
+    /// <summary>The client of the questions asked on the wishes.</summary>
+    public WishQuestionService.WishQuestionServiceClient WishQuestions { get; }
 
     /// <summary>The client of the wishes.</summary>
     public WishService.WishServiceClient Wishes { get; }
@@ -175,10 +182,39 @@ internal sealed class TripsServer : IDisposable
     public (string TripId, string WishId) SeedWishOfSomeoneElse(string group, bool isMustHave = false)
     {
         var author = UserId.New();
+        var mustHave = CoreWishOpinion.Restore(author, CoreWishOpinionLevel.MustHave, "Since childhood");
+        var standing = isMustHave ? new WishStanding(CoreWishStatus.New, [mustHave], []) : WishStanding.Initial;
+        return SeedWish(group, author, standing);
+    }
+
+    /// <summary>
+    /// A wish the group works on, in a new trip of this group, with a question another account asked and answered.
+    /// </summary>
+    /// <param name="group">The group of the trip: the caller's or another one.</param>
+    /// <returns>The identifiers, as the messages carry them.</returns>
+    public (string TripId, string WishId, string QuestionId, string AnswerId) SeedQuestionOfSomeoneElse(string group)
+    {
+        var author = UserId.New();
+        var answer = CoreWishAnswer.Restore(WishAnswerId.New(), author, Now, "Every day\nbut Sunday", isEdited: false);
+        var question = CoreWishQuestion.Restore(
+            WishQuestionId.New(), author, Now, "Open in August?", isEdited: false, isOpen: true, conclusion: null, [answer]);
+        var (tripId, wishId) = SeedWish(group, author, new WishStanding(CoreWishStatus.ToWorkOn, [], [question]));
+        return (tripId, wishId, Id(question.Id.Value), Id(answer.Id.Value));
+    }
+
+    public void Dispose()
+    {
+        _channel.Dispose();
+        _factory.Dispose();
+    }
+
+    #endregion Public Methods
+
+    #region Private Methods
+
+    private (string TripId, string WishId) SeedWish(string group, UserId author, WishStanding standing)
+    {
         var trip = CoreTrip.Restore(TripId.New(), new GroupId(Guid.Parse(group)), author, "Weekend in Ghent", []);
-        var standing = isMustHave
-            ? new WishStanding(CoreWishStatus.New, [CoreWishOpinion.Restore(author, CoreWishOpinionLevel.MustHave, "Since childhood")])
-            : WishStanding.Initial;
         var wish = CoreWish.Restore(
             WishId.New(),
             trip.Id,
@@ -193,11 +229,5 @@ internal sealed class TripsServer : IDisposable
         return (Id(trip.Id.Value), Id(wish.Id.Value));
     }
 
-    public void Dispose()
-    {
-        _channel.Dispose();
-        _factory.Dispose();
-    }
-
-    #endregion Public Methods
+    #endregion Private Methods
 }

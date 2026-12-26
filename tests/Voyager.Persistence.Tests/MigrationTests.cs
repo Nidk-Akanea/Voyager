@@ -29,7 +29,8 @@ public sealed class MigrationTests
         var tables = await _database.ColumnAsync(
             "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'");
 
-        tables.Should().Contain(["travelers", "trips", "trip_travelers", "wishes", "wish_opinions"]);
+        tables.Should().Contain(
+            ["travelers", "trips", "trip_travelers", "wishes", "wish_opinions", "wish_questions", "wish_answers"]);
     }
 
     [TestMethod]
