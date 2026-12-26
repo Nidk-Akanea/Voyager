@@ -194,6 +194,11 @@ E0 (cadrage) et E9 (plateforme modulaire) sont transverses et commencent tout de
   - [x] Étape 3 : les services gRPC (`WishBoardService`, dans `voyager.trips.v1`)
   - [x] Étape 4 : le tableau, à la place de la liste (`TripWishes`) : glisser-déposer ou menu, avis et commentaires,
     vue limitée à une destination. Essayé avec 300 envies
+- [ ] Le parcours de l'ébauche : des types d'envie plus précis, le passage obligé par « À travailler », des questions
+  sur une envie, et un seuil d'accord pour la retenir : [projet-parcours-de-l-ebauche](specs/projet-parcours-de-l-ebauche.md)
+  (validée le 2026-12-26)
+- [ ] Les détails d'une envie : liens, position, texte mis en forme, valeurs d'une envie de type temps, puis images et
+  pièces jointes (spec à écrire ; les fichiers demandent d'abord un ADR sur leur stockage)
 - [ ] Si Q68 le confirme, retirer du serveur ce qui servait au tri à la main : `ListWishes`, `MoveWish` et les places
   en base
 
@@ -209,6 +214,8 @@ E0 (cadrage) et E9 (plateforme modulaire) sont transverses et commencent tout de
 
 ### E3 — Devis et simulation
 
+- [ ] Chiffrer les envies retenues, selon leur type (dates possibles, étape, ligne avec son prix) : la brique qui suit
+  l'ébauche (spec à écrire)
 - [ ] Créer un devis à partir des envies : programme jour par jour
 - [ ] Placer des prestations du catalogue dans les jours (et créneaux) du devis
 - [ ] Ajuster le prix d'une ligne pour ce voyage sans modifier la donnée de référence

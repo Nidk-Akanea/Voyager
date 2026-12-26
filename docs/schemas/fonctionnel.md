@@ -7,26 +7,27 @@
 
 ```mermaid
 flowchart LR
-    subgraph P1["1 · Idéation"]
-        Wish["Envies<br/>thèmes · destinations · activités"]
+    subgraph P1["1 · Ébauche"]
+        Wish["Envies<br/>moments · lieux · activités"]
+        Refined["Envies discutées<br/>puis retenues"]
     end
-    subgraph P2["2 · Affinage"]
-        Refined["Envies précisées<br/>et rangées par avis"]
+    subgraph P2["2 · Chiffrage"]
+        Costed["Envies retenues<br/>avec leur prix"]
     end
     subgraph P3["3 · Planification"]
         Quote["Devis<br/>un ou plusieurs par membre<br/>jours · créneaux · lignes"]
         Feas["Faisabilité<br/>de chaque journée"]
         Budget["Budget du devis<br/>prix du voyage · argent sur place"]
     end
-    subgraph P4["4 · Décision"]
+    subgraph P4["4 · Devis"]
         Vote["Vote<br/>points dégressifs → score"]
         Accepted["Devis retenu<br/>révisable"]
     end
-    subgraph P5["5 · Préparation"]
+    subgraph P5["5 · Voyage final"]
         Booking["Réservations<br/>→ engagements"]
         Payment["Paiements<br/>qui a payé quoi"]
     end
-    subgraph P6["6 · Voyage"]
+    subgraph P6["6 · Voyage en cours"]
         Expense["Dépenses réelles<br/>même hors-ligne"]
         Journal["Carnet<br/>plus tard"]
     end
@@ -38,7 +39,7 @@ flowchart LR
 
     Sources["Sources de données<br/>saisie · API · extraction · paquets"] --> Catalog["Catalogue<br/>prestations · tarifs · lieux"]
     Catalog --> Quote
-    Wish --> Refined --> Quote
+    Wish --> Refined --> Costed --> Quote
     Quote --> Feas
     Quote --> Budget
     Quote --> Vote --> Accepted --> Booking --> Payment --> Invoice
