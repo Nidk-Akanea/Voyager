@@ -21,10 +21,11 @@ public sealed class AttachWishTests
     [TestMethod]
     [DataRow(WishKind.Activity)]
     [DataRow(WishKind.Theme)]
-    public async Task ExecuteAsync_ThemeOrActivity_GoesAtTheEndOfTheListOfTheDestination(WishKind kind)
+    [DataRow(WishKind.Time)]
+    public async Task ExecuteAsync_ClassedWish_GoesAtTheEndOfTheListOfTheDestination(WishKind kind)
     {
         var trip = _world.AddTripOfMyGroup();
-        var gulf = _world.AddWish(trip, "Golfe du Morbihan", WishKind.Destination);
+        var gulf = _world.AddWish(trip, "Golfe du Morbihan", WishKind.Place);
         var kayak = _world.AddWish(trip, "Kayak", kind);
         _world.AddWish(trip, "Islands", WishKind.Activity, gulf);
 
@@ -39,8 +40,8 @@ public sealed class AttachWishTests
     public async Task ExecuteAsync_AttachedElsewhere_MovesToTheOtherDestination()
     {
         var trip = _world.AddTripOfMyGroup();
-        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Destination);
-        var porto = _world.AddWish(trip, "Porto", WishKind.Destination);
+        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Place);
+        var porto = _world.AddWish(trip, "Porto", WishKind.Place);
         var tram = _world.AddWish(trip, "Tram", WishKind.Activity, lisbon);
 
         await Attach(_world.Me, tram.Id, porto.Id);
@@ -52,7 +53,7 @@ public sealed class AttachWishTests
     public async Task ExecuteAsync_AlreadyAttachedThere_KeepsItsPlace()
     {
         var trip = _world.AddTripOfMyGroup();
-        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Destination);
+        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Place);
         var tram = _world.AddWish(trip, "Tram 28", WishKind.Activity, lisbon);
         _world.AddWish(trip, "Fado", WishKind.Activity, lisbon);
 
@@ -66,7 +67,7 @@ public sealed class AttachWishTests
         var trip = _world.AddTripOfMyGroup();
         var tram = _world.AddWish(trip, "Tram 28", WishKind.Activity);
         var noted = await new AddWish(_world.Wishes, _world.Trips, _world.Groups, _world.Clock).ExecuteAsync(
-            new AddWish.Command(_world.MemberB, WishId.New(), trip.Id, new WishDetails("Lisbon", null, WishKind.Destination)),
+            new AddWish.Command(_world.MemberB, WishId.New(), trip.Id, new WishDetails("Lisbon", null, WishKind.Place)),
             CancellationToken.None);
 
         (await Attach(_world.Me, tram.Id, noted.ShouldSucceed().Id)).IsSuccess.Should().BeTrue();
@@ -85,12 +86,12 @@ public sealed class AttachWishTests
     }
 
     [TestMethod]
-    [DataRow(WishKind.Destination)]
+    [DataRow(WishKind.Place)]
     [DataRow(WishKind.Unclassified)]
-    public async Task ExecuteAsync_WishThatIsNeitherThemeNorActivity_IsRefused(WishKind kind)
+    public async Task ExecuteAsync_PlaceOrUnclassedWish_IsRefused(WishKind kind)
     {
         var trip = _world.AddTripOfMyGroup();
-        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Destination);
+        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Place);
         var wish = _world.AddWish(trip, "Sintra", kind);
 
         (await Attach(_world.Me, wish.Id, lisbon.Id)).ShouldFailWith(TripsErrors.CannotBeAttached);
@@ -102,7 +103,7 @@ public sealed class AttachWishTests
     {
         var trip = _world.AddTripOfMyGroup();
         var other = _world.AddTripOfMyGroup();
-        var lisbon = _world.AddWish(other, "Lisbon", WishKind.Destination);
+        var lisbon = _world.AddWish(other, "Lisbon", WishKind.Place);
         var tram = _world.AddWish(trip, "Tram 28", WishKind.Activity);
 
         (await Attach(_world.Me, tram.Id, lisbon.Id)).ShouldFailWith(TripsErrors.DestinationNotFound);
@@ -112,7 +113,7 @@ public sealed class AttachWishTests
     public async Task ExecuteAsync_DestinationDeletedMeanwhile_IsRefusedAndTheWishStaysWhereItWas()
     {
         var trip = _world.AddTripOfMyGroup();
-        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Destination);
+        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Place);
         var tram = _world.AddWish(trip, "Tram 28", WishKind.Activity);
         _world.AddWish(trip, "Rather nature", WishKind.Theme);
         _world.Wishes.BeforeNextChange = () => _world.Wishes.DeleteAsync(lisbon.Id, CancellationToken.None);
@@ -125,7 +126,7 @@ public sealed class AttachWishTests
     public async Task ExecuteAsync_DestinationClassedOtherwiseMeanwhile_SaysItIsNoLongerADestination()
     {
         var trip = _world.AddTripOfMyGroup();
-        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Destination);
+        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Place);
         var tram = _world.AddWish(trip, "Tram 28", WishKind.Activity);
         _world.Wishes.BeforeNextChange = () =>
             _world.Wishes.UpdateAsync(lisbon.Id, new WishDetails("Lisbon", null, WishKind.Theme), CancellationToken.None);
@@ -138,7 +139,7 @@ public sealed class AttachWishTests
     public async Task ExecuteAsync_MemberOfAnotherGroup_ReceivesWishNotFound()
     {
         var trip = _world.AddTripOfMyGroup();
-        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Destination);
+        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Place);
         var tram = _world.AddWish(trip, "Tram 28", WishKind.Activity);
 
         (await Attach(_world.MemberC, tram.Id, lisbon.Id)).ShouldFailWith(TripsErrors.WishNotFound);
@@ -148,7 +149,7 @@ public sealed class AttachWishTests
     public async Task Detach_AttachedWish_GoesBackToTheEndOfTheMainList()
     {
         var trip = _world.AddTripOfMyGroup();
-        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Destination);
+        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Place);
         var tram = _world.AddWish(trip, "Tram 28", WishKind.Activity, lisbon);
         _world.AddWish(trip, "Rather nature", WishKind.Theme);
 
@@ -174,7 +175,7 @@ public sealed class AttachWishTests
     public async Task Detach_WishDeletedMeanwhile_ReceivesWishNotFound()
     {
         var trip = _world.AddTripOfMyGroup();
-        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Destination);
+        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Place);
         var tram = _world.AddWish(trip, "Tram 28", WishKind.Activity, lisbon);
         _world.Wishes.BeforeNextChange = () => _world.Wishes.DeleteAsync(tram.Id, CancellationToken.None);
 
@@ -185,7 +186,7 @@ public sealed class AttachWishTests
     public async Task Detach_MemberOfAnotherGroup_ReceivesWishNotFound()
     {
         var trip = _world.AddTripOfMyGroup();
-        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Destination);
+        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Place);
         var tram = _world.AddWish(trip, "Tram 28", WishKind.Activity, lisbon);
 
         (await Detach(_world.MemberC, tram.Id)).ShouldFailWith(TripsErrors.WishNotFound);

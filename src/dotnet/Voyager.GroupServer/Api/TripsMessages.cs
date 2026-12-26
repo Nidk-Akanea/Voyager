@@ -207,8 +207,11 @@ internal static class TripsMessages
     {
         CoreWishKind.Unclassified => WireWishKind.Unspecified,
         CoreWishKind.Theme => WireWishKind.Theme,
-        CoreWishKind.Destination => WireWishKind.Destination,
+        CoreWishKind.Place => WireWishKind.Destination,
         CoreWishKind.Activity => WireWishKind.Activity,
+        CoreWishKind.Time => WireWishKind.Time,
+        CoreWishKind.Transport => WireWishKind.Transport,
+        CoreWishKind.Lodging => WireWishKind.Lodging,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "A type of wish has no counterpart in the gRPC message."),
     };
 
@@ -269,8 +272,11 @@ internal static class TripsMessages
     {
         WireWishKind.Unspecified => CoreWishKind.Unclassified,
         WireWishKind.Theme => CoreWishKind.Theme,
-        WireWishKind.Destination => CoreWishKind.Destination,
+        WireWishKind.Destination => CoreWishKind.Place,
         WireWishKind.Activity => CoreWishKind.Activity,
+        WireWishKind.Time => CoreWishKind.Time,
+        WireWishKind.Transport => CoreWishKind.Transport,
+        WireWishKind.Lodging => CoreWishKind.Lodging,
         _ => throw Malformed(TripsErrors.KIND_FIELD),
     };
 

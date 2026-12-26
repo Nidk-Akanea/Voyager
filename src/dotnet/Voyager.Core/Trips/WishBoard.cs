@@ -69,6 +69,7 @@ public static class WishBoard
         [
             .. _columns.Select(status => new WishColumn(
                 status,
+                WishStanding.NextStatusesFrom(status),
                 [
                     .. byStatus[status]
                         .OrderByDescending(wish => wish.Standing.Score)

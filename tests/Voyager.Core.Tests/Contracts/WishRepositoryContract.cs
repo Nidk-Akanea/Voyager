@@ -88,7 +88,7 @@ public abstract class WishRepositoryContract
         var trip = await NewTripAsync();
         var kayak = await AddAsync(trip, "Kayak", WishKind.Activity);
         var nature = await AddAsync(trip, "Rather nature", WishKind.Theme);
-        var gulf = await AddAsync(trip, "Gulf", WishKind.Destination);
+        var gulf = await AddAsync(trip, "Gulf", WishKind.Place);
 
         (await AttachAsync(nature, gulf)).Should().BeTrue();
         (await AttachAsync(kayak, gulf)).Should().BeTrue();
@@ -101,7 +101,7 @@ public abstract class WishRepositoryContract
     public async Task Attach_AlreadyThere_KeepsItsPlace()
     {
         var trip = await NewTripAsync();
-        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Place);
         var tram = await AddAttachedAsync(trip, "Tram 28", lisbon);
         await AddAttachedAsync(trip, "Fado", lisbon);
 
@@ -112,9 +112,10 @@ public abstract class WishRepositoryContract
 
     [TestMethod]
     [DataRow(WishKind.Activity, WishKind.Theme)]
+    [DataRow(WishKind.Activity, WishKind.Lodging)]
     [DataRow(WishKind.Activity, WishKind.Unclassified)]
-    [DataRow(WishKind.Destination, WishKind.Destination)]
-    [DataRow(WishKind.Unclassified, WishKind.Destination)]
+    [DataRow(WishKind.Place, WishKind.Place)]
+    [DataRow(WishKind.Unclassified, WishKind.Place)]
     public async Task Attach_TypesThatDoNotAllowIt_IsRefusedAndNothingChanges(WishKind kind, WishKind targetKind)
     {
         var trip = await NewTripAsync();
@@ -133,7 +134,7 @@ public abstract class WishRepositoryContract
         var trip = await NewTripAsync();
         var other = await NewTripAsync();
         var tram = await AddAsync(trip, "Tram 28", WishKind.Activity);
-        var lisbon = await AddAsync(other, "Lisbon", WishKind.Destination);
+        var lisbon = await AddAsync(other, "Lisbon", WishKind.Place);
 
         (await AttachAsync(tram, lisbon)).Should().BeFalse();
         (await AttachAsync(tram, WishId.New())).Should().BeFalse();
@@ -146,7 +147,7 @@ public abstract class WishRepositoryContract
     public async Task Detach_AttachedWish_GoesToTheEndOfTheMainList()
     {
         var trip = await NewTripAsync();
-        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Place);
         var tram = await AddAttachedAsync(trip, "Tram 28", lisbon);
         await AddAsync(trip, "Rather nature", WishKind.Theme);
 
@@ -216,7 +217,7 @@ public abstract class WishRepositoryContract
     {
         var trip = await NewTripAsync();
         await AddAsync(trip, "Rather nature", WishKind.Theme);
-        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Place);
         await AddAttachedAsync(trip, "Tram 28", lisbon);
         var fado = await AddAttachedAsync(trip, "Fado", lisbon);
 
@@ -230,7 +231,7 @@ public abstract class WishRepositoryContract
     public async Task Update_TextNoteAndType_ChangesOnlyThose()
     {
         var trip = await NewTripAsync();
-        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Place);
         var tram = await AddAttachedAsync(trip, "Tram 28", lisbon);
         await AddAttachedAsync(trip, "Fado", lisbon);
         var before = await FindAsync(tram);
@@ -255,7 +256,7 @@ public abstract class WishRepositoryContract
     public async Task Update_DestinationThatIsNoLongerOne_DetachesItsWishesToTheEndInTheirOrder(WishKind kind)
     {
         var trip = await NewTripAsync();
-        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Place);
         await AddAttachedAsync(trip, "Tram 28", lisbon);
         var fado = await AddAttachedAsync(trip, "Fado", lisbon);
         await AddAsync(trip, "Rather nature", WishKind.Theme);
@@ -271,22 +272,22 @@ public abstract class WishRepositoryContract
     public async Task Update_DestinationThatStaysOne_KeepsItsWishes()
     {
         var trip = await NewTripAsync();
-        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Place);
         await AddAttachedAsync(trip, "Tram 28", lisbon);
         await AddAsync(trip, "Rather nature", WishKind.Theme);
 
-        await Wishes.UpdateAsync(lisbon, new WishDetails("Lisboa", null, WishKind.Destination), CancellationToken.None);
+        await Wishes.UpdateAsync(lisbon, new WishDetails("Lisboa", null, WishKind.Place), CancellationToken.None);
 
         (await ShownAsync(trip)).Should().Equal("Lisboa", "Tram 28", "Rather nature");
     }
 
     [TestMethod]
-    [DataRow(WishKind.Destination)]
+    [DataRow(WishKind.Place)]
     [DataRow(WishKind.Unclassified)]
     public async Task Update_AttachedWishThatMayNoLongerBe_IsDetached(WishKind kind)
     {
         var trip = await NewTripAsync();
-        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Place);
         var sintra = await AddAttachedAsync(trip, "Sintra", lisbon);
         await AddAsync(trip, "Rather nature", WishKind.Theme);
 
@@ -300,7 +301,7 @@ public abstract class WishRepositoryContract
     public async Task Delete_Destination_DetachesItsWishesToTheEndInTheirOrder()
     {
         var trip = await NewTripAsync();
-        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Place);
         await AddAttachedAsync(trip, "Tram 28", lisbon);
         await AddAsync(trip, "Rather nature", WishKind.Theme);
         await AddAttachedAsync(trip, "Fado", lisbon);
@@ -316,9 +317,9 @@ public abstract class WishRepositoryContract
     {
         var trip = await NewTripAsync();
         var other = await NewTripAsync();
-        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Destination);
+        var lisbon = await AddAsync(trip, "Lisbon", WishKind.Place);
         var tram = await AddAttachedAsync(trip, "Tram 28", lisbon);
-        await AddAsync(other, "Porto", WishKind.Destination);
+        await AddAsync(other, "Porto", WishKind.Place);
 
         await DeleteTripAsync(trip);
 

@@ -184,7 +184,7 @@ internal sealed class TripsServer : IDisposable
             trip.Id,
             author,
             Now,
-            new CoreWishDetails("Ghent", null, CoreWishKind.Destination),
+            new CoreWishDetails("Ghent", null, CoreWishKind.Place),
             destinationId: null,
             standing);
 

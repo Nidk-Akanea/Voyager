@@ -26,6 +26,7 @@ const REASON_MESSAGES: ReadonlyMap<string, string> = new Map([
   ['CANNOT_BE_ATTACHED', 'wishes-refused-cannot-be-attached'],
   ['WISH_NOT_FOUND', 'wishes-refused-wish-not-found'],
   ['DESTINATION_NOT_FOUND', 'wishes-refused-destination-not-found'],
+  ['STATUS_CHANGE_NOT_ALLOWED', 'wishes-refused-status-change-not-allowed'],
   ['OPINION_MALFORMED', 'wishes-refused-opinion-malformed'],
   ['COMMENT_REQUIRED', 'wishes-refused-comment-required'],
   ['COMMENT_TOO_LONG', 'wishes-refused-comment-too-long'],
@@ -62,6 +63,11 @@ export function isTripNotFound(error: unknown): boolean {
 /** Whether the server asks to confirm the rejection of a wish some members cannot do without. */
 export function isRejectionNotConfirmed(error: unknown): boolean {
   return refusalReason(error) === 'REJECTION_NOT_CONFIRMED';
+}
+
+/** Whether the wish cannot go to that column from the one it is in now: another member moved it. */
+export function isStatusChangeNotAllowed(error: unknown): boolean {
+  return refusalReason(error) === 'STATUS_CHANGE_NOT_ALLOWED';
 }
 
 /** Whether the server refused a must-have because the user already has three in the trip. */

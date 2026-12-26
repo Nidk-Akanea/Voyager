@@ -23,7 +23,7 @@ public sealed class ListWishesTests
     {
         var trip = _world.AddTripOfMyGroup();
         var other = _world.AddTripOfMyGroup();
-        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Destination);
+        var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Place);
         _world.AddWish(trip, "Rather nature", WishKind.Theme);
         _world.AddWish(other, "Elsewhere");
         _world.AddWish(trip, "Tram 28", WishKind.Activity, lisbon);

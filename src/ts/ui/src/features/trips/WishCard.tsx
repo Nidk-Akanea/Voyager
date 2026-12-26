@@ -53,16 +53,20 @@ export function changeButtonId(wishId: string): string {
 
 /** The destinations of the menu also name the one of the wish. */
 export interface WishCardProps extends WishMenuItemsProps {
+  /** The wish starts or stops being dragged. */
+  readonly onDragChange: (dragging: boolean) => void;
   readonly onGiveOpinion: () => void;
   readonly onChange: () => void;
 }
 
 export function WishCard({
   wish,
+  nextStatuses,
   destinations,
   arranging,
   onArrange,
   onMove,
+  onDragChange,
   onGiveOpinion,
   onChange,
   onDelete,
@@ -79,6 +83,10 @@ export function WishCard({
       draggable={!arranging}
       onDragStart={(event) => {
         startWishDrag(event.dataTransfer, wish.wishId);
+        onDragChange(true);
+      }}
+      onDragEnd={() => {
+        onDragChange(false);
       }}
     >
       <div>
@@ -111,6 +119,7 @@ export function WishCard({
             <MenuList>
               <WishMenuItems
                 wish={wish}
+                nextStatuses={nextStatuses}
                 destinations={destinations}
                 arranging={arranging}
                 onArrange={onArrange}

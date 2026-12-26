@@ -3,9 +3,13 @@ import { WishKind } from '@voyager/grpc-client';
 
 const KIND_MESSAGES: ReadonlyMap<WishKind, string> = new Map([
   [WishKind.UNSPECIFIED, 'wishes-kind-unclassified'],
-  [WishKind.THEME, 'wishes-kind-theme'],
-  [WishKind.DESTINATION, 'wishes-kind-destination'],
+  [WishKind.TIME, 'wishes-kind-time'],
+  // A place: the contract names it after what it is for the wishes attached to it.
+  [WishKind.DESTINATION, 'wishes-kind-place'],
   [WishKind.ACTIVITY, 'wishes-kind-activity'],
+  [WishKind.TRANSPORT, 'wishes-kind-transport'],
+  [WishKind.LODGING, 'wishes-kind-lodging'],
+  [WishKind.THEME, 'wishes-kind-theme'],
 ]);
 
 export const WISH_KINDS: readonly WishKind[] = [...KIND_MESSAGES.keys()];
@@ -16,9 +20,10 @@ export function kindMessageId(kind: WishKind): string {
 }
 
 /**
- * Whether a wish of this type can be attached to a destination (spec, "Trier et regrouper", rule 2), to offer it or to
- * warn: the server decides. Must match Wish.CanBeAttached in src/dotnet/Voyager.Core/Trips/Wish.cs.
+ * Whether a wish of this type can be attached to a place (spec docs/specs/projet-parcours-de-l-ebauche.md, "Les types
+ * d'envie", rule 7), to offer it or to warn: the server decides. Must match Wish.CanBeAttached in
+ * src/dotnet/Voyager.Core/Trips/Wish.cs.
  */
 export function isAttachable(kind: WishKind): boolean {
-  return kind === WishKind.THEME || kind === WishKind.ACTIVITY;
+  return kind !== WishKind.UNSPECIFIED && kind !== WishKind.DESTINATION;
 }

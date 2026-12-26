@@ -31,6 +31,9 @@ public sealed class WishStanding
     /// <summary>Whether a member cannot do without the wish.</summary>
     public bool IsMustHave => Opinions.Any(opinion => opinion.Level == WishOpinionLevel.MustHave);
 
+    /// <summary>The statuses the wish can take from the one it has, in the order of the board.</summary>
+    public IReadOnlyList<WishStatus> NextStatuses => NextStatusesFrom(Status);
+
     /// <summary>The opinions, the most favorable first, always in the same order.</summary>
     public IReadOnlyList<WishOpinion> Opinions { get; }
 
@@ -43,6 +46,22 @@ public sealed class WishStanding
     #endregion Properties
 
     #region Public Methods
+
+    /// <summary>
+    /// The path of the wishes: the statuses that follow another. A wish is worked on before the group selects or rejects
+    /// it, and goes back there when the group changes its mind.
+    /// </summary>
+    /// <param name="status">The status a wish has.</param>
+    /// <returns>Those it can take, in the order of the board.</returns>
+    public static IReadOnlyList<WishStatus> NextStatusesFrom(WishStatus status) =>
+        status == WishStatus.ToWorkOn ? [WishStatus.Selected, WishStatus.Rejected] : [WishStatus.ToWorkOn];
+
+    /// <summary>
+    /// Whether the wish can take this status: one that follows its own, or its own again, which changes nothing.
+    /// </summary>
+    /// <param name="next">The status asked for.</param>
+    /// <returns>True when the change is on the path, or changes nothing.</returns>
+    public bool CanBecome(WishStatus next) => next == Status || NextStatuses.Contains(next);
 
     /// <summary>
     /// Whether a member must confirm this change of status: rejecting what someone cannot do without. The group talks

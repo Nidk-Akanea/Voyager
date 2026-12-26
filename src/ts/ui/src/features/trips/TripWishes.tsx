@@ -1,6 +1,7 @@
 // The wishes of a trip, as a board: a column for each status, ordered by what the members think. Any member notes
-// wishes, changes them, moves them, gives their opinion, attaches them to a destination and deletes them (specs
-// docs/specs/projet-envies.md and docs/specs/projet-tableau-et-avis-des-envies.md).
+// wishes, changes them, moves them along their path, gives their opinion, attaches them to a place, their destination,
+// and deletes them (specs docs/specs/projet-envies.md, docs/specs/projet-tableau-et-avis-des-envies.md and
+// docs/specs/projet-parcours-de-l-ebauche.md).
 import { Body1, Field, makeStyles, Select, Spinner, Title2, tokens } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import { useRef, useState } from 'react';
@@ -68,6 +69,8 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
   // The destination the board is limited to; empty for the whole board.
   const [chosenDestinationId, setChosenDestinationId] = useState('');
   const changeField = useRef<HTMLInputElement>(null);
+  // Where the wish being dragged can go, which the browser does not tell the columns. Not a state: nothing shows it.
+  const draggedTo = useRef<readonly WishStatus[]>([]);
   const returnToWish = useReturnToWish();
 
   const columns = board.data ?? [];
@@ -114,7 +117,7 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
 
   const moveWish = (wishId: string, status: WishStatus, focus?: FocusOptions) => {
     const wish = findWish(wishId);
-    // Dropped where it was, or no longer there, or the board is changing.
+    // No longer there, already moved there by another member, or the board is changing.
     if (wish === undefined || wish.status === status || arrange.isPending) {
       return;
     }
@@ -191,6 +194,7 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
                 key={column.status}
                 status={column.status}
                 count={shown.length}
+                accepts={() => draggedTo.current.includes(column.status)}
                 onDropWish={(wishId) => {
                   // The member drags where they look: the page does not scroll to the wish.
                   moveWish(wishId, column.status, { preventScroll: true });
@@ -200,11 +204,15 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
                   <WishCard
                     key={wish.wishId}
                     wish={wish}
+                    nextStatuses={column.nextStatuses}
                     destinations={destinations}
                     arranging={arrange.isPending}
                     onArrange={arrangeWish}
                     onMove={(status) => {
                       moveWish(wish.wishId, status);
+                    }}
+                    onDragChange={(dragging) => {
+                      draggedTo.current = dragging ? column.nextStatuses : [];
                     }}
                     onGiveOpinion={() => {
                       setJudging(wish);

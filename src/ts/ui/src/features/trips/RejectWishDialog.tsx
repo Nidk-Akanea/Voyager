@@ -5,6 +5,7 @@ import { useLocalization } from '@fluent/react';
 import { WishStatus, type Wish } from '@voyager/grpc-client';
 
 import { ConfirmDialog } from './ConfirmDialog';
+import { isStatusChangeNotAllowed } from './failures';
 import { useMemberName } from './useMemberName';
 import { useArrangeWish } from './wishesApi';
 import { mustHaveOpinions } from './wishStanding';
@@ -31,7 +32,8 @@ export function RejectWishDialog({ wish, reading, readError, onRejected, onCance
       title={l10n.getString('wishes-reject-title', { text: wish.text })}
       confirmLabel={l10n.getString('wishes-reject')}
       pending={reject.isPending}
-      confirmDisabled={isUnknown}
+      // Moved by another member meanwhile: asking again would fail the same way.
+      confirmDisabled={isUnknown || isStatusChangeNotAllowed(reject.error)}
       error={reject.error ?? (isUnknown ? readError : null)}
       onConfirm={() => {
         reject.mutate(

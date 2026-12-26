@@ -59,12 +59,25 @@ public sealed class WishStandingTests
     }
 
     [TestMethod]
-    [DataRow(WishStatus.New, WishStatus.Rejected, WishOpinionLevel.MustHave, true)]
-    [DataRow(WishStatus.Selected, WishStatus.Rejected, WishOpinionLevel.MustHave, true)]
+    [DataRow(WishStatus.New, new[] { WishStatus.ToWorkOn })]
+    [DataRow(WishStatus.ToWorkOn, new[] { WishStatus.Selected, WishStatus.Rejected })]
+    [DataRow(WishStatus.Selected, new[] { WishStatus.ToWorkOn })]
+    [DataRow(WishStatus.Rejected, new[] { WishStatus.ToWorkOn })]
+    public void CanBecome_OnlyWhatFollowsOnThePathOrTheSame(WishStatus from, WishStatus[] next)
+    {
+        var standing = Standing(from);
+
+        standing.NextStatuses.Should().Equal(next);
+        Enum.GetValues<WishStatus>().Where(standing.CanBecome).Should().BeEquivalentTo([from, .. next]);
+    }
+
+    [TestMethod]
+    [DataRow(WishStatus.ToWorkOn, WishStatus.Rejected, WishOpinionLevel.MustHave, true)]
     [DataRow(WishStatus.Rejected, WishStatus.Rejected, WishOpinionLevel.MustHave, false)]
     [DataRow(WishStatus.New, WishStatus.ToWorkOn, WishOpinionLevel.MustHave, false)]
-    [DataRow(WishStatus.Rejected, WishStatus.New, WishOpinionLevel.MustHave, false)]
-    [DataRow(WishStatus.New, WishStatus.Rejected, WishOpinionLevel.LoveIt, false)]
+    [DataRow(WishStatus.ToWorkOn, WishStatus.Selected, WishOpinionLevel.MustHave, false)]
+    [DataRow(WishStatus.Rejected, WishStatus.ToWorkOn, WishOpinionLevel.MustHave, false)]
+    [DataRow(WishStatus.ToWorkOn, WishStatus.Rejected, WishOpinionLevel.LoveIt, false)]
     public void NeedsConfirmation_OnlyToRejectAMustHave(WishStatus from, WishStatus to, WishOpinionLevel level, bool expected)
     {
         Standing(from, (_memberB, level)).NeedsConfirmation(to).Should().Be(expected);

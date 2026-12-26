@@ -38,6 +38,9 @@ public sealed class WishBoardGrpcServiceTests
         columns.Select(column => column.Status)
             .Should().Equal(WishStatus.New, WishStatus.ToWorkOn, WishStatus.Selected, WishStatus.Rejected);
         columns.Should().OnlyContain(column => column.Wishes.Count == 0);
+        columns.Select(column => column.NextStatuses.ToArray()).Should().BeEquivalentTo<WishStatus[]>(
+            [[WishStatus.ToWorkOn], [WishStatus.Selected, WishStatus.Rejected], [WishStatus.ToWorkOn], [WishStatus.ToWorkOn]],
+            options => options.WithStrictOrdering());
     }
 
     [TestMethod]
@@ -65,11 +68,27 @@ public sealed class WishBoardGrpcServiceTests
         var trip = await server.CreateTripAsync();
         var kayak = await AddAsync(server, trip, "Kayak");
 
+        if (status is WishStatus.Selected or WishStatus.Rejected)
+        {
+            await ChangeAsync(server, kayak, WishStatus.ToWorkOn);
+        }
+
         await ChangeAsync(server, kayak, status);
 
         var column = (await BoardAsync(server, trip.TripId)).Should().ContainSingle(column => column.Wishes.Count == 1).Subject;
         column.Status.Should().Be(status);
         column.Wishes[0].Status.Should().Be(status);
+    }
+
+    [TestMethod]
+    public async Task ChangeWishStatus_NewWishToSelected_IsRefusedAsARuleNotMet()
+    {
+        using var server = new TripsServer();
+        var kayak = await AddAsync(server, await server.CreateTripAsync(), "Kayak");
+
+        var call = async () => await ChangeAsync(server, kayak, WishStatus.Selected);
+
+        await ShouldBeRefusedAsync(call, StatusCode.FailedPrecondition, "STATUS_CHANGE_NOT_ALLOWED");
     }
 
     [TestMethod]
@@ -91,6 +110,7 @@ public sealed class WishBoardGrpcServiceTests
     {
         using var server = new TripsServer();
         var (tripId, wishId) = server.SeedWishOfSomeoneElse(DevelopmentGroup, isMustHave: true);
+        await server.WishBoard.ChangeWishStatusAsync(new ChangeWishStatusRequest { WishId = wishId, Status = WishStatus.ToWorkOn });
         var reject = new ChangeWishStatusRequest { WishId = wishId, Status = WishStatus.Rejected };
 
         var call = async () => await server.WishBoard.ChangeWishStatusAsync(reject);

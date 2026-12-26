@@ -75,7 +75,7 @@ public static class TripsErrors
     /// <summary>The traveler has no avatar.</summary>
     public static readonly Error AvatarNotFound = new(ErrorKind.NotFound, "avatar-not-found");
 
-    /// <summary>The wish is not a theme or an activity: only those are attached to a destination.</summary>
+    /// <summary>The wish is a place, or is not classed yet: neither is attached to a destination.</summary>
     public static readonly Error CannotBeAttached = new(ErrorKind.RuleBroken, "cannot-be-attached");
 
     /// <summary>
@@ -86,7 +86,7 @@ public static class TripsErrors
     /// <summary>The identifier is already used by something else than what the caller sends again.</summary>
     public static readonly Error IdAlreadyUsed = new(ErrorKind.Conflict, "id-already-used");
 
-    /// <summary>The wish to attach another to is not a destination: only a destination holds wishes.</summary>
+    /// <summary>The wish to attach another to is not a place: only a place holds wishes.</summary>
     public static readonly Error NotADestination = new(ErrorKind.RuleBroken, "not-a-destination");
 
     /// <summary>The caller is not a member of the group.</summary>
@@ -105,6 +105,12 @@ public static class TripsErrors
     /// A member cannot do without the wish: rejecting it must be confirmed, once the caller was told for whom.
     /// </summary>
     public static readonly Error RejectionNotConfirmed = new(ErrorKind.RuleBroken, "rejection-not-confirmed");
+
+    /// <summary>
+    /// The wish cannot take this status from the one it has (<see cref="WishStanding.CanBecome"/>): it is worked on before
+    /// it is selected or rejected, or another member moved it.
+    /// </summary>
+    public static readonly Error StatusChangeNotAllowed = new(ErrorKind.RuleBroken, "status-change-not-allowed");
 
     /// <summary>
     /// The caller already has as many must-have wishes in the trip as allowed (<see cref="WishBoard.MAXIMUM_MUST_HAVES"/>).

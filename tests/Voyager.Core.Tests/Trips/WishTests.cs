@@ -97,8 +97,11 @@ public sealed class WishTests
     [TestMethod]
     [DataRow(WishKind.Unclassified, false, false)]
     [DataRow(WishKind.Theme, false, true)]
-    [DataRow(WishKind.Destination, true, false)]
+    [DataRow(WishKind.Place, true, false)]
     [DataRow(WishKind.Activity, false, true)]
+    [DataRow(WishKind.Time, false, true)]
+    [DataRow(WishKind.Transport, false, true)]
+    [DataRow(WishKind.Lodging, false, true)]
     public void Kind_SaysWhatHoldsWishesAndWhatIsAttached(WishKind kind, bool holdsWishes, bool isAttached)
     {
         var wish = Create(new WishDetails("Lisbon", null, kind)).ShouldSucceed();

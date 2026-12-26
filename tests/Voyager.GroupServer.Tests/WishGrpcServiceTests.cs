@@ -62,6 +62,9 @@ public sealed class WishGrpcServiceTests
     [DataRow(WishKind.Theme)]
     [DataRow(WishKind.Destination)]
     [DataRow(WishKind.Activity)]
+    [DataRow(WishKind.Time)]
+    [DataRow(WishKind.Transport)]
+    [DataRow(WishKind.Lodging)]
     public async Task AddWish_EachType_IsKept(WishKind kind)
     {
         using var server = new TripsServer();

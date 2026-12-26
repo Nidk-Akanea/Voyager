@@ -7,10 +7,12 @@ import type { Wish, WishStatus } from '@voyager/grpc-client';
 
 import type { WishArrangement } from './wishesApi';
 import { isAttachable } from './wishKinds';
-import { statusMessageId, WISH_STATUSES } from './wishStanding';
+import { statusMessageId } from './wishStanding';
 
 export interface WishMenuItemsProps {
   readonly wish: Wish;
+  /** The statuses it can take, as the server says. */
+  readonly nextStatuses: readonly WishStatus[];
   /** The destinations of the trip, to attach the wish to one. */
   readonly destinations: readonly Wish[];
   /** The board is changing: no other move until it is read again. */
@@ -20,7 +22,15 @@ export interface WishMenuItemsProps {
   readonly onDelete: () => void;
 }
 
-export function WishMenuItems({ wish, destinations, arranging, onArrange, onMove, onDelete }: WishMenuItemsProps) {
+export function WishMenuItems({
+  wish,
+  nextStatuses,
+  destinations,
+  arranging,
+  onArrange,
+  onMove,
+  onDelete,
+}: WishMenuItemsProps) {
   const { l10n } = useLocalization();
   const { wishId } = wish;
   const otherDestinations = isAttachable(wish.kind)
@@ -29,7 +39,7 @@ export function WishMenuItems({ wish, destinations, arranging, onArrange, onMove
 
   return (
     <>
-      {WISH_STATUSES.filter((status) => status !== wish.status).map((status) => (
+      {nextStatuses.map((status) => (
         <MenuItem
           key={status}
           disabled={arranging}
@@ -40,7 +50,7 @@ export function WishMenuItems({ wish, destinations, arranging, onArrange, onMove
           {l10n.getString('wishes-move-to', { status: l10n.getString(statusMessageId(status)) })}
         </MenuItem>
       ))}
-      <MenuDivider />
+      {nextStatuses.length > 0 && <MenuDivider />}
       {wish.destinationId !== '' && (
         <MenuItem
           disabled={arranging}

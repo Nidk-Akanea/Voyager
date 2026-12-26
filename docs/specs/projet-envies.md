@@ -4,7 +4,8 @@
 - **Épic** : E1 — Projet de voyage et idéation
 - **Date** : 2026-12-20
 - **Complétée par** : [le tableau des envies et l'avis du groupe](projet-tableau-et-avis-des-envies.md), qui remplace
-  le tri à la main et les listes sous chaque destination
+  le tri à la main et les listes sous chaque destination, puis
+  [le parcours de l'ébauche](projet-parcours-de-l-ebauche.md), qui revoit les types d'envie
 
 ## Objectif
 

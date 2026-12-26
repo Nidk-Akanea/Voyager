@@ -1,5 +1,5 @@
 // A column of the board: its status, how many wishes it shows, and the wishes, in the order of the server. A wish
-// dropped on it takes its status.
+// dropped on it takes its status, when it can.
 import { makeStyles, mergeClasses, Subtitle2, tokens } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import { useState, type DragEvent, type ReactNode } from 'react';
@@ -35,12 +35,14 @@ export interface WishBoardColumnProps {
   readonly status: WishStatus;
   /** How many wishes it shows. */
   readonly count: number;
+  /** Whether the wish being dragged can take this status, asked while it is over the column. */
+  readonly accepts: () => boolean;
   readonly onDropWish: (wishId: string) => void;
   /** The cards of its wishes. */
   readonly children: ReactNode;
 }
 
-export function WishBoardColumn({ status, count, onDropWish, children }: WishBoardColumnProps) {
+export function WishBoardColumn({ status, count, accepts, onDropWish, children }: WishBoardColumnProps) {
   const shared = useTripsStyles();
   const styles = useStyles();
   const { l10n } = useLocalization();
@@ -48,7 +50,7 @@ export function WishBoardColumn({ status, count, onDropWish, children }: WishBoa
   const name = l10n.getString(statusMessageId(status));
 
   const acceptWish = (event: DragEvent) => {
-    if (isWishDrag(event.dataTransfer)) {
+    if (isWishDrag(event.dataTransfer) && accepts()) {
       // Without this, the browser refuses the drop.
       event.preventDefault();
       event.dataTransfer.dropEffect = 'move';
@@ -71,7 +73,7 @@ export function WishBoardColumn({ status, count, onDropWish, children }: WishBoa
       }}
       onDrop={(event) => {
         setIsTarget(false);
-        if (isWishDrag(event.dataTransfer)) {
+        if (isWishDrag(event.dataTransfer) && accepts()) {
           event.preventDefault();
           onDropWish(droppedWishId(event.dataTransfer));
         }

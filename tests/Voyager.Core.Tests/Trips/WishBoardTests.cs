@@ -35,7 +35,8 @@ public sealed class WishBoardTests
         var board = WishBoard.Arrange(Enum.GetValues<WishStatus>().Select(status => NewWish(status.ToString(), status: status)));
 
         board.Should().HaveCount(Enum.GetValues<WishStatus>().Length)
-            .And.OnlyContain(column => column.Wishes.Single().Text == column.Status.ToString());
+            .And.OnlyContain(column => column.Wishes.Single().Text == column.Status.ToString())
+            .And.OnlyContain(column => column.NextStatuses.SequenceEqual(column.Wishes[0].Standing.NextStatuses));
     }
 
     [TestMethod]
@@ -65,7 +66,7 @@ public sealed class WishBoardTests
     [TestMethod]
     public void Arrange_AttachedWish_IsInTheColumnOfItsOwnStatus()
     {
-        var lisbon = NewWish("Lisbon", WishKind.Destination, WishStatus.Selected);
+        var lisbon = NewWish("Lisbon", WishKind.Place, WishStatus.Selected);
         var tram = NewWish("Tram 28", WishKind.Activity, WishStatus.Rejected, lisbon);
 
         var board = WishBoard.Arrange([lisbon, tram]);

@@ -412,8 +412,8 @@ services et son écran.
   (`IWishRepository`) garde l'ordre de chaque liste, et `WishList.Arrange` les met bout à bout : chaque destination
   suivie de ses envies. L'écran ne s'en sert plus depuis le tableau, décrit plus bas ; leur retrait est à décider (Q68).
 - **Des changements ciblés** : noter, préciser, déplacer, rattacher, détacher, supprimer sont chacun un changement
-  du port, qui garde vrai, même quand deux membres travaillent en même temps, qu'une envie rattachée est un thème ou
-  une activité, sous une destination du même voyage.
+  du port, qui garde vrai, même quand deux membres travaillent en même temps, qu'une envie rattachée a un type autre
+  que « lieu », sous un lieu du même voyage (sa **destination**, dans le code et dans les contrats).
 - **Supprimer le voyage supprime ses envies** dans le même changement (`ITripRepository.DeleteAsync`), par la clé
   étrangère.
 - **Le stockage** (`WishRepository`, par `WishTable`) fait de chaque changement une transaction qui **verrouille
@@ -446,6 +446,10 @@ services et son écran.
   chaque avis avec le nom de son membre ; les changements ne renvoient rien, l'application relit le tableau. Leurs
   journaux ne citent que l'envie et son nouveau statut, jamais l'avis ni son commentaire.
   L'application n'appelle plus `ListWishes` ni `MoveWish`, qui restent sur le serveur en attendant leur retrait (Q68).
+- **Le parcours d'une envie** ([spec](../specs/projet-parcours-de-l-ebauche.md), première tranche) : on la travaille
+  avant de la retenir ou de la refuser. La règle n'est écrite qu'une fois, dans `WishStanding.NextStatusesFrom`. Le
+  dépôt la vérifie dans le changement lui-même, et le tableau donne pour chaque colonne où ses envies peuvent aller
+  (`next_statuses`) : l'écran ne propose que ces colonnes, sans connaître la règle.
 - **Rien n'est mis en attente**, même quand le poste est hors réseau : `AppProviders` règle TanStack Query pour que tout
   appel parte et échoue aussitôt (`networkMode: 'always'`), au lieu d'être retenu puis envoyé au retour du réseau.
 

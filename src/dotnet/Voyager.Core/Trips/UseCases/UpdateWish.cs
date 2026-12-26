@@ -4,8 +4,8 @@ namespace Voyager.Core.Trips.UseCases;
 
 /// <summary>
 /// Refines a wish: its text, its note and its type. Any member of the group of its trip may; if two members change it at
-/// the same time, the last one wins. What the new type no longer allows is undone: a destination that becomes something
-/// else lets go of its wishes, and an attached wish that is no longer a theme or an activity is detached.
+/// the same time, the last one wins. What the new type no longer allows is undone: a place that becomes something else
+/// lets go of its wishes, and an attached wish that becomes a place or is no longer classed is detached.
 /// </summary>
 /// <param name="wishes">Where the wishes are kept.</param>
 /// <param name="trips">Where the trips are kept.</param>
