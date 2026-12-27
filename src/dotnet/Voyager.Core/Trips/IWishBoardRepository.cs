@@ -15,19 +15,23 @@ namespace Voyager.Core.Trips;
 public interface IWishBoardRepository
 {
     /// <summary>
-    /// Changes the status of a wish, as a single change that checks whether the wish can take it
-    /// (<see cref="WishStanding.CanBecome"/>) and whether it must be confirmed
-    /// (<see cref="WishStanding.NeedsConfirmation"/>).
+    /// Changes the status of a wish, as a single change that decides on what the previous one left: the wish, and the
+    /// threshold of its trip, which does not change either in between.
     /// </summary>
     /// <param name="wish">The wish.</param>
-    /// <param name="status">The new status.</param>
-    /// <param name="confirmed">Whether the member confirmed the change.</param>
+    /// <param name="decide">
+    /// Gives the new status, or why it is refused (<see cref="Wish.DecideStatus"/>), from the wish and from the threshold
+    /// of its trip (<see cref="Trip.AgreementThreshold"/>). It only computes, and may run more than once.
+    /// </param>
     /// <param name="cancellationToken">Stops the writing.</param>
     /// <returns>
-    /// True once the wish has the status; false when it is gone, when it cannot take the status from the one it has, or
-    /// when the change must be confirmed first.
+    /// Nothing once the wish has the status; the refusal of <paramref name="decide"/>; or
+    /// <see cref="TripsErrors.WishNotFound"/> when the wish is gone.
     /// </returns>
-    Task<bool> ChangeStatusAsync(WishId wish, WishStatus status, bool confirmed, CancellationToken cancellationToken);
+    Task<Result<Unit>> ChangeStatusAsync(
+        WishId wish,
+        Func<Wish, int, Result<WishStatus>> decide,
+        CancellationToken cancellationToken);
 
     /// <summary>
     /// Keeps the opinion of a member on a wish, in place of the one they had, as a single change that checks again that

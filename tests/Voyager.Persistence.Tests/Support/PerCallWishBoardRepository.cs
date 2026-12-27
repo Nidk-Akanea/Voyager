@@ -7,8 +7,11 @@ namespace Voyager.Persistence.Tests.Support;
 /// <summary>A repository of the board that takes a new context for each call, like each request of the server.</summary>
 internal sealed class PerCallWishBoardRepository(TestDatabase database) : IWishBoardRepository
 {
-    public Task<bool> ChangeStatusAsync(WishId wish, WishStatus status, bool confirmed, CancellationToken cancellationToken) =>
-        CallAsync(board => board.ChangeStatusAsync(wish, status, confirmed, cancellationToken));
+    public Task<Result<Unit>> ChangeStatusAsync(
+        WishId wish,
+        Func<Wish, int, Result<WishStatus>> decide,
+        CancellationToken cancellationToken) =>
+        CallAsync(board => board.ChangeStatusAsync(wish, decide, cancellationToken));
 
     public Task<bool> GiveOpinionAsync(WishId wish, WishOpinion opinion, CancellationToken cancellationToken) =>
         CallAsync(board => board.GiveOpinionAsync(wish, opinion, cancellationToken));

@@ -45,6 +45,9 @@ trips-trips-traveler-count =
 
 trips-trip-name = Nom du voyage
 trips-trip-rename = Renommer
+trips-trip-agreement-threshold = Seuil d’accord sur les envies
+trips-trip-agreement-threshold-hint = Part des membres du groupe qui doivent être d’accord avec une envie pour qu’elle soit prête à être retenue.
+trips-trip-change-agreement-threshold = Changer le seuil
 trips-trip-delete = Supprimer ce voyage
 trips-trip-delete-title = Supprimer « { $name } » ?
 trips-trip-delete-warning = C’est définitif : le voyage et ses envies disparaîtront pour tout le groupe. Ses voyageurs, eux, restent.
@@ -66,6 +69,7 @@ trips-refused-birth-date-in-the-future = La date de naissance est dans le futur.
 trips-refused-birth-date-malformed = La date de naissance est incomplète ou n’existe pas.
 trips-refused-avatar-not-an-image = L’avatar doit être une image PNG, JPEG ou WebP.
 trips-refused-avatar-too-large = L’avatar dépasse 2 Mo.
+trips-refused-agreement-threshold-out-of-range = Le seuil d’accord est un nombre entier, de 1 à 100.
 trips-refused-trip-not-found = Ce voyage n’existe plus.
 trips-refused-traveler-not-found = Ce voyageur n’existe plus, ou n’est pas à vous.
 trips-refused-not-a-member = Vous n’êtes pas membre de ce groupe.

@@ -12,17 +12,18 @@ import { AddWishForm } from './AddWishForm';
 import { ChangeWishForm } from './ChangeWishForm';
 import { DeleteWishDialog } from './DeleteWishDialog';
 import { FailureBar } from './FailureBar';
-import { isRejectionNotConfirmed } from './failures';
+import { isRejectionNotConfirmed, isSelectionNotConfirmed } from './failures';
 import { GiveOpinionDialog } from './GiveOpinionDialog';
 import { LoadFailure } from './LoadFailure';
 import { RejectWishDialog } from './RejectWishDialog';
+import { SelectWishDialog } from './SelectWishDialog';
 import { useTripsStyles } from './styles';
 import { useReturnToWish } from './useReturnToWish';
 import { WishBoardColumn } from './WishBoardColumn';
 import { WishCard } from './WishCard';
 import { WishQuestionsDialog } from './WishQuestionsDialog';
 import { useArrangeWish, useWishBoard, type WishArrangement } from './wishesApi';
-import { mustHaveOpinions, myMustHaves } from './wishStanding';
+import { mustConfirm, myMustHaves } from './wishStanding';
 
 const useStyles = makeStyles({
   section: {
@@ -53,19 +54,25 @@ interface Deletion {
   readonly neighbourId: string | undefined;
 }
 
+/** The move the user is asked to confirm: the wish as it was then, and where it goes. */
+interface MoveToConfirm {
+  readonly wish: Wish;
+  readonly status: WishStatus.SELECTED | WishStatus.REJECTED;
+}
+
 export function TripWishes({ tripId }: { readonly tripId: string }) {
   const shared = useTripsStyles();
   const styles = useStyles();
   const { l10n } = useLocalization();
   const board = useWishBoard(tripId);
   const arrange = useArrangeWish(tripId);
-  // The wishes being changed, judged, asked about, deleted and rejected, as they were then. Apart: the others leave alone
+  // The wishes being changed, judged, asked about, deleted and moved, as they were then. Apart: the others leave alone
   // what is typed in the form.
   const [changing, setChanging] = useState<Wish>();
   const [judging, setJudging] = useState<Wish>();
   const [questioning, setQuestioning] = useState<Wish>();
   const [deleting, setDeleting] = useState<Deletion>();
-  const [rejecting, setRejecting] = useState<Wish>();
+  const [confirming, setConfirming] = useState<MoveToConfirm>();
   // Why the last move failed, until something else succeeds. Apart from the mutation, which may still be running then.
   const [moveFailure, setMoveFailure] = useState<Error>();
   // The destination the board is limited to; empty for the whole board.
@@ -107,9 +114,12 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
         returnToWish(arrangement.wishId, focus);
       },
       onError: (error) => {
-        // Became a must-have since the board was read: the dialog says for whom once it is read again.
-        if (isRejectionNotConfirmed(error)) {
-          setRejecting(findWish(arrangement.wishId));
+        // Something speaks against the move since the board was read: the dialog says what once it is read again.
+        const wish = findWish(arrangement.wishId);
+        if (wish !== undefined && isSelectionNotConfirmed(error)) {
+          setConfirming({ wish, status: WishStatus.SELECTED });
+        } else if (wish !== undefined && isRejectionNotConfirmed(error)) {
+          setConfirming({ wish, status: WishStatus.REJECTED });
         } else {
           setMoveFailure(error);
         }
@@ -123,12 +133,14 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
     if (wish === undefined || wish.status === status || arrange.isPending) {
       return;
     }
-    if (status === WishStatus.REJECTED && mustHaveOpinions(wish).length > 0) {
-      setRejecting(wish);
+    if ((status === WishStatus.SELECTED || status === WishStatus.REJECTED) && mustConfirm(wish, status)) {
+      setConfirming({ wish, status });
       return;
     }
     arrangeWish({ kind: 'status', wishId, status, confirmed: false }, focus);
   };
+
+  const MoveDialog = confirming?.status === WishStatus.SELECTED ? SelectWishDialog : RejectWishDialog;
 
   return (
     <section className={styles.section} aria-label={l10n.getString('wishes-title')}>
@@ -264,19 +276,19 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
           }}
         />
       )}
-      {rejecting !== undefined && (
-        <RejectWishDialog
-          wish={findWish(rejecting.wishId) ?? rejecting}
+      {confirming !== undefined && (
+        <MoveDialog
+          wish={findWish(confirming.wish.wishId) ?? confirming.wish}
           reading={board.isFetching}
           readError={board.error}
-          onRejected={() => {
-            setRejecting(undefined);
-            returnToWish(rejecting.wishId);
+          onMoved={() => {
+            setConfirming(undefined);
+            returnToWish(confirming.wish.wishId);
             clearMoveFailure();
           }}
           onCancel={() => {
-            setRejecting(undefined);
-            returnToWish(rejecting.wishId);
+            setConfirming(undefined);
+            returnToWish(confirming.wish.wishId);
           }}
         />
       )}

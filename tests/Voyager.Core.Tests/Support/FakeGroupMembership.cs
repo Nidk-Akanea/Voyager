@@ -21,6 +21,10 @@ internal sealed class FakeGroupMembership : IGroupMembership
     public Task<bool> IsMemberAsync(UserId user, GroupId group, CancellationToken cancellationToken) =>
         Task.FromResult(_members.Contains((user, group)));
 
+    public Task<IReadOnlySet<UserId>> ListMembersAsync(GroupId group, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlySet<UserId>>(
+            _members.Where(member => member.Group == group).Select(member => member.User).ToHashSet());
+
     public void Remove(UserId user, GroupId group) => _members.Remove((user, group));
 
     #endregion Public Methods

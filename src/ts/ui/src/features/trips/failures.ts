@@ -17,6 +17,7 @@ const REASON_MESSAGES: ReadonlyMap<string, string> = new Map([
   ['NOT_A_MEMBER', 'trips-refused-not-a-member'],
   ['NOT_THE_CREATOR', 'trips-refused-not-the-creator'],
   ['PROFILE_CANNOT_BE_DELETED', 'trips-refused-profile-cannot-be-deleted'],
+  ['AGREEMENT_THRESHOLD_OUT_OF_RANGE', 'trips-refused-agreement-threshold-out-of-range'],
   ['ID_ALREADY_USED', 'trips-refused-id-already-used'],
   ['PROFILE_ALREADY_EXISTS', 'trips-refused-profile-already-exists'],
   ['TEXT_REQUIRED', 'wishes-refused-text-required'],
@@ -72,7 +73,12 @@ export function isTripNotFound(error: unknown): boolean {
   return refusalReason(error) === 'TRIP_NOT_FOUND';
 }
 
-/** Whether the server asks to confirm the rejection of a wish some members cannot do without. */
+/** Whether the server asks to confirm the selection of a wish that is not ready. */
+export function isSelectionNotConfirmed(error: unknown): boolean {
+  return refusalReason(error) === 'SELECTION_NOT_CONFIRMED';
+}
+
+/** Whether the server asks to confirm the rejection of a wish some members cannot do without, or enough agree with. */
 export function isRejectionNotConfirmed(error: unknown): boolean {
   return refusalReason(error) === 'REJECTION_NOT_CONFIRMED';
 }

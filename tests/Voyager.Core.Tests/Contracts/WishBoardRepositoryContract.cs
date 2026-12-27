@@ -21,6 +21,8 @@ public abstract class WishBoardRepositoryContract
 
     protected abstract IWishBoardRepository Board { get; }
 
+    protected abstract ITripRepository Trips { get; }
+
     protected abstract IWishRepository Wishes { get; }
 
     [TestMethod]
@@ -79,6 +81,50 @@ public abstract class WishBoardRepositoryContract
 
         (await ChangeStatusAsync(kayak, WishStatus.Rejected, confirmed: true)).Should().BeTrue();
         await ShouldStandAsync(kayak, WishStatus.Rejected, must);
+    }
+
+    [TestMethod]
+    public async Task ChangeStatus_DecidesOnTheWishAndTheThresholdOfItsTrip()
+    {
+        var trip = await NewTripAsync();
+        await AddAsync(await NewTripAsync(), "Elsewhere");
+        var kayak = await AddAsync(trip, "Kayak");
+        await GiveAsync(kayak, Opinion(_me, WishOpinionLevel.LoveIt));
+        await Trips.ChangeAgreementThresholdAsync(trip, 80, CancellationToken.None);
+        (string Text, int Score, int Threshold)? given = null;
+
+        await Board.ChangeStatusAsync(
+            kayak,
+            (wish, threshold) =>
+            {
+                given = (wish.Text, wish.Standing.Score, threshold);
+                return Result.Success(WishStatus.ToWorkOn);
+            },
+            CancellationToken.None);
+
+        given.Should().Be(("Kayak", 3, 80));
+    }
+
+    [TestMethod]
+    public async Task ChangeStatus_Refused_GivesTheRefusalAndWritesNothing()
+    {
+        var kayak = await AddAsync(await NewTripAsync(), "Kayak");
+
+        var result = await Board.ChangeStatusAsync(
+            kayak, (_, _) => Result.Failure<WishStatus>(TripsErrors.SelectionNotConfirmed), CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(TripsErrors.SelectionNotConfirmed);
+        await ShouldStandAsync(kayak, WishStatus.New);
+    }
+
+    [TestMethod]
+    public async Task ChangeStatus_WishThatIsGone_DecidesNothing()
+    {
+        var result = await Board.ChangeStatusAsync(
+            WishId.New(), (_, _) => throw new AssertFailedException("There is nothing to decide on."), CancellationToken.None);
+
+        result.Error.Should().Be(TripsErrors.WishNotFound);
     }
 
     [TestMethod]
@@ -304,7 +350,7 @@ public abstract class WishBoardRepositoryContract
     private Task<bool> ChangeStatusAsync(WishId wish, WishStatus status, bool confirmed = false) =>
         Board.ChangeStatusAsync(wish, status, confirmed, CancellationToken.None);
 
-    // Along the path a wish follows from new; the rejection of a must-have is confirmed.
+    // Along the path a wish follows from new; the last step is confirmed.
     private async Task TakeToAsync(WishId wish, WishStatus status)
     {
         if (status is WishStatus.Selected or WishStatus.Rejected)

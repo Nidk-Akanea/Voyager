@@ -11,6 +11,8 @@ public sealed class InMemoryWishBoardRepositoryTests : WishBoardRepositoryContra
 
     protected override IWishBoardRepository Board => _world.Wishes;
 
+    protected override ITripRepository Trips => _world.Trips;
+
     protected override IWishRepository Wishes => _world.Wishes;
 
     protected override Task<TripId> NewTripAsync() => Task.FromResult(_world.AddTripOfMyGroup().Id);

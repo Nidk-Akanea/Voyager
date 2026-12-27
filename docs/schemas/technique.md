@@ -361,6 +361,7 @@ erDiagram
         uuid group_id "pas de clé vers un groupe"
         uuid creator_id "pas de clé vers un compte"
         text name
+        int agreement_threshold "seuil d'accord en %, 60 au départ"
         timestamptz created_at "ordre de création"
     }
     trip_travelers {
@@ -459,7 +460,7 @@ services et son écran.
   (`WishOpinion`), dont les points font le score. `WishBoard.Arrange` donne les quatre colonnes, chacune par score
   puis par ancienneté. Un second port (`IWishBoardRepository`) garde le statut et les avis, avec les mêmes promesses que le
   premier : c'est **dans le changement lui-même** que sont vérifiées la limite de trois « Indispensable »
-  (`WishBoard.Allows`) et la confirmation d'un refus (`WishStanding.NeedsConfirmation`), pour rester vraies quand deux
+  (`WishBoard.Allows`) et la confirmation d'un refus (`Wish.DecideStatus`), pour rester vraies quand deux
   membres agissent en même temps. Les dépôts des envies partagent la lecture et le verrou du voyage (`WishTable`) :
   leurs changements s'attendent les uns les autres. Les envies, leurs avis et leurs questions se lisent en plusieurs
   requêtes qui voient le même instant (une transaction `REPEATABLE READ`). Les services (`WishBoardGrpcService`, contrat `wish_board.proto`) donnent le tableau déjà rangé,
@@ -479,6 +480,12 @@ services et son écran.
   service `WishQuestionGrpcService` (contrat `wish_questions.proto`) les change et ne renvoie rien. Ses journaux ne
   citent que des identifiants. À l'écran (`WishQuestionsDialog`), un texte refusé ou resté sans réponse du serveur
   n'est jamais effacé.
+- **L'accord du groupe** (même spec, troisième tranche) : le cœur compte les membres présents du groupe qui sont d'accord
+  (`WishAgreement`, avec `IGroupMembership.ListMembersAsync`), le compare au seuil du voyage et dit si l'envie est prête
+  à être retenue. `Wish.DecideStatus` est le seul endroit qui décide d'un changement de statut : permis, refusé, ou à
+  confirmer. Le dépôt l'exécute **sous le verrou du voyage**, avec l'envie et le seuil de ce moment ; un changement de
+  seuil attend ce verrou. Les membres, eux, sont lus juste avant. Le tableau donne le compte et la réponse : l'écran les
+  affiche et demande la confirmation, sans rien calculer.
 - **Rien n'est mis en attente**, même quand le poste est hors réseau : `AppProviders` règle TanStack Query pour que tout
   appel parte et échoue aussitôt (`networkMode: 'always'`), au lieu d'être retenu puis envoyé au retour du réseau.
 

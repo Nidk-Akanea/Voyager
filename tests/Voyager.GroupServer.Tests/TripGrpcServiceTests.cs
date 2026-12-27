@@ -40,6 +40,7 @@ public sealed class TripGrpcServiceTests
             GroupId = DevelopmentGroup,
             Name = "Lisbon in spring",
             CreatedByMe = true,
+            AgreementThreshold = 60,
             TravelerIds = { profile.TravelerId },
         });
     }
@@ -119,6 +120,47 @@ public sealed class TripGrpcServiceTests
 
         var info = await ShouldBeRefusedAsync(call, StatusCode.InvalidArgument, "NAME_REQUIRED");
         info.Metadata.Should().Contain(Refusal.FIELD_METADATA, "name");
+    }
+
+    [TestMethod]
+    public async Task ChangeAgreementThreshold_OfANewTrip_GoesFromSixtyToTheNewOne()
+    {
+        using var server = new TripsServer();
+        var trip = await server.CreateTripAsync();
+        trip.AgreementThreshold.Should().Be(60);
+
+        var response = await server.Trips.ChangeAgreementThresholdAsync(
+            new ChangeAgreementThresholdRequest { TripId = trip.TripId, AgreementThreshold = 80 });
+
+        response.Trip.Should().Be(new Trip(trip) { AgreementThreshold = 80 });
+        (await server.Trips.GetTripAsync(new GetTripRequest { TripId = trip.TripId })).Trip.Should().Be(response.Trip);
+    }
+
+    [TestMethod]
+    [DataRow(0, DisplayName = "no threshold")]
+    [DataRow(101)]
+    public async Task ChangeAgreementThreshold_OutOfRange_IsRefusedOnTheField(int threshold)
+    {
+        using var server = new TripsServer();
+        var trip = await server.CreateTripAsync();
+
+        var call = async () => await server.Trips.ChangeAgreementThresholdAsync(
+            new ChangeAgreementThresholdRequest { TripId = trip.TripId, AgreementThreshold = threshold });
+
+        var info = await ShouldBeRefusedAsync(call, StatusCode.InvalidArgument, "AGREEMENT_THRESHOLD_OUT_OF_RANGE");
+        info.Metadata.Should().Contain(Refusal.FIELD_METADATA, "agreement-threshold");
+    }
+
+    [TestMethod]
+    public async Task ChangeAgreementThreshold_TripOfAnotherGroup_IsRefusedAsTripNotFound()
+    {
+        using var server = new TripsServer();
+        var foreign = server.SeedWishOfSomeoneElse(NewId()).TripId;
+
+        var call = async () => await server.Trips.ChangeAgreementThresholdAsync(
+            new ChangeAgreementThresholdRequest { TripId = foreign, AgreementThreshold = 80 });
+
+        await ShouldBeRefusedAsync(call, StatusCode.NotFound, "TRIP_NOT_FOUND");
     }
 
     [TestMethod]

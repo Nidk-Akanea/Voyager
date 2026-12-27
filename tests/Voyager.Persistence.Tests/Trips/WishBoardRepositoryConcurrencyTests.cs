@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using NodaTime;
 
 using Voyager.Core.Shared;
+using Voyager.Core.Tests.Contracts;
 using Voyager.Core.Trips;
 using Voyager.Persistence.Tests.Support;
 
@@ -116,6 +117,57 @@ public sealed class WishBoardRepositoryConcurrencyTests
     }
 
     [TestMethod]
+    public async Task ChangeStatus_ThresholdRaisedWhileItWaits_AsksForAConfirmation()
+    {
+        var trip = await NewTripAsync();
+        var wish = await AddAsync(trip);
+        (await SelectAsync()).IsFailure.Should().BeTrue("the group does not work on it yet");
+        await Board.ChangeStatusAsync(wish, WishStatus.ToWorkOn, confirmed: false, CancellationToken.None);
+        await using var context = _database.CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        await context.LockTripAsync(trip);
+
+        // One of the two members agrees: enough for 50 %, no longer for the 80 % another member is asking for.
+        await context.Database.ExecuteSqlAsync($"UPDATE trips SET agreement_threshold = 80 WHERE id = {trip.Value}");
+        var waiting = SelectAsync();
+        await _database.ShouldStillWaitAsync(waiting);
+        await transaction.CommitAsync();
+
+        (await waiting).Error.Should().Be(TripsErrors.SelectionNotConfirmed);
+        (await _database.Wishes.FindAsync(wish, CancellationToken.None))!.Standing.Status.Should().Be(WishStatus.ToWorkOn);
+
+        await _database.Trips.ChangeAgreementThresholdAsync(trip, 50, CancellationToken.None);
+        (await SelectAsync()).IsSuccess.Should().BeTrue();
+
+        Task<Result<Unit>> SelectAsync() => Board.ChangeStatusAsync(
+            wish,
+            (found, threshold) => found.DecideStatus(WishStatus.Selected, new WishAgreement(1, 2, threshold), confirmed: false),
+            CancellationToken.None);
+    }
+
+    [TestMethod]
+    public async Task ChangeAgreementThreshold_WhileAWishIsDecided_Waits()
+    {
+        var trip = await NewTripAsync();
+        await using var context = _database.CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        await context.LockTripAsync(trip);
+
+        var waiting = ChangeAsync();
+        await _database.ShouldStillWaitAsync(waiting);
+        await transaction.CommitAsync();
+
+        await waiting;
+        (await _database.Trips.FindAsync(trip, CancellationToken.None))!.AgreementThreshold.Should().Be(80);
+
+        async Task<bool> ChangeAsync()
+        {
+            await _database.Trips.ChangeAgreementThresholdAsync(trip, 80, CancellationToken.None);
+            return true;
+        }
+    }
+
+    [TestMethod]
     public async Task ChangeStatus_SelectedAndRejectedAtTheSameTime_OnlyOneIsDone()
     {
         for (var attempt = 0; attempt < ATTEMPTS; attempt++)
@@ -124,7 +176,7 @@ public sealed class WishBoardRepositoryConcurrencyTests
             await Board.ChangeStatusAsync(wish, WishStatus.ToWorkOn, confirmed: false, CancellationToken.None);
 
             var results = await TestDatabaseSeeding.RunTogetherAsync(
-                () => Board.ChangeStatusAsync(wish, WishStatus.Selected, confirmed: false, CancellationToken.None),
+                () => Board.ChangeStatusAsync(wish, WishStatus.Selected, confirmed: true, CancellationToken.None),
                 () => Board.ChangeStatusAsync(wish, WishStatus.Rejected, confirmed: false, CancellationToken.None));
 
             results.Should().ContainSingle(done => done, $"attempt {attempt}: the second one no longer starts from there");

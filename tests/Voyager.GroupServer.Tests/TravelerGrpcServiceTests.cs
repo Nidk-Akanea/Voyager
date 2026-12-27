@@ -370,6 +370,7 @@ public sealed class TravelerGrpcServiceTests
             GroupId = DevelopmentGroup,
             Name = "Lisbon in spring",
             CreatedByMe = true,
+            AgreementThreshold = 60,
             TravelerIds = { child.TravelerId },
         });
     }

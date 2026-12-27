@@ -9,6 +9,7 @@ import { answerOf, FORMER_MEMBER, question, type StoredQuestion } from './testin
 import { fakeTripsServer, refusal, type FakeTripsServer } from './testing/fakeTripsServer';
 import { opinion, storedWish, type StoredWish } from './testing/fakeWishes';
 import { renderTrips } from './testing/renderTrips';
+import { said } from './testing/said';
 import { TripWishes } from './TripWishes';
 
 const TRIP_ID = 't1';
@@ -27,14 +28,6 @@ function serverWithKayak(values: Partial<StoredWish> = {}): { server: FakeTripsS
 }
 
 const open = (values: Partial<StoredQuestion> = {}) => question('q-open', 'Est-ce ouvert en août ?', values);
-
-/** Matches a text without the invisible marks the translations put around their variables. */
-function said(expected: string | RegExp) {
-  return (content: string) => {
-    const plain = content.replace(/[\u2068\u2069]/g, '');
-    return typeof expected === 'string' ? plain === expected : expected.test(plain);
-  };
-}
 
 async function card(): Promise<HTMLElement> {
   return screen.findByRole('listitem', { name: 'Kayak' });

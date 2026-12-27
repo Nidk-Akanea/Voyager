@@ -13,6 +13,12 @@ internal sealed class PerCallTripRepository(TestDatabase database) : ITripReposi
         await new TripRepository(context).AddTravelerAsync(trip, traveler, cancellationToken);
     }
 
+    public async Task ChangeAgreementThresholdAsync(TripId trip, int threshold, CancellationToken cancellationToken)
+    {
+        await using var context = database.CreateContext();
+        await new TripRepository(context).ChangeAgreementThresholdAsync(trip, threshold, cancellationToken);
+    }
+
     public async Task DeleteAsync(TripId id, CancellationToken cancellationToken)
     {
         await using var context = database.CreateContext();

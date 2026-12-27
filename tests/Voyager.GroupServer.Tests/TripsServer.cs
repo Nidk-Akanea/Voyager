@@ -214,7 +214,13 @@ internal sealed class TripsServer : IDisposable
 
     private (string TripId, string WishId) SeedWish(string group, UserId author, WishStanding standing)
     {
-        var trip = CoreTrip.Restore(TripId.New(), new GroupId(Guid.Parse(group)), author, "Weekend in Ghent", []);
+        var trip = CoreTrip.Restore(
+            TripId.New(),
+            new GroupId(Guid.Parse(group)),
+            author,
+            "Weekend in Ghent",
+            CoreTrip.DEFAULT_AGREEMENT_THRESHOLD,
+            []);
         var wish = CoreWish.Restore(
             WishId.New(),
             trip.Id,

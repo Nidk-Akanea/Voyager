@@ -28,6 +28,7 @@ using WireTraveler = Voyager.Contracts.Trips.V1.Traveler;
 using WireTravelerDetails = Voyager.Contracts.Trips.V1.TravelerDetails;
 using WireTrip = Voyager.Contracts.Trips.V1.Trip;
 using WireWish = Voyager.Contracts.Trips.V1.Wish;
+using WireWishAgreement = Voyager.Contracts.Trips.V1.WishAgreement;
 using WireWishAnswer = Voyager.Contracts.Trips.V1.WishAnswer;
 using WireWishConcern = Voyager.Contracts.Trips.V1.WishConcern;
 using WireWishConcernKind = Voyager.Contracts.Trips.V1.WishConcernKind;
@@ -201,9 +202,29 @@ internal static class TripsMessages
             GroupId = ToText(trip.GroupId.Value),
             Name = trip.Name,
             CreatedByMe = trip.CreatorId == caller,
+            AgreementThreshold = trip.AgreementThreshold,
         };
 
         message.TravelerIds.AddRange(trip.Travelers.Select(traveler => ToText(traveler.Value)));
+        return message;
+    }
+
+    /// <summary>A wish of the board, as the caller sees it: with how far the group agrees on it.</summary>
+    /// <param name="shown">The wish and the agreement.</param>
+    /// <param name="caller">The caller.</param>
+    /// <param name="displayNameOf">Gives the name of the account of a member; empty for a former member.</param>
+    /// <returns>The message.</returns>
+    public static WireWish ToMessage(BoardWish shown, UserId caller, Func<UserId, string> displayNameOf)
+    {
+        var message = ToMessage(shown.Wish, caller, displayNameOf);
+        message.Agreement = new WireWishAgreement
+        {
+            AgreeingMembers = shown.Agreement.AgreeingMembers,
+            Members = shown.Agreement.Members,
+            Threshold = shown.Agreement.Threshold,
+            IsReached = shown.Agreement.IsReached,
+        };
+        message.IsReadyToSelect = shown.IsReadyToSelect;
         return message;
     }
 

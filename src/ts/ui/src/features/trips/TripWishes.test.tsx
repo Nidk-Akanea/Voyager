@@ -280,7 +280,8 @@ describe('TripWishes', () => {
   });
 
   it('says that a wish can no longer go there when another member moved it meanwhile', async () => {
-    const server = serverWithWishes(kayak({ status: WishStatus.TO_WORK_ON }));
+    const agreed = ['Member B', 'Member C', 'Member D'].map((member) => opinion(WishOpinionLevel.LOVE_IT, member));
+    const server = serverWithWishes(kayak({ status: WishStatus.TO_WORK_ON, opinions: agreed }));
     renderTrips(server, <TripWishes tripId={TRIP_ID} />);
     await screen.findByRole('listitem', { name: 'Kayak' });
 

@@ -39,6 +39,12 @@ public sealed class WishOpinion
     /// </summary>
     public string? Comment { get; }
 
+    /// <summary>
+    /// Whether the member agrees with the wish. A "yes, but" does not, as long as its condition holds.
+    /// </summary>
+    public bool IsAgreement =>
+        Level is WishOpinionLevel.MustHave or WishOpinionLevel.LoveIt or WishOpinionLevel.FineByMe;
+
     /// <summary>What the member thinks.</summary>
     public WishOpinionLevel Level { get; }
 

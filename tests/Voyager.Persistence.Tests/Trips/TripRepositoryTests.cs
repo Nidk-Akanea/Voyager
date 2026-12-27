@@ -294,6 +294,30 @@ public sealed class TripRepositoryTests
     }
 
     [TestMethod]
+    public async Task ChangeAgreementThreshold_ExistingTrip_ChangesNothingElseNorAnotherTrip()
+    {
+        var traveler = await SeedTravelerAsync("Traveler A");
+        var trip = await _database.SeedAsync(new TripBuilder().WithTravelers(traveler.Id).Build());
+        var other = await _database.SeedAsync(new TripBuilder().WithAgreementThreshold(75).Build());
+
+        await _database.Trips.ChangeAgreementThresholdAsync(trip.Id, 80, CancellationToken.None);
+
+        var found = await _database.Trips.FindAsync(trip.Id, CancellationToken.None);
+        found.Should().BeEquivalentTo(trip, options => options.Excluding(kept => kept.AgreementThreshold));
+        found!.AgreementThreshold.Should().Be(80);
+        (await _database.Trips.FindAsync(other.Id, CancellationToken.None))!.AgreementThreshold.Should().Be(75);
+    }
+
+    [TestMethod]
+    public async Task ChangeAgreementThreshold_UnknownTrip_DoesNothingAndDoesNotThrow()
+    {
+        var change = async () =>
+            await _database.Trips.ChangeAgreementThresholdAsync(TripId.New(), 80, CancellationToken.None);
+
+        await change.Should().NotThrowAsync();
+    }
+
+    [TestMethod]
     public async Task Rename_ExistingTrip_ChangesTheNameAndNothingElse()
     {
         var group = new GroupId(Guid.CreateVersion7());

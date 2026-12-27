@@ -43,6 +43,7 @@ internal static class TripsStartup
         services.AddScoped<ListTrips>();
         services.AddScoped<GetTrip>();
         services.AddScoped<RenameTrip>();
+        services.AddScoped<ChangeAgreementThreshold>();
         services.AddScoped<DeleteTrip>();
         services.AddScoped<AddTravelerToTrip>();
         services.AddScoped<RemoveTravelerFromTrip>();

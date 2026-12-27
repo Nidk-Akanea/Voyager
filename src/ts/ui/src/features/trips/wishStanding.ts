@@ -51,6 +51,21 @@ export function mustHaveOpinions(wish: Wish): readonly WishOpinion[] {
   return wish.opinions.filter((opinion) => opinion.level === WishOpinionLevel.MUST_HAVE);
 }
 
+/**
+ * Whether the user must confirm the move, as far as the board says: a dialog then says what speaks against it. The
+ * server decides all the same, on what it knows by then.
+ */
+export function mustConfirm(wish: Wish, status: WishStatus): boolean {
+  switch (status) {
+    case WishStatus.SELECTED:
+      return !wish.isReadyToSelect;
+    case WishStatus.REJECTED:
+      return mustHaveOpinions(wish).length > 0 || wish.agreement?.isReached === true;
+    default:
+      return false;
+  }
+}
+
 /** The wishes that count in the three must-haves of the user (spec, "L'avis", rule 3), to name them after a refusal. */
 export function myMustHaves(wishes: readonly Wish[]): readonly Wish[] {
   return wishes.filter(

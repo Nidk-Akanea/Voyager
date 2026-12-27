@@ -30,7 +30,7 @@ export interface OpinionDraft {
 
 /** What changes where a wish is shown. */
 export type WishArrangement =
-  /** Another column. `confirmed`: the user knows for whom the wish they reject is a must-have. */
+  /** Another column. `confirmed`: the user knows what speaks against it. */
   | { readonly kind: 'status'; readonly wishId: string; readonly status: WishStatus; readonly confirmed: boolean }
   | { readonly kind: 'attach'; readonly wishId: string; readonly destinationId: string }
   | { readonly kind: 'detach'; readonly wishId: string };
@@ -88,6 +88,23 @@ export function useUpdateWish(tripId: string) {
   return useWishChange(tripId, ({ wishes }, { wishId, draft }: { wishId: string; draft: WishDraft }) =>
     wishes.updateWish({ wishId, details: create(WishDetailsSchema, draft) }),
   );
+}
+
+/** Changes the threshold of agreement of the trip, in percent; the board says which wishes it makes ready. */
+export function useChangeAgreementThreshold(tripId: string) {
+  const { clients } = useAppContext();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (agreementThreshold: number) => clients.trips.changeAgreementThreshold({ tripId, agreementThreshold }),
+    // The trip first: the form then shows the threshold it holds. The board follows.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: TRIPS_KEY }),
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: TRIPS_KEY });
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: wishesKey(tripId) });
+    },
+  });
 }
 
 /** Moves a wish to another column, attaches it to a destination, or detaches it. */

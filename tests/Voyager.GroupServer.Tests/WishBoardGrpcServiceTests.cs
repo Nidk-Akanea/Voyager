@@ -73,7 +73,7 @@ public sealed class WishBoardGrpcServiceTests
             await ChangeAsync(server, kayak, WishStatus.ToWorkOn);
         }
 
-        await ChangeAsync(server, kayak, status);
+        await ChangeAsync(server, kayak, status, confirmed: true);
 
         var column = (await BoardAsync(server, trip.TripId)).Should().ContainSingle(column => column.Wishes.Count == 1).Subject;
         column.Status.Should().Be(status);
@@ -119,6 +119,40 @@ public sealed class WishBoardGrpcServiceTests
 
         await server.WishBoard.ChangeWishStatusAsync(new ChangeWishStatusRequest(reject) { Confirmed = true });
         (await BoardAsync(server, tripId))[^1].Wishes.Should().ContainSingle();
+    }
+
+    [TestMethod]
+    public async Task ChangeWishStatus_SelectAWishThatIsNotReady_IsRefusedUntilConfirmed()
+    {
+        using var server = new TripsServer();
+        var trip = await server.CreateTripAsync();
+        var kayak = await AddAsync(server, trip, "Kayak");
+        await ChangeAsync(server, kayak, WishStatus.ToWorkOn);
+
+        var call = async () => await ChangeAsync(server, kayak, WishStatus.Selected);
+        var info = await ShouldBeRefusedAsync(call, StatusCode.FailedPrecondition, "SELECTION_NOT_CONFIRMED");
+        info.Metadata.Should().BeEmpty("no field of the request is wrong");
+
+        await ChangeAsync(server, kayak, WishStatus.Selected, confirmed: true);
+        (await BoardAsync(server, trip.TripId))[2].Wishes.Should().ContainSingle();
+    }
+
+    [TestMethod]
+    public async Task GetWishBoard_WishTheGroupAgreesOn_IsReadyAndSelectedAtOnce()
+    {
+        using var server = new TripsServer();
+        var trip = await server.CreateTripAsync();
+        var kayak = await AddAsync(server, trip, "Kayak");
+        await ChangeAsync(server, kayak, WishStatus.ToWorkOn);
+        await GiveAsync(server, kayak, WishOpinionLevel.LoveIt);
+
+        // The development group has one member, the caller.
+        var shown = (await BoardAsync(server, trip.TripId))[1].Wishes.Should().ContainSingle().Subject;
+        shown.Agreement.Should().Be(new WishAgreement { AgreeingMembers = 1, Members = 1, Threshold = 60, IsReached = true });
+        shown.IsReadyToSelect.Should().BeTrue();
+
+        await ChangeAsync(server, kayak, WishStatus.Selected);
+        (await BoardAsync(server, trip.TripId))[2].Wishes.Should().ContainSingle().Which.IsReadyToSelect.Should().BeFalse();
     }
 
     [TestMethod]
@@ -209,7 +243,13 @@ public sealed class WishBoardGrpcServiceTests
 
         await server.WishBoard.WithdrawWishOpinionAsync(new WithdrawWishOpinionRequest { WishId = kayak.WishId });
 
-        (await BoardAsync(server, trip.TripId))[0].Wishes.Should().Equal(kayak);
+        kayak.HasIsReadyToSelect.Should().BeFalse("only the board says how far the group agrees");
+        var expected = new Wish(kayak)
+        {
+            Agreement = new WishAgreement { Members = 1, Threshold = 60 },
+            IsReadyToSelect = false,
+        };
+        (await BoardAsync(server, trip.TripId))[0].Wishes.Should().Equal(expected);
     }
 
     [TestMethod]
@@ -263,8 +303,9 @@ public sealed class WishBoardGrpcServiceTests
     private static async Task<IReadOnlyList<WishColumn>> BoardAsync(TripsServer server, string tripId) =>
         (await server.WishBoard.GetWishBoardAsync(new GetWishBoardRequest { TripId = tripId })).Columns;
 
-    private static async Task ChangeAsync(TripsServer server, Wish wish, WishStatus status) =>
-        await server.WishBoard.ChangeWishStatusAsync(new ChangeWishStatusRequest { WishId = wish.WishId, Status = status });
+    private static async Task ChangeAsync(TripsServer server, Wish wish, WishStatus status, bool confirmed = false) =>
+        await server.WishBoard.ChangeWishStatusAsync(
+            new ChangeWishStatusRequest { WishId = wish.WishId, Status = status, Confirmed = confirmed });
 
     private static async Task GiveAsync(TripsServer server, Wish wish, WishOpinionLevel level, string comment = "") =>
         await server.WishBoard.GiveWishOpinionAsync(new GiveWishOpinionRequest { WishId = wish.WishId, Level = level, Comment = comment });

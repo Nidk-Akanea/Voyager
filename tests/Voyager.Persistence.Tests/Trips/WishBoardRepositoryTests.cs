@@ -12,6 +12,8 @@ public sealed class WishBoardRepositoryTests : WishBoardRepositoryContract
 
     protected override IWishBoardRepository Board => _database.WishBoard;
 
+    protected override ITripRepository Trips => _database.Trips;
+
     protected override IWishRepository Wishes => _database.Wishes;
 
     [ClassCleanup]

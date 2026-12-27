@@ -34,6 +34,12 @@ internal sealed class InMemoryTripRepository : ITripRepository
         return Task.CompletedTask;
     }
 
+    public Task ChangeAgreementThresholdAsync(TripId trip, int threshold, CancellationToken cancellationToken)
+    {
+        Change(trip, found => found.ChangeAgreementThreshold(threshold).Value);
+        return Task.CompletedTask;
+    }
+
     public Task DeleteAsync(TripId id, CancellationToken cancellationToken)
     {
         _trips.RemoveAll(trip => trip.Id == id);

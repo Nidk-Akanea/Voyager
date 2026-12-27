@@ -22,7 +22,7 @@ public sealed class WishBoardTests
     [TestMethod]
     public void Arrange_NoWish_HasTheFourColumnsEmpty()
     {
-        var board = WishBoard.Arrange([]);
+        var board = Arrange([]);
 
         board.Select(column => column.Status)
             .Should().Equal(WishStatus.New, WishStatus.ToWorkOn, WishStatus.Selected, WishStatus.Rejected);
@@ -32,11 +32,11 @@ public sealed class WishBoardTests
     [TestMethod]
     public void Arrange_EveryStatus_HasItsColumn()
     {
-        var board = WishBoard.Arrange(Enum.GetValues<WishStatus>().Select(status => NewWish(status.ToString(), status: status)));
+        var board = Arrange(Enum.GetValues<WishStatus>().Select(status => NewWish(status.ToString(), status: status)));
 
         board.Should().HaveCount(Enum.GetValues<WishStatus>().Length)
-            .And.OnlyContain(column => column.Wishes.Single().Text == column.Status.ToString())
-            .And.OnlyContain(column => column.NextStatuses.SequenceEqual(column.Wishes[0].Standing.NextStatuses));
+            .And.OnlyContain(column => column.Wishes.Single().Wish.Text == column.Status.ToString())
+            .And.OnlyContain(column => column.NextStatuses.SequenceEqual(column.Wishes[0].Wish.Standing.NextStatuses));
     }
 
     [TestMethod]
@@ -49,8 +49,8 @@ public sealed class WishBoardTests
             opinions: [Opinion(_world.Me, WishOpinionLevel.LoveIt), Opinion(_world.MemberB, WishOpinionLevel.FineByMe)]);
         var lighthouse = NewWish("Lighthouse", minutes: 1, opinions: [Opinion(_world.MemberB, WishOpinionLevel.FineByMe)]);
 
-        Shown(WishBoard.Arrange([sailing, kayak, lighthouse]), WishStatus.New).Should().Equal("Kayak", "Lighthouse", "Sailing");
-        Shown(WishBoard.Arrange([lighthouse, sailing, kayak]), WishStatus.New).Should().Equal("Kayak", "Lighthouse", "Sailing");
+        Shown(Arrange([sailing, kayak, lighthouse]), WishStatus.New).Should().Equal("Kayak", "Lighthouse", "Sailing");
+        Shown(Arrange([lighthouse, sailing, kayak]), WishStatus.New).Should().Equal("Kayak", "Lighthouse", "Sailing");
     }
 
     [TestMethod]
@@ -59,8 +59,8 @@ public sealed class WishBoardTests
         var first = NewWish("A");
         var second = NewWish("B");
 
-        Shown(WishBoard.Arrange([first, second]), WishStatus.New)
-            .Should().Equal(Shown(WishBoard.Arrange([second, first]), WishStatus.New));
+        Shown(Arrange([first, second]), WishStatus.New)
+            .Should().Equal(Shown(Arrange([second, first]), WishStatus.New));
     }
 
     [TestMethod]
@@ -69,10 +69,25 @@ public sealed class WishBoardTests
         var lisbon = NewWish("Lisbon", WishKind.Place, WishStatus.Selected);
         var tram = NewWish("Tram 28", WishKind.Activity, WishStatus.Rejected, lisbon);
 
-        var board = WishBoard.Arrange([lisbon, tram]);
+        var board = Arrange([lisbon, tram]);
 
         Shown(board, WishStatus.Selected).Should().Equal("Lisbon");
         Shown(board, WishStatus.Rejected).Should().Equal("Tram 28");
+    }
+
+    [TestMethod]
+    public void Arrange_EachWish_SaysHowFarTheGroupAgreesAndWhetherItIsReady()
+    {
+        var kayak = NewWish(
+            "Kayak",
+            status: WishStatus.ToWorkOn,
+            opinions: [Opinion(_world.Me, WishOpinionLevel.LoveIt), Opinion(_world.MemberB, WishOpinionLevel.FineByMe)]);
+        var sailing = NewWish("Sailing", status: WishStatus.ToWorkOn, opinions: [Opinion(_world.Me, WishOpinionLevel.LoveIt)]);
+
+        var shown = Arrange([kayak, sailing]).Single(column => column.Status == WishStatus.ToWorkOn).Wishes;
+
+        shown.Select(wish => (wish.Agreement, wish.IsReadyToSelect))
+            .Should().Equal((new WishAgreement(2, 2, 60), true), (new WishAgreement(1, 2, 60), false));
     }
 
     [TestMethod]
@@ -139,10 +154,13 @@ public sealed class WishBoardTests
     private static WishOpinion Opinion(UserId member, WishOpinionLevel level) => WishOpinion.Restore(member, level, comment: null);
 
     private static IEnumerable<string> Shown(IReadOnlyList<WishColumn> board, WishStatus status) =>
-        board.Single(column => column.Status == status).Wishes.Select(wish => wish.Text);
+        board.Single(column => column.Status == status).Wishes.Select(shown => shown.Wish.Text);
 
     private bool Allows(IEnumerable<Wish> wishes, Wish wish, WishOpinionLevel level) =>
         WishBoard.Allows(wishes, wish, Opinion(_world.Me, level));
+
+    private IReadOnlyList<WishColumn> Arrange(IEnumerable<Wish> wishes) =>
+        WishBoard.Arrange(wishes, new HashSet<UserId> { _world.Me, _world.MemberB }, Trip.DEFAULT_AGREEMENT_THRESHOLD);
 
     private IEnumerable<Wish> MustHavesOf(UserId member, int count, WishStatus status = WishStatus.New) =>
         Enumerable.Range(1, count)

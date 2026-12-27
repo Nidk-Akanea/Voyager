@@ -155,6 +155,56 @@ public sealed class Wish
             : Result.Success(new WishDetails(text.Value, note.Value, details.Kind));
     }
 
+    /// <summary>
+    /// Decides whether the wish may take another status. It is the only place that says so: the storage runs it on what
+    /// the previous change left.
+    /// </summary>
+    /// <param name="next">The status asked for. The one the wish already has changes nothing, and is never refused.</param>
+    /// <param name="agreement">How far the group agrees on the wish.</param>
+    /// <param name="confirmed">Whether the member confirmed the change, once told what speaks against it.</param>
+    /// <returns>
+    /// The status; or <see cref="TripsErrors.StatusChangeNotAllowed"/>, even confirmed, when it is not on the path of the
+    /// wish; or, without a confirmation, <see cref="TripsErrors.SelectionNotConfirmed"/> for a wish that is not ready, and
+    /// <see cref="TripsErrors.RejectionNotConfirmed"/> for one someone cannot do without or enough members agree with.
+    /// </returns>
+    public Result<WishStatus> DecideStatus(WishStatus next, WishAgreement agreement, bool confirmed)
+    {
+        ArgumentNullException.ThrowIfNull(agreement);
+        if (!Standing.CanBecome(next))
+        {
+            return Result.Failure<WishStatus>(TripsErrors.StatusChangeNotAllowed);
+        }
+
+        if (next == Standing.Status || confirmed)
+        {
+            return Result.Success(next);
+        }
+
+        return next switch
+        {
+            WishStatus.Selected when !IsReadyToSelect(agreement) =>
+                Result.Failure<WishStatus>(TripsErrors.SelectionNotConfirmed),
+            WishStatus.Rejected when Standing.IsMustHave || agreement.IsReached =>
+                Result.Failure<WishStatus>(TripsErrors.RejectionNotConfirmed),
+            _ => Result.Success(next),
+        };
+    }
+
+    /// <summary>
+    /// Whether the wish is ready to be selected: the group works on it, it has a type, nothing holds the group back and
+    /// enough members agree. It informs the group, which may select a wish that is not ready.
+    /// </summary>
+    /// <param name="agreement">How far the group agrees on the wish.</param>
+    /// <returns>True when nothing is missing.</returns>
+    public bool IsReadyToSelect(WishAgreement agreement)
+    {
+        ArgumentNullException.ThrowIfNull(agreement);
+        return Standing.Status == WishStatus.ToWorkOn
+            && Kind != WishKind.Unclassified
+            && Standing.Concerns.Count == 0
+            && agreement.IsReached;
+    }
+
     /// <summary>Whether this wish says the same as another: what a creation sent again has.</summary>
     /// <param name="other">The other wish.</param>
     /// <returns>True when they have the same text, note and type.</returns>

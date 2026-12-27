@@ -10,13 +10,20 @@ internal sealed class TripBuilder
     private GroupId _group = new(Guid.CreateVersion7());
     private TripId _id = new(Guid.CreateVersion7());
     private string _name = "Trip to Lisbon";
+    private int _threshold = Trip.DEFAULT_AGREEMENT_THRESHOLD;
     private TravelerId[] _travelers = [];
 
-    public Trip Build() => Trip.Restore(_id, _group, _creator, _name, _travelers);
+    public Trip Build() => Trip.Restore(_id, _group, _creator, _name, _threshold, _travelers);
 
     public TripBuilder InGroup(GroupId group)
     {
         _group = group;
+        return this;
+    }
+
+    public TripBuilder WithAgreementThreshold(int threshold)
+    {
+        _threshold = threshold;
         return this;
     }
 

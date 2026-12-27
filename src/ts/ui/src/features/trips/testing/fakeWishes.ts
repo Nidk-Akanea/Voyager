@@ -83,7 +83,28 @@ function canBeAttached(wish: StoredWish): boolean {
   return wish.kind !== WishKind.UNSPECIFIED && wish.kind !== WishKind.DESTINATION;
 }
 
-function wishMessage(wish: StoredWish): Wish {
+/** The group of a trip: how many members it has, and the part of them who must agree with a wish, in percent. */
+export interface FakeGroup {
+  readonly members: number;
+  readonly threshold: number;
+}
+
+function agreementOf({ opinions }: StoredWish, { members, threshold }: FakeGroup) {
+  const agreeingMembers = opinions.filter(({ level }) => level >= WishOpinionLevel.FINE_BY_ME).length;
+  return { agreeingMembers, members, threshold, isReached: agreeingMembers * 100 >= threshold * members };
+}
+
+function isReadyToSelect(wish: StoredWish, group: FakeGroup): boolean {
+  return (
+    wish.status === WishStatus.TO_WORK_ON &&
+    wish.kind !== WishKind.UNSPECIFIED &&
+    concernsOf(wish).length === 0 &&
+    agreementOf(wish, group).isReached
+  );
+}
+
+// Only the board says how far the group agrees: it gives the group.
+function wishMessage(wish: StoredWish, group?: FakeGroup): Wish {
   const { id, notedAt, opinions, questions, ...values } = wish;
   return create(WishSchema, {
     ...values,
@@ -97,6 +118,10 @@ function wishMessage(wish: StoredWish): Wish {
       ),
     questions: questions.map(questionMessage),
     concerns: concernsOf(wish),
+    ...(group !== undefined && {
+      agreement: agreementOf(wish, group),
+      isReadyToSelect: isReadyToSelect(wish, group),
+    }),
   });
 }
 
@@ -130,12 +155,12 @@ function isMustHave(wish: StoredWish): boolean {
  * The calls of the wish service, of the board and of the questions.
  * @param wishes What the server holds, from the oldest.
  * @param answer Wraps each call, to give the failure a test asked for.
- * @param checkTrip Refuses a trip that does not exist.
+ * @param groupOf Gives the group of a trip; refuses a trip that does not exist.
  */
 export function fakeWishes(
   wishes: StoredWish[],
   answer: <A, T>(handle: (request: A) => T) => (request: A) => Promise<T>,
-  checkTrip: (tripId: string) => void,
+  groupOf: (tripId: string) => FakeGroup,
 ) {
   const find = (id: string, reason = 'WISH_NOT_FOUND') => {
     const wish = wishes.find((candidate) => candidate.id === id);
@@ -162,7 +187,7 @@ export function fakeWishes(
 
   const service = {
     addWish: answer((request: { wishId: string; tripId: string; details?: WishDetails }) => {
-      checkTrip(request.tripId);
+      groupOf(request.tripId);
       const values = valuesOf(request.details);
       const existing = wishes.find((candidate) => candidate.id === request.wishId);
       if (existing !== undefined) {
@@ -211,7 +236,7 @@ export function fakeWishes(
 
   const board = {
     getWishBoard: answer((request: { tripId: string }) => {
-      checkTrip(request.tripId);
+      const group = groupOf(request.tripId);
       const ofTrip = wishes.filter((wish) => wish.tripId === request.tripId);
       return {
         columns: [...NEXT_STATUSES].map(([status, nextStatuses]) =>
@@ -222,7 +247,7 @@ export function fakeWishes(
             wishes: ofTrip
               .filter((wish) => wish.status === status)
               .sort((one, other) => scoreOf(other) - scoreOf(one))
-              .map(wishMessage),
+              .map((wish) => wishMessage(wish, group)),
           }),
         ),
       };
@@ -232,8 +257,14 @@ export function fakeWishes(
       if (request.status !== wish.status && NEXT_STATUSES.get(wish.status)?.includes(request.status) !== true) {
         throw refusal(Code.FailedPrecondition, 'STATUS_CHANGE_NOT_ALLOWED');
       }
-      if (request.status === WishStatus.REJECTED && isMustHave(wish) && !request.confirmed) {
-        throw refusal(Code.FailedPrecondition, 'REJECTION_NOT_CONFIRMED');
+      const group = groupOf(wish.tripId);
+      if (request.status !== wish.status && !request.confirmed) {
+        if (request.status === WishStatus.SELECTED && !isReadyToSelect(wish, group)) {
+          throw refusal(Code.FailedPrecondition, 'SELECTION_NOT_CONFIRMED');
+        }
+        if (request.status === WishStatus.REJECTED && (isMustHave(wish) || agreementOf(wish, group).isReached)) {
+          throw refusal(Code.FailedPrecondition, 'REJECTION_NOT_CONFIRMED');
+        }
       }
       wish.status = request.status;
       return {};

@@ -12,8 +12,8 @@ option csharp_namespace = "Voyager.Contracts.Trips.V1";
 // Refusals carry a google.rpc.ErrorInfo of the domain "voyager", whose reason the app translates:
 // - INVALID_ARGUMENT for a field that is refused, with its field in the metadata "field": NAME_REQUIRED, NAME_TOO_LONG,
 //   NICKNAME_TOO_LONG, DESCRIPTION_TOO_LONG, BIRTH_DATE_IN_THE_FUTURE, BIRTH_DATE_MALFORMED (not a full, existing
-//   date), AVATAR_NOT_AN_IMAGE, AVATAR_TOO_LARGE, ID_REQUIRED, ID_MALFORMED (an identifier to create that is not a
-//   UUID written with hyphens; an identifier that names something is just not found);
+//   date), AVATAR_NOT_AN_IMAGE, AVATAR_TOO_LARGE, AGREEMENT_THRESHOLD_OUT_OF_RANGE, ID_REQUIRED, ID_MALFORMED (an
+//   identifier to create that is not a UUID written with hyphens; an identifier that names something is just not found);
 // - NOT_FOUND: TRIP_NOT_FOUND (also for a trip of a group the caller is not in), TRAVELER_NOT_FOUND (also for a traveler
 //   the caller may not see or change), AVATAR_NOT_FOUND;
 // - PERMISSION_DENIED: NOT_A_MEMBER, NOT_THE_CREATOR, PROFILE_CANNOT_BE_DELETED;
@@ -46,8 +46,8 @@ service TravelerService {
   rpc GetTravelerAvatar(GetTravelerAvatarRequest) returns (GetTravelerAvatarResponse);
 }
 
-// The trips of the caller's groups. Any member sees them, renames them and changes their travelers; only the creator
-// of a trip deletes it.
+// The trips of the caller's groups. Any member sees them, renames them, changes their threshold of agreement and their
+// travelers; only the creator of a trip deletes it.
 service TripService {
   // Creates a trip in a group of the caller. The caller is its creator and, with a profile, its first traveler.
   rpc CreateTrip(CreateTripRequest) returns (CreateTripResponse);
@@ -57,6 +57,9 @@ service TripService {
   rpc GetTrip(GetTripRequest) returns (GetTripResponse);
   // Renames a trip. The last change wins.
   rpc RenameTrip(RenameTripRequest) returns (RenameTripResponse);
+  // Changes the threshold of agreement of a trip. The last change wins. The board of its wishes follows
+  // (WishBoardService): the app reads it again.
+  rpc ChangeAgreementThreshold(ChangeAgreementThresholdRequest) returns (ChangeAgreementThresholdResponse);
   // Deletes a trip for good. Only its creator may; its travelers stay.
   rpc DeleteTrip(DeleteTripRequest) returns (DeleteTripResponse);
   // Adds one of the caller's travelers to a trip, after the others. Adding one that is already there changes nothing.
@@ -124,6 +127,9 @@ message Trip {
   bool created_by_me = 4;
   // Identifiers of its travelers, once each, in the order they were added.
   repeated string traveler_ids = 5;
+  // Threshold of agreement: the part of the members of the group, in percent, who must agree with a wish before it is
+  // ready to be selected. From 1 to 100; 60 for a new trip.
+  int32 agreement_threshold = 6;
 }
 
 // Request of TravelerService.CreateMyProfile.
@@ -276,6 +282,20 @@ message RenameTripRequest {
 // Response of TripService.RenameTrip.
 message RenameTripResponse {
   // The renamed trip.
+  Trip trip = 1;
+}
+
+// Request of TripService.ChangeAgreementThreshold.
+message ChangeAgreementThresholdRequest {
+  // The trip.
+  string trip_id = 1;
+  // The new threshold, in percent, from 1 to 100.
+  int32 agreement_threshold = 2;
+}
+
+// Response of TripService.ChangeAgreementThreshold.
+message ChangeAgreementThresholdResponse {
+  // The changed trip.
   Trip trip = 1;
 }
 

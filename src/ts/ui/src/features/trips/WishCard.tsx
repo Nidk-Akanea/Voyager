@@ -1,5 +1,6 @@
-// A wish on the board: its text, its type, its note, its destination, who noted it, its score, what the members think of
-// it (spec of the board, "Le tableau", rule 3) and what holds them back, and what a member may do with it.
+// A wish on the board: its text, its type, whether it is ready to be selected, its note, its destination, who noted it,
+// its score, how many members agree, what they think of it (spec of the board, "Le tableau", rule 3) and what holds them
+// back, and what a member may do with it.
 import {
   Badge,
   Body1Strong,
@@ -18,6 +19,7 @@ import { useLocalization } from '@fluent/react';
 
 import { useNotedBy } from './useNotedBy';
 import { startWishDrag } from './wishDrag';
+import { WishAgreementText } from './WishAgreementText';
 import { kindMessageId } from './wishKinds';
 import { WishConcerns } from './WishConcerns';
 import { WishMenuItems, type WishMenuItemsProps } from './WishMenuItems';
@@ -94,7 +96,12 @@ export function WishCard({
     >
       <div>
         <Body1Strong>{wish.text}</Body1Strong>{' '}
-        <Badge appearance="tint">{l10n.getString(kindMessageId(wish.kind))}</Badge>
+        <Badge appearance="tint">{l10n.getString(kindMessageId(wish.kind))}</Badge>{' '}
+        {wish.isReadyToSelect && (
+          <Badge appearance="tint" color="success">
+            {l10n.getString('wishes-ready-to-select')}
+          </Badge>
+        )}
       </div>
       {wish.note !== '' && <Caption1 className={styles.note}>{wish.note}</Caption1>}
       {destination !== undefined && (
@@ -106,6 +113,11 @@ export function WishCard({
           score: wish.score,
         })}
       </Caption1Strong>
+      {wish.agreement !== undefined && (
+        <Caption1>
+          <WishAgreementText agreement={wish.agreement} messageId="wishes-agreement" />
+        </Caption1>
+      )}
       {wish.opinions.length > 0 && <WishOpinions opinions={wish.opinions} />}
       {wish.concerns.length > 0 && <WishConcerns concerns={wish.concerns} />}
       <div className={styles.actions}>

@@ -4,7 +4,7 @@ namespace Voyager.Core.Trips.UseCases;
 
 /// <summary>
 /// Shows the wishes of a trip as a board, to a member of its group: a column for each status, in each the wishes the
-/// members want the most first.
+/// members want the most first, each with how far the group agrees on it.
 /// </summary>
 /// <param name="wishes">Where the wishes are kept.</param>
 /// <param name="trips">Where the trips are kept.</param>
@@ -20,9 +20,15 @@ public sealed class GetWishBoard(IWishRepository wishes, ITripRepository trips, 
     public async Task<Result<IReadOnlyList<WishColumn>>> ExecuteAsync(Command command, CancellationToken cancellationToken)
     {
         var access = await TripAccess.FindVisibleAsync(trips, groups, command.Caller, command.Trip, cancellationToken);
-        return access.IsFailure
-            ? Result.Failure<IReadOnlyList<WishColumn>>(access.Error)
-            : Result.Success(WishBoard.Arrange(await wishes.ListByTripAsync(command.Trip, cancellationToken)));
+        if (access.IsFailure)
+        {
+            return Result.Failure<IReadOnlyList<WishColumn>>(access.Error);
+        }
+
+        var trip = access.Value;
+        var members = await groups.ListMembersAsync(trip.GroupId, cancellationToken);
+        var ofTrip = await wishes.ListByTripAsync(trip.Id, cancellationToken);
+        return Result.Success(WishBoard.Arrange(ofTrip, members, trip.AgreementThreshold));
     }
 
     #endregion Public Methods

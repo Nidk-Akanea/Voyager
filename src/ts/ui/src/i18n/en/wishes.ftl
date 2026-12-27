@@ -2,7 +2,7 @@
 ## docs/specs/projet-parcours-de-l-ebauche.md).
 
 wishes-title = Wishes
-wishes-intro = What the group would like to do. A few words are enough: the type and the note can wait. Every member of the group sees the wishes, may change them and give their opinion: what the group likes most comes at the top of each column. A wish is worked on before it is selected or rejected.
+wishes-intro = What the group would like to do. A few words are enough: the type and the note can wait. Every member of the group sees the wishes, may change them and give their opinion: what the group likes most comes at the top of each column. A wish is worked on before it is selected or rejected. It is ready to be selected once it has a type, no concern left and enough members in agreement.
 wishes-none = No wish yet.
 wishes-new-text = New wish
 wishes-add = Add the wish
@@ -34,6 +34,11 @@ wishes-column-title = { $status } ({ $count })
 
 wishes-score = Score: { $score }
 wishes-score-without-opinion = Score: { $score }, no opinion
+wishes-agreement = In agreement: { $agreeing } of { $members ->
+    [one] { $members } member
+   *[other] { $members } members
+}
+wishes-ready-to-select = Ready to be selected
 wishes-opinions = Opinions of the group
 wishes-opinion-count = { $opinion }: { $count }
 wishes-opinion-commented = { $member }: { $comment }
@@ -110,9 +115,24 @@ wishes-written-by = { $author }, on { $date }
 wishes-written-by-edited = { $author }, on { $date } (edited)
 wishes-written-by-former-member = Former member
 
+wishes-select = Select the wish
+wishes-select-title = Select “{ $text }”?
+wishes-select-not-ready = This wish is not ready to be selected yet:
+wishes-select-not-agreed = In agreement: { $agreeing } of { $members ->
+    [one] { $members } member
+   *[other] { $members } members
+}, while it takes { $threshold }%.
+wishes-select-without-kind = It is still “To classify”: its type is missing.
+wishes-select-ready = Nothing is missing any more: it is ready to be selected.
+wishes-select-keeps = The group may select it right now. It may come back to “To work on”.
+
 wishes-reject = Reject the wish
 wishes-reject-title = Reject “{ $text }”?
 wishes-reject-must-have = This wish is a must-have for:
+wishes-reject-agreed = In agreement: { $agreeing } of { $members ->
+    [one] { $members } member
+   *[other] { $members } members
+}. That is enough to select this wish.
 wishes-reject-keeps = It is better to talk about it first. The rejected wish stays on the board, and may come back.
 
 wishes-attached-to = Attached to “{ $destination }”

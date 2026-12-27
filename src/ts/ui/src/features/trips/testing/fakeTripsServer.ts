@@ -41,6 +41,8 @@ export interface StoredTrip {
   id: string;
   name: string;
   createdByMe: boolean;
+  /** 60 unless the test says otherwise, as for a new trip. */
+  agreementThreshold?: number;
   travelerIds: string[];
 }
 
@@ -51,6 +53,8 @@ export interface StoredTrip {
 export interface FakeTripsServer {
   readonly travelers: StoredTraveler[];
   readonly trips: StoredTrip[];
+  /** How many members the group has. */
+  memberCount: number;
   /** From the oldest. */
   readonly wishes: StoredWish[];
   nextFailure?: ConnectError;
@@ -71,12 +75,17 @@ function travelerMessage(traveler: StoredTraveler): Traveler {
   });
 }
 
+function thresholdOf(trip: StoredTrip): number {
+  return trip.agreementThreshold ?? 60;
+}
+
 function tripMessage(trip: StoredTrip): Trip {
   return create(TripSchema, {
     tripId: trip.id,
     groupId: GROUP_ID,
     name: trip.name,
     createdByMe: trip.createdByMe,
+    agreementThreshold: thresholdOf(trip),
     travelerIds: [...trip.travelerIds],
   });
 }
@@ -86,6 +95,7 @@ export function fakeTripsServer(): FakeTripsServer {
   const server: FakeTripsServer = {
     travelers: [],
     trips: [],
+    memberCount: 5,
     wishes: [],
     clients: undefined as unknown as VoyagerClients,
   };
@@ -151,9 +161,10 @@ export function fakeTripsServer(): FakeTripsServer {
     return travelerMessage(traveler);
   };
 
-  const wishes = fakeWishes(server.wishes, answer, (tripId) => {
-    findTrip(tripId);
-  });
+  const wishes = fakeWishes(server.wishes, answer, (tripId) => ({
+    members: server.memberCount,
+    threshold: thresholdOf(findTrip(tripId)),
+  }));
   const clients = {
     accounts: {
       getMyAccount: answer(() =>
@@ -243,6 +254,14 @@ export function fakeTripsServer(): FakeTripsServer {
       renameTrip: answer((request: { tripId: string; name: string }) => {
         const trip = findTrip(request.tripId);
         trip.name = checkName(request.name);
+        return { trip: tripMessage(trip) };
+      }),
+      changeAgreementThreshold: answer((request: { tripId: string; agreementThreshold: number }) => {
+        const trip = findTrip(request.tripId);
+        if (request.agreementThreshold < 1 || request.agreementThreshold > 100) {
+          throw refusal(Code.InvalidArgument, 'AGREEMENT_THRESHOLD_OUT_OF_RANGE');
+        }
+        trip.agreementThreshold = request.agreementThreshold;
         return { trip: tripMessage(trip) };
       }),
       deleteTrip: answer((request: { tripId: string }) => {

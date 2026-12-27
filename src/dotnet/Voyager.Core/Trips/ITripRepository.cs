@@ -19,6 +19,16 @@ public interface ITripRepository
     /// <returns>A task that ends once the traveler is in the trip.</returns>
     Task AddTravelerAsync(TripId trip, TravelerId traveler, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Changes the threshold of agreement of a trip, and only that. It waits for the changes of the wishes of the trip,
+    /// and the other way round: none is decided on a threshold that is no longer there. The last writing wins.
+    /// </summary>
+    /// <param name="trip">The trip. Nothing happens when it is gone.</param>
+    /// <param name="threshold">The new threshold, already checked.</param>
+    /// <param name="cancellationToken">Stops the writing.</param>
+    /// <returns>A task that ends once the threshold is changed.</returns>
+    Task ChangeAgreementThresholdAsync(TripId trip, int threshold, CancellationToken cancellationToken);
+
     /// <summary>Deletes a trip and, in the same change, its wishes, which only make sense for it. Its travelers stay.</summary>
     /// <param name="id">The trip.</param>
     /// <param name="cancellationToken">Stops the writing.</param>
