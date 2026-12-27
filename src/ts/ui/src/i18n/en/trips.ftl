@@ -45,6 +45,9 @@ trips-trips-traveler-count =
 
 trips-trip-name = Name of the trip
 trips-trip-rename = Rename
+trips-trip-agreement-threshold = Agreement threshold for the wishes
+trips-trip-agreement-threshold-hint = Part of the members of the group who must agree with a wish before it is ready to be selected.
+trips-trip-change-agreement-threshold = Change the threshold
 trips-trip-delete = Delete this trip
 trips-trip-delete-title = Delete “{ $name }”?
 trips-trip-delete-warning = This is final: the trip and its wishes will disappear for the whole group. Its travelers stay.
@@ -66,6 +69,7 @@ trips-refused-birth-date-in-the-future = The birth date is in the future.
 trips-refused-birth-date-malformed = The birth date is incomplete or does not exist.
 trips-refused-avatar-not-an-image = The avatar must be a PNG, JPEG or WebP image.
 trips-refused-avatar-too-large = The avatar is larger than 2 MB.
+trips-refused-agreement-threshold-out-of-range = The agreement threshold is a whole number, from 1 to 100.
 trips-refused-trip-not-found = This trip no longer exists.
 trips-refused-traveler-not-found = This traveler no longer exists, or is not yours.
 trips-refused-not-a-member = You are not a member of this group.

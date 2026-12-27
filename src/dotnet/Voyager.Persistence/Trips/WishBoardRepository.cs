@@ -22,21 +22,36 @@ public sealed class WishBoardRepository(VoyagerDbContext database) : IWishBoardR
     #region Public Methods
 
     /// <inheritdoc />
-    public Task<bool> ChangeStatusAsync(WishId wish, WishStatus status, bool confirmed, CancellationToken cancellationToken) =>
-        _table.ChangeAsync(
+    public async Task<Result<Unit>> ChangeStatusAsync(
+        WishId wish,
+        Func<Wish, int, Result<WishStatus>> decide,
+        CancellationToken cancellationToken)
+    {
+        // What is said when the change finds no wish to decide on.
+        var outcome = Result.Failure<WishStatus>(TripsErrors.WishNotFound);
+        await _table.ChangeAsync(
             wish,
             async found =>
             {
-                if (!found.Standing.CanBecome(status) || (!confirmed && found.Standing.NeedsConfirmation(status)))
+                // Read under the lock of the trip, which a change of the threshold waits for.
+                var threshold = await database.Trips
+                    .Where(row => row.Id == found.TripId.Value)
+                    .Select(row => row.AgreementThreshold)
+                    .SingleAsync(cancellationToken);
+                outcome = decide(found, threshold);
+                if (outcome.IsFailure)
                 {
                     return false;
                 }
 
+                var status = outcome.Value;
                 await database.Wishes.Where(row => row.Id == wish.Value)
                     .ExecuteUpdateAsync(changes => changes.SetProperty(row => row.Status, status), cancellationToken);
                 return true;
             },
             cancellationToken);
+        return outcome.IsSuccess ? Result.Success() : Result.Failure<Unit>(outcome.Error);
+    }
 
     /// <inheritdoc />
     public Task<bool> GiveOpinionAsync(WishId wish, WishOpinion opinion, CancellationToken cancellationToken) =>

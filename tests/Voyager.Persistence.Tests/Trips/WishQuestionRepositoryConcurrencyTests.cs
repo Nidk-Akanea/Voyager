@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using NodaTime;
 
 using Voyager.Core.Shared;
+using Voyager.Core.Tests.Contracts;
 using Voyager.Core.Trips;
 using Voyager.Persistence.Tests.Support;
 using Voyager.Persistence.Trips;
@@ -87,7 +88,7 @@ public sealed class WishQuestionRepositoryConcurrencyTests
                     refused = result.IsFailure && result.Error == TripsErrors.NotBeingWorkedOn;
                     return result.IsSuccess;
                 },
-                () => _database.WishBoard.ChangeStatusAsync(wish, WishStatus.Selected, confirmed: false, CancellationToken.None));
+                () => _database.WishBoard.ChangeStatusAsync(wish, WishStatus.Selected, confirmed: true, CancellationToken.None));
 
             (await FindAsync(wish)).Answers.Should().HaveCount(refused ? 0 : 1, $"attempt {attempt}");
         }

@@ -81,18 +81,25 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
         return Result.Success();
     }
 
-    public async Task<bool> ChangeStatusAsync(WishId wish, WishStatus status, bool confirmed, CancellationToken cancellationToken)
+    public async Task<Result<Unit>> ChangeStatusAsync(
+        WishId wish,
+        Func<Wish, int, Result<WishStatus>> decide,
+        CancellationToken cancellationToken)
     {
         await OtherMemberAsync();
-        if (Find(wish) is not { } found
-            || !found.Standing.CanBecome(status)
-            || (!confirmed && found.Standing.NeedsConfirmation(status)))
+        if (Find(wish) is not { } found)
         {
-            return false;
+            return Result.Failure<Unit>(TripsErrors.WishNotFound);
         }
 
-        Replace(With(found, new WishStanding(status, found.Standing.Opinions, found.Standing.Questions)));
-        return true;
+        var decided = decide(found, trips.Find(found.TripId)!.AgreementThreshold);
+        if (decided.IsFailure)
+        {
+            return Result.Failure<Unit>(decided.Error);
+        }
+
+        Replace(With(found, new WishStanding(decided.Value, found.Standing.Opinions, found.Standing.Questions)));
+        return Result.Success();
     }
 
     public async Task<Result<Unit>> DeleteAsync(

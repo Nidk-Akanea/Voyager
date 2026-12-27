@@ -47,6 +47,7 @@ internal static class TripsMapping
             GroupId = trip.GroupId.Value,
             CreatorId = trip.CreatorId.Value,
             Name = trip.Name,
+            AgreementThreshold = trip.AgreementThreshold,
         };
 
     public static Trip ToTrip(TripRow row, IEnumerable<Guid> travelers) =>
@@ -55,6 +56,7 @@ internal static class TripsMapping
             new GroupId(row.GroupId),
             new UserId(row.CreatorId),
             row.Name,
+            row.AgreementThreshold,
             travelers.Select(id => new TravelerId(id)));
 
     public static WishAnswer ToAnswer(WishAnswerRow row) =>

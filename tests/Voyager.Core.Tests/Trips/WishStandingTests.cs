@@ -75,15 +75,24 @@ public sealed class WishStandingTests
     }
 
     [TestMethod]
-    [DataRow(WishStatus.ToWorkOn, WishStatus.Rejected, WishOpinionLevel.MustHave, true)]
-    [DataRow(WishStatus.Rejected, WishStatus.Rejected, WishOpinionLevel.MustHave, false)]
-    [DataRow(WishStatus.New, WishStatus.ToWorkOn, WishOpinionLevel.MustHave, false)]
-    [DataRow(WishStatus.ToWorkOn, WishStatus.Selected, WishOpinionLevel.MustHave, false)]
-    [DataRow(WishStatus.Rejected, WishStatus.ToWorkOn, WishOpinionLevel.MustHave, false)]
-    [DataRow(WishStatus.ToWorkOn, WishStatus.Rejected, WishOpinionLevel.LoveIt, false)]
-    public void NeedsConfirmation_OnlyToRejectAMustHave(WishStatus from, WishStatus to, WishOpinionLevel level, bool expected)
+    [DataRow(WishOpinionLevel.MustHave, true)]
+    [DataRow(WishOpinionLevel.LoveIt, true)]
+    [DataRow(WishOpinionLevel.FineByMe, true)]
+    [DataRow(WishOpinionLevel.YesBut, false)]
+    [DataRow(WishOpinionLevel.NotForMe, false)]
+    public void AgreementOf_EachLevel_CountsOnlyThoseWhoAgree(WishOpinionLevel level, bool agrees)
     {
-        Standing(from, (_memberB, level)).NeedsConfirmation(to).Should().Be(expected);
+        var standing = Standing(WishStatus.ToWorkOn, (_memberB, level));
+
+        standing.AgreementOf(Group(_me, _memberB), 60).Should().Be(new WishAgreement(agrees ? 1 : 0, 2, 60));
+    }
+
+    [TestMethod]
+    public void AgreementOf_MemberWhoLeft_CountsNeitherAmongThoseWhoAgreeNorInTheTotal()
+    {
+        var standing = Standing(WishStatus.ToWorkOn, (_me, WishOpinionLevel.LoveIt), (_memberB, WishOpinionLevel.MustHave));
+
+        standing.AgreementOf(Group(_me), 60).Should().Be(new WishAgreement(1, 1, 60));
     }
 
     [TestMethod]
@@ -153,6 +162,8 @@ public sealed class WishStandingTests
     #endregion Public Methods
 
     #region Private Methods
+
+    private static HashSet<UserId> Group(params UserId[] members) => [.. members];
 
     private static WishQuestion Question(string text, int minutes = 0, WishQuestionId? id = null) =>
         WishQuestion.Create(id ?? WishQuestionId.New(), _me, Instant.FromUtc(2026, 12, 26, 9, minutes), text).Value;

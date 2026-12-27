@@ -57,13 +57,19 @@ public static class WishBoard
     /// Puts the wishes of a trip in their columns.
     /// </summary>
     /// <param name="wishes">The wishes of one trip, in any order.</param>
+    /// <param name="members">The members of its group.</param>
+    /// <param name="agreementThreshold">The threshold of the trip (<see cref="Trip.AgreementThreshold"/>).</param>
     /// <returns>
     /// Every column, even empty, from new to rejected. In each, the highest score comes first and, for the same score,
     /// the oldest wish: the order is the same for all the members.
     /// </returns>
-    public static IReadOnlyList<WishColumn> Arrange(IEnumerable<Wish> wishes)
+    public static IReadOnlyList<WishColumn> Arrange(
+        IEnumerable<Wish> wishes,
+        IReadOnlySet<UserId> members,
+        int agreementThreshold)
     {
         ArgumentNullException.ThrowIfNull(wishes);
+        ArgumentNullException.ThrowIfNull(members);
         var byStatus = wishes.ToLookup(wish => wish.Standing.Status);
         return
         [
@@ -74,7 +80,8 @@ public static class WishBoard
                     .. byStatus[status]
                         .OrderByDescending(wish => wish.Standing.Score)
                         .ThenBy(wish => wish.CreatedAt)
-                        .ThenBy(wish => wish.Id.Value),
+                        .ThenBy(wish => wish.Id.Value)
+                        .Select(wish => new BoardWish(wish, wish.Standing.AgreementOf(members, agreementThreshold))),
                 ])),
         ];
     }

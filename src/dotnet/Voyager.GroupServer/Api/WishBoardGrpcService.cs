@@ -60,7 +60,7 @@ public sealed partial class WishBoardGrpcService(
                 {
                     Status = TripsMessages.ToMessage(column.Status),
                     NextStatuses = { column.NextStatuses.Select(TripsMessages.ToMessage) },
-                    Wishes = { column.Wishes.Select(wish => TripsMessages.ToMessage(wish, caller, accounts.DisplayNameOf)) },
+                    Wishes = { column.Wishes.Select(shown => TripsMessages.ToMessage(shown, caller, accounts.DisplayNameOf)) },
                 }),
             },
         };

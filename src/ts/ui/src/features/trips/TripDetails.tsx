@@ -1,11 +1,12 @@
-// A trip: its name, its travelers in full and its wishes; any member renames it and changes them, only its creator
-// deletes it (spec of the trip and its travelers, the trip, rules 3 and 4; spec of the wishes).
+// A trip: its name, its threshold of agreement, its travelers in full and its wishes; any member changes them, only its
+// creator deletes it (spec of the trip and its travelers, the trip, rules 3 and 4; spec of the wishes; spec of the draft).
 import { Body1, Button, mergeClasses, MessageBar, MessageBarBody, Spinner, Title2 } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import { useState } from 'react';
 
 import { useRemoveTravelerFromTrip, useTrip } from './api';
 import { AddTravelersToTrip } from './AddTravelersToTrip';
+import { AgreementThresholdForm } from './AgreementThresholdForm';
 import { DeleteTripDialog } from './DeleteTripDialog';
 import { FailureBar } from './FailureBar';
 import { isTripNotFound } from './failures';
@@ -52,6 +53,7 @@ export function TripDetails({ tripId, onClose }: TripDetailsProps) {
           <div className={styles.content}>
             <Title2 as="h1">{trip.data.trip.name}</Title2>
             <RenameTripForm trip={trip.data.trip} />
+            <AgreementThresholdForm trip={trip.data.trip} />
             {trip.data.trip.createdByMe && (
               <div>
                 <Button

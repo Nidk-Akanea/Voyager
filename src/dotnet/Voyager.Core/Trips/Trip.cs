@@ -10,6 +10,15 @@ public sealed class Trip
 {
     #region Fields
 
+    /// <summary>The threshold of agreement of a new trip, in percent.</summary>
+    public const int DEFAULT_AGREEMENT_THRESHOLD = 60;
+
+    /// <summary>The highest threshold of agreement: every member.</summary>
+    public const int MAXIMUM_AGREEMENT_THRESHOLD = 100;
+
+    /// <summary>The lowest threshold of agreement, in percent.</summary>
+    public const int MINIMUM_AGREEMENT_THRESHOLD = 1;
+
     /// <summary>The most characters of a name.</summary>
     public const int MAXIMUM_NAME_LENGTH = 100;
 
@@ -19,12 +28,19 @@ public sealed class Trip
 
     #region Private Constructors
 
-    private Trip(TripId id, GroupId groupId, UserId creatorId, string name, TravelerId[] travelers)
+    private Trip(
+        TripId id,
+        GroupId groupId,
+        UserId creatorId,
+        string name,
+        int agreementThreshold,
+        TravelerId[] travelers)
     {
         Id = id;
         GroupId = groupId;
         CreatorId = creatorId;
         Name = name;
+        AgreementThreshold = agreementThreshold;
         _travelers = travelers;
         Travelers = Array.AsReadOnly(travelers);
     }
@@ -32,6 +48,11 @@ public sealed class Trip
     #endregion Private Constructors
 
     #region Properties
+
+    /// <summary>
+    /// The part of the members of the group, in percent, who must agree with a wish before it is ready to be selected.
+    /// </summary>
+    public int AgreementThreshold { get; }
 
     /// <summary>The member who created the trip: the only one who deletes it.</summary>
     public UserId CreatorId { get; }
@@ -70,7 +91,8 @@ public sealed class Trip
         }
 
         TravelerId[] travelers = creatorTraveler is { } first ? [first] : [];
-        return Result.Success(new Trip(id, groupId, creatorId, checkedName.Value!, travelers));
+        return Result.Success(
+            new Trip(id, groupId, creatorId, checkedName.Value!, DEFAULT_AGREEMENT_THRESHOLD, travelers));
     }
 
     /// <summary>
@@ -80,10 +102,30 @@ public sealed class Trip
     /// <param name="groupId">The group.</param>
     /// <param name="creatorId">The creator.</param>
     /// <param name="name">The name.</param>
+    /// <param name="agreementThreshold">The threshold of agreement, in percent.</param>
     /// <param name="travelers">The travelers, in the order they were added.</param>
     /// <returns>The trip.</returns>
-    public static Trip Restore(TripId id, GroupId groupId, UserId creatorId, string name, IEnumerable<TravelerId> travelers) =>
-        new(id, groupId, creatorId, name, [.. travelers]);
+    public static Trip Restore(
+        TripId id,
+        GroupId groupId,
+        UserId creatorId,
+        string name,
+        int agreementThreshold,
+        IEnumerable<TravelerId> travelers) =>
+        new(id, groupId, creatorId, name, agreementThreshold, [.. travelers]);
+
+    /// <summary>
+    /// Changes the threshold of agreement of the group.
+    /// </summary>
+    /// <param name="threshold">The new threshold, in percent.</param>
+    /// <returns>
+    /// The trip with the threshold; or why it is refused: below <see cref="MINIMUM_AGREEMENT_THRESHOLD"/> or above
+    /// <see cref="MAXIMUM_AGREEMENT_THRESHOLD"/>.
+    /// </returns>
+    public Result<Trip> ChangeAgreementThreshold(int threshold) =>
+        threshold is < MINIMUM_AGREEMENT_THRESHOLD or > MAXIMUM_AGREEMENT_THRESHOLD
+            ? Result.Failure<Trip>(TripsErrors.Invalid(TripsErrors.AGREEMENT_THRESHOLD_FIELD, TripsErrors.OUT_OF_RANGE))
+            : Result.Success(new Trip(Id, GroupId, CreatorId, Name, threshold, _travelers));
 
     /// <summary>Whether a traveler is in the trip.</summary>
     /// <param name="travelerId">The traveler.</param>
@@ -100,20 +142,20 @@ public sealed class Trip
         var checkedName = ValidateName(name);
         return checkedName.IsFailure
             ? Result.Failure<Trip>(checkedName.Error)
-            : Result.Success(new Trip(Id, GroupId, CreatorId, checkedName.Value!, _travelers));
+            : Result.Success(new Trip(Id, GroupId, CreatorId, checkedName.Value!, AgreementThreshold, _travelers));
     }
 
     /// <summary>Adds a traveler, after the others.</summary>
     /// <param name="travelerId">The traveler.</param>
     /// <returns>The trip with the traveler; this same trip when it was already there.</returns>
     public Trip WithTraveler(TravelerId travelerId) =>
-        Includes(travelerId) ? this : new Trip(Id, GroupId, CreatorId, Name, [.. _travelers, travelerId]);
+        Includes(travelerId) ? this : With([.. _travelers, travelerId]);
 
     /// <summary>Takes a traveler out; the others keep their order.</summary>
     /// <param name="travelerId">The traveler.</param>
     /// <returns>The trip without the traveler; this same trip when it was not there.</returns>
     public Trip WithoutTraveler(TravelerId travelerId) =>
-        Includes(travelerId) ? new Trip(Id, GroupId, CreatorId, Name, [.. _travelers.Where(other => other != travelerId)]) : this;
+        Includes(travelerId) ? With([.. _travelers.Where(other => other != travelerId)]) : this;
 
     #endregion Public Methods
 
@@ -121,6 +163,9 @@ public sealed class Trip
 
     private static Result<string?> ValidateName(string? name) =>
         TextField.Validate(name, TripsErrors.NAME_FIELD, MAXIMUM_NAME_LENGTH, required: true);
+
+    private Trip With(TravelerId[] travelers) =>
+        new(Id, GroupId, CreatorId, Name, AgreementThreshold, travelers);
 
     #endregion Private Methods
 }

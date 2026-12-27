@@ -37,5 +37,9 @@ public sealed class DevelopmentAccounts : IGroupMembership
     public Task<bool> IsMemberAsync(UserId user, GroupId group, CancellationToken cancellationToken) =>
         Task.FromResult(user == _account && group == _group);
 
+    /// <inheritdoc />
+    public Task<IReadOnlySet<UserId>> ListMembersAsync(GroupId group, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlySet<UserId>>(group == _group ? new HashSet<UserId> { _account } : []);
+
     #endregion Public Methods
 }

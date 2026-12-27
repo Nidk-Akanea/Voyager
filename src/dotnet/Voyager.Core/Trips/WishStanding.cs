@@ -83,6 +83,20 @@ public sealed class WishStanding
         status == WishStatus.ToWorkOn ? [WishStatus.Selected, WishStatus.Rejected] : [WishStatus.ToWorkOn];
 
     /// <summary>
+    /// How far the group agrees on the wish. Only its present members count: neither the opinion of one who left, nor
+    /// the travelers who are not members.
+    /// </summary>
+    /// <param name="members">The members of the group.</param>
+    /// <param name="threshold">The threshold of the trip (<see cref="Trip.AgreementThreshold"/>).</param>
+    /// <returns>How many agree, among how many.</returns>
+    public WishAgreement AgreementOf(IReadOnlySet<UserId> members, int threshold)
+    {
+        ArgumentNullException.ThrowIfNull(members);
+        var agreeing = Opinions.Count(opinion => opinion.IsAgreement && members.Contains(opinion.MemberId));
+        return new WishAgreement(agreeing, members.Count, threshold);
+    }
+
+    /// <summary>
     /// Adds an answer to a question, which only changes while the group works on the wish. Sent again, the same answer
     /// changes nothing, wherever the wish was moved since: only the reply to the first sending was lost.
     /// </summary>
@@ -160,15 +174,6 @@ public sealed class WishStanding
             ? Result.Success(found)
             : Result.Failure<WishQuestion>(TripsErrors.QuestionNotFound);
     }
-
-    /// <summary>
-    /// Whether a member must confirm this change of status: rejecting what someone cannot do without. The group talks
-    /// about it first.
-    /// </summary>
-    /// <param name="next">The status asked for.</param>
-    /// <returns>True when the change needs to be confirmed.</returns>
-    public bool NeedsConfirmation(WishStatus next) =>
-        next == WishStatus.Rejected && Status != WishStatus.Rejected && IsMustHave;
 
     /// <summary>The opinion of a member.</summary>
     /// <param name="member">The member.</param>

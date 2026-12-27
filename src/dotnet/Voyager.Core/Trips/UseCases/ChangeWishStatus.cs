@@ -4,8 +4,9 @@ namespace Voyager.Core.Trips.UseCases;
 
 /// <summary>
 /// Changes the status of a wish: moves it to another column of the board, one that follows its own
-/// (<see cref="WishStanding.CanBecome"/>). Any member of the group of its trip may. Rejecting a wish someone cannot do
-/// without must be confirmed. The wishes attached to a destination keep their own status.
+/// (<see cref="WishStanding.CanBecome"/>). Any member of the group of its trip may. Selecting a wish that is not ready must
+/// be confirmed, and so must rejecting one someone cannot do without or enough members agree with. The wishes attached to
+/// a destination keep their own status.
 /// </summary>
 /// <param name="wishes">Where the wishes are kept.</param>
 /// <param name="board">Where their standing is kept.</param>
@@ -24,7 +25,8 @@ public sealed class ChangeWishStatus(
     /// <param name="cancellationToken">Stops the work.</param>
     /// <returns>
     /// Nothing; or why it is refused: wish not found, a status that does not exist,
-    /// <see cref="TripsErrors.StatusChangeNotAllowed"/> or <see cref="TripsErrors.RejectionNotConfirmed"/>.
+    /// <see cref="TripsErrors.StatusChangeNotAllowed"/>, <see cref="TripsErrors.SelectionNotConfirmed"/> or
+    /// <see cref="TripsErrors.RejectionNotConfirmed"/>.
     /// </returns>
     public async Task<Result<Unit>> ExecuteAsync(Command command, CancellationToken cancellationToken)
     {
@@ -39,23 +41,18 @@ public sealed class ChangeWishStatus(
             return Result.Failure<Unit>(TripsErrors.Invalid(TripsErrors.STATUS_FIELD, TripsErrors.MALFORMED));
         }
 
-        if (await board.ChangeStatusAsync(command.Id, command.Status, command.Confirmed, cancellationToken))
-        {
-            return Result.Success();
-        }
-
-        // Finds why: the wish was deleted meanwhile, the change must be confirmed, or it is not on the path. The last one
-        // is also the answer when another member's change has just removed the reason: the caller reads the board again.
-        var wish = await wishes.FindAsync(command.Id, cancellationToken);
-        if (wish is null)
+        // Deleted meanwhile, the trip took its wishes with it.
+        if (await trips.FindAsync(access.Value.TripId, cancellationToken) is not { } trip)
         {
             return Result.Failure<Unit>(TripsErrors.WishNotFound);
         }
 
-        var isToConfirm = !command.Confirmed
-            && wish.Standing.CanBecome(command.Status)
-            && wish.Standing.NeedsConfirmation(command.Status);
-        return Result.Failure<Unit>(isToConfirm ? TripsErrors.RejectionNotConfirmed : TripsErrors.StatusChangeNotAllowed);
+        var members = await groups.ListMembersAsync(trip.GroupId, cancellationToken);
+        return await board.ChangeStatusAsync(
+            command.Id,
+            (wish, threshold) =>
+                wish.DecideStatus(command.Status, wish.Standing.AgreementOf(members, threshold), command.Confirmed),
+            cancellationToken);
     }
 
     #endregion Public Methods
@@ -66,7 +63,7 @@ public sealed class ChangeWishStatus(
     /// <param name="Caller">The member who asks.</param>
     /// <param name="Id">The wish.</param>
     /// <param name="Status">Its new status.</param>
-    /// <param name="Confirmed">Whether the member confirmed the rejection of a wish someone cannot do without.</param>
+    /// <param name="Confirmed">Whether the member confirmed the change, once told what speaks against it.</param>
     public sealed record Command(UserId Caller, WishId Id, WishStatus Status, bool Confirmed);
 
     #endregion Types

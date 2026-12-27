@@ -12,6 +12,9 @@ public static class TripsErrors
     /// <summary>The field of the identifier of a traveler, a trip, a wish, a question or an answer.</summary>
     public const string ID_FIELD = "id";
 
+    /// <summary>The field of the threshold of agreement of a trip.</summary>
+    public const string AGREEMENT_THRESHOLD_FIELD = "agreement-threshold";
+
     /// <summary>The field of the name of a traveler or of a trip.</summary>
     public const string NAME_FIELD = "name";
 
@@ -75,6 +78,9 @@ public static class TripsErrors
     /// </summary>
     public const string IN_THE_FUTURE = "in-the-future";
 
+    /// <summary>The number is under the lowest allowed, or over the highest.</summary>
+    public const string OUT_OF_RANGE = "out-of-range";
+
     /// <summary>
     /// The value cannot be read: an identifier to create that is not a UUID, a date that is not a full, existing one, a
     /// type or a status of wish or an opinion that does not exist, a place in a list before the first.
@@ -132,9 +138,16 @@ public static class TripsErrors
     public static readonly Error QuestionNotFound = new(ErrorKind.NotFound, "question-not-found");
 
     /// <summary>
-    /// A member cannot do without the wish: rejecting it must be confirmed, once the caller was told for whom.
+    /// A member cannot do without the wish, or enough members agree with it: rejecting it must be confirmed, once the
+    /// caller was told for whom, or how many.
     /// </summary>
     public static readonly Error RejectionNotConfirmed = new(ErrorKind.RuleBroken, "rejection-not-confirmed");
+
+    /// <summary>
+    /// The wish is not ready to be selected (<see cref="Wish.IsReadyToSelect"/>): selecting it must be confirmed, once
+    /// the caller was told what is missing.
+    /// </summary>
+    public static readonly Error SelectionNotConfirmed = new(ErrorKind.RuleBroken, "selection-not-confirmed");
 
     /// <summary>
     /// The wish cannot take this status from the one it has (<see cref="WishStanding.CanBecome"/>): it is worked on before
@@ -166,7 +179,7 @@ public static class TripsErrors
     /// <summary>An invalid field.</summary>
     /// <param name="field">The field, one of the <c>_FIELD</c> constants.</param>
     /// <param name="reason">Why, one of <see cref="REQUIRED"/>, <see cref="TOO_LONG"/>, <see cref="NOT_AN_IMAGE"/>,
-    /// <see cref="TOO_LARGE"/>, <see cref="IN_THE_FUTURE"/> and <see cref="MALFORMED"/>.</param>
+    /// <see cref="TOO_LARGE"/>, <see cref="IN_THE_FUTURE"/>, <see cref="OUT_OF_RANGE"/> and <see cref="MALFORMED"/>.</param>
     /// <returns>The error, whose code is the field and the reason, such as <c>name-required</c>.</returns>
     public static Error Invalid(string field, string reason) => new(ErrorKind.Invalid, $"{field}-{reason}", field);
 

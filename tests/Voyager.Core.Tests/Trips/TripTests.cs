@@ -238,15 +238,62 @@ public sealed class TripTests
         var group = GroupId.New();
         var creator = UserId.New();
 
-        var trip = Trip.Restore(id, group, creator, "Summer in Brittany", [second, first]);
+        var trip = Trip.Restore(id, group, creator, "Summer in Brittany", 75, [second, first]);
 
         trip.Id.Should().Be(id);
         trip.GroupId.Should().Be(group);
         trip.CreatorId.Should().Be(creator);
+        trip.AgreementThreshold.Should().Be(75);
         trip.Travelers.Should().Equal(second, first);
     }
 
     #endregion Travelers
+
+    #region Agreement threshold
+
+    [TestMethod]
+    public void Create_NewTrip_AsksForSixtyPercent()
+    {
+        Create("Summer in Brittany").ShouldSucceed().AgreementThreshold.Should().Be(60);
+    }
+
+    [TestMethod]
+    [DataRow(1)]
+    [DataRow(80)]
+    [DataRow(100)]
+    public void ChangeAgreementThreshold_Allowed_ChangesNothingElse(int threshold)
+    {
+        var trip = new TripBuilder().WithTravelers(TravelerId.New()).Build();
+
+        var changed = trip.ChangeAgreementThreshold(threshold).ShouldSucceed();
+
+        changed.Should().BeEquivalentTo(trip, options => options.Excluding(other => other.AgreementThreshold));
+        changed.AgreementThreshold.Should().Be(threshold);
+    }
+
+    [TestMethod]
+    [DataRow(-1)]
+    [DataRow(0)]
+    [DataRow(101)]
+    [DataRow(int.MaxValue)]
+    public void ChangeAgreementThreshold_OutOfRange_IsRefused(int threshold)
+    {
+        new TripBuilder().Build().ChangeAgreementThreshold(threshold)
+            .ShouldFailWith(TripsErrors.Invalid(TripsErrors.AGREEMENT_THRESHOLD_FIELD, TripsErrors.OUT_OF_RANGE));
+    }
+
+    [TestMethod]
+    public void OtherChanges_KeepTheAgreementThreshold()
+    {
+        var traveler = TravelerId.New();
+        var trip = new TripBuilder().WithAgreementThreshold(80).Build();
+
+        trip.Rename("Brittany 2027").Value.AgreementThreshold.Should().Be(80);
+        trip.WithTraveler(traveler).AgreementThreshold.Should().Be(80);
+        trip.WithTraveler(traveler).WithoutTraveler(traveler).AgreementThreshold.Should().Be(80);
+    }
+
+    #endregion Agreement threshold
 
     #endregion Public Methods
 

@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { Code, ConnectError } from '@voyager/grpc-client';
 
-import { failureMessageId, isRejectionNotConfirmed, isTooManyMustHaves, isTripNotFound } from './failures';
+import {
+  failureMessageId,
+  isRejectionNotConfirmed,
+  isSelectionNotConfirmed,
+  isTooManyMustHaves,
+  isTripNotFound,
+} from './failures';
 import { refusal } from './testing/fakeTripsServer';
 
 describe('failureMessageId', () => {
@@ -58,9 +64,11 @@ describe('isTripNotFound', () => {
 describe('the refusals of the board', () => {
   it('are told apart', () => {
     const notConfirmed = refusal(Code.FailedPrecondition, 'REJECTION_NOT_CONFIRMED');
+    const notSelected = refusal(Code.FailedPrecondition, 'SELECTION_NOT_CONFIRMED');
     const tooMany = refusal(Code.FailedPrecondition, 'TOO_MANY_MUST_HAVES');
 
     expect([isRejectionNotConfirmed(notConfirmed), isRejectionNotConfirmed(tooMany)]).toEqual([true, false]);
+    expect([isSelectionNotConfirmed(notSelected), isSelectionNotConfirmed(notConfirmed)]).toEqual([true, false]);
     expect([isTooManyMustHaves(tooMany), isTooManyMustHaves(notConfirmed)]).toEqual([true, false]);
   });
 });

@@ -76,6 +76,20 @@ public sealed class MigrationTests
     }
 
     [TestMethod]
+    public async Task Migrate_TripMadeBeforeTheAgreement_AsksForSixtyPercent()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        await using var context = database.CreateContext();
+        var trip = await database.SeedAsync(new TripBuilder().WithAgreementThreshold(80).Build());
+
+        // Back to the tables before the threshold, which forgets it, then forward again.
+        await context.Database.MigrateAsync("WishQuestions");
+        await context.Database.MigrateAsync();
+
+        (await database.Trips.FindAsync(trip.Id, CancellationToken.None))!.AgreementThreshold.Should().Be(60);
+    }
+
+    [TestMethod]
     public async Task Migrate_WishesNotedBeforeTheBoard_BecomeNewWithoutOpinions()
     {
         await using var database = await TestDatabase.CreateAsync();

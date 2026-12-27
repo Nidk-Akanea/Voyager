@@ -6,7 +6,10 @@ import { createLocalization, DEFAULT_LOCALE, MESSAGE_FILES, pickLocale, SUPPORTE
 
 const VARIABLE = /\{\s*\$([A-Za-z][\w-]*)/g;
 
-/** Every message id of a language, with the variables its text uses. */
+/**
+ * Every message id of a language, with the variables its text uses. Each once: a language may repeat one, to agree
+ * another word with a number.
+ */
 function readMessages(sources: readonly string[]): Map<string, string[]> {
   const messages = new Map<string, string[]>();
   for (const source of sources) {
@@ -14,7 +17,8 @@ function readMessages(sources: readonly string[]): Map<string, string[]> {
     for (const block of blocks) {
       const id = /^([a-z][\w-]*)\s*=/.exec(block)?.[1];
       if (id !== undefined) {
-        messages.set(id, [...block.matchAll(VARIABLE)].map((match) => match[1] ?? '').sort());
+        const variables = [...block.matchAll(VARIABLE)].map((match) => match[1] ?? '');
+        messages.set(id, [...new Set(variables)].sort());
       }
     }
   }

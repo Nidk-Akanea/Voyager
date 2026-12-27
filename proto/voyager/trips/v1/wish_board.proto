@@ -14,11 +14,12 @@ option csharp_namespace = "Voyager.Contracts.Trips.V1";
 // - INVALID_ARGUMENT for a field that is refused, with its field in the metadata "field": STATUS_MALFORMED and
 //   OPINION_MALFORMED (none, or one the server does not know), COMMENT_REQUIRED, COMMENT_TOO_LONG;
 // - FAILED_PRECONDITION for a rule that forbids the change for now: STATUS_CHANGE_NOT_ALLOWED,
-//   REJECTION_NOT_CONFIRMED, TOO_MANY_MUST_HAVES;
+//   SELECTION_NOT_CONFIRMED, REJECTION_NOT_CONFIRMED, TOO_MANY_MUST_HAVES;
 // - NOT_FOUND: TRIP_NOT_FOUND, WISH_NOT_FOUND (both also for a trip of a group the caller is not in).
 //
 // A FAILED_PRECONDITION may come from a change of another member the app has not seen: the app reads the board again, then
-// finds there where the wish is now, for whom it is a must-have, or the must-haves the caller already has.
+// finds there where the wish is now, what it lacks to be ready, for whom it is a must-have, or the must-haves the caller
+// already has.
 
 // The board of the wishes. WishService notes the wishes and changes what they say; this one says where the group stands.
 // Any member of the group changes the status of any wish, and gives only their own opinion. The app reads the board again
@@ -29,8 +30,9 @@ service WishBoardService {
   // Moves a wish to another column, one of the next_statuses of its present column: a wish is worked on before it is
   // selected or rejected, and goes back there when the group changes its mind. Any other status is refused as
   // STATUS_CHANGE_NOT_ALLOWED; the one the wish already has changes nothing. The wishes attached to a destination keep
-  // their own status. Rejecting a wish that is a must-have for a member is refused as REJECTION_NOT_CONFIRMED until the
-  // request says that the caller confirmed it.
+  // their own status. Until the request says that the caller confirmed it, selecting a wish that is not ready
+  // (Wish.is_ready_to_select) is refused as SELECTION_NOT_CONFIRMED, and rejecting one that is a must-have for a member, or
+  // that enough members agree with, as REJECTION_NOT_CONFIRMED.
   rpc ChangeWishStatus(ChangeWishStatusRequest) returns (ChangeWishStatusResponse);
   // Gives the opinion of the caller on a wish, whatever its status, in place of the one they had. A fourth must-have in
   // the same trip is refused as TOO_MANY_MUST_HAVES; those of the rejected wishes do not count.
@@ -67,8 +69,9 @@ message ChangeWishStatusRequest {
   string wish_id = 1;
   // Its new status. WISH_STATUS_UNSPECIFIED is refused.
   WishStatus status = 2;
-  // Whether the caller confirmed the rejection of a must-have, once the app told them for whom. It holds even if the wish
-  // became a must-have for one more member meanwhile. Not needed for the other changes.
+  // Whether the caller confirmed the change, once the app told them what speaks against it: what the wish lacks to be
+  // ready, for whom it is a must-have, or how many members agree. It holds even if that changed meanwhile. Not needed for
+  // the other changes.
   bool confirmed = 3;
 }
 

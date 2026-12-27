@@ -14,6 +14,7 @@ namespace Voyager.GroupServer.Api;
 /// <param name="listTrips">Lists the trips of a group.</param>
 /// <param name="getTrip">Gives a trip with its travelers.</param>
 /// <param name="renameTrip">Renames a trip.</param>
+/// <param name="changeAgreementThreshold">Changes the threshold of agreement of a trip.</param>
 /// <param name="deleteTrip">Deletes a trip.</param>
 /// <param name="addTravelerToTrip">Adds a traveler to a trip.</param>
 /// <param name="removeTravelerFromTrip">Takes a traveler out of a trip.</param>
@@ -23,6 +24,7 @@ public sealed partial class TripGrpcService(
     ListTrips listTrips,
     GetTrip getTrip,
     RenameTrip renameTrip,
+    ChangeAgreementThreshold changeAgreementThreshold,
     DeleteTrip deleteTrip,
     AddTravelerToTrip addTravelerToTrip,
     RemoveTravelerFromTrip removeTravelerFromTrip,
@@ -30,6 +32,9 @@ public sealed partial class TripGrpcService(
     : TripService.TripServiceBase
 {
     #region Private Methods
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Agreement threshold of trip {TripId} changed to {Threshold}")]
+    private static partial void LogAgreementThresholdChanged(ILogger logger, Guid tripId, int threshold);
 
     // A creation sent again is logged again: it answers as the first time.
     [LoggerMessage(Level = LogLevel.Information, Message = "Trip {TripId} created in group {GroupId}")]
@@ -60,6 +65,20 @@ public sealed partial class TripGrpcService(
         var trip = Refusal.ValueOrThrow(await addTravelerToTrip.ExecuteAsync(command, context.CancellationToken));
         LogTravelerAdded(logger, command.Traveler.Value, trip.Id.Value);
         return new AddTravelerToTripResponse { Trip = TripsMessages.ToMessage(trip, caller) };
+    }
+
+    /// <inheritdoc />
+    public override async Task<ChangeAgreementThresholdResponse> ChangeAgreementThreshold(
+        ChangeAgreementThresholdRequest request,
+        ServerCallContext context)
+    {
+        var caller = Caller.Of(context);
+        var command = new ChangeAgreementThreshold.Command(
+            caller, TripsMessages.Trip(request.TripId), request.AgreementThreshold);
+        var trip = Refusal.ValueOrThrow(
+            await changeAgreementThreshold.ExecuteAsync(command, context.CancellationToken));
+        LogAgreementThresholdChanged(logger, trip.Id.Value, command.Threshold);
+        return new ChangeAgreementThresholdResponse { Trip = TripsMessages.ToMessage(trip, caller) };
     }
 
     /// <inheritdoc />

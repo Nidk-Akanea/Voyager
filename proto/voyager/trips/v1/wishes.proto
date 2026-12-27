@@ -136,6 +136,19 @@ message WishConcern {
   string member_name = 4;
 }
 
+// How far the group agrees on a wish: a member agrees with a must-have, a "love it" or a "fine by me", neither with a "yes,
+// but" nor without an opinion.
+message WishAgreement {
+  // Members of the group who agree.
+  int32 agreeing_members = 1;
+  // All the members of the group. The travelers without an account do not count.
+  int32 members = 2;
+  // Part of the members who must agree, in percent: Trip.agreement_threshold when the board was read.
+  int32 threshold = 3;
+  // Whether enough members agree: the part of those who do is at least the threshold.
+  bool is_reached = 4;
+}
+
 // A wish of a trip. Its texts may hold personal data.
 message Wish {
   // Identifier of the wish, a UUID.
@@ -167,8 +180,13 @@ message Wish {
   // only while the group works on the wish.
   repeated WishQuestion questions = 13;
   // What still holds the group back from deciding: the open questions, then the conditions of the members who say "yes,
-  // but". It informs the group and never prevents a change of status.
+  // but". It informs the group, which may decide all the same: selecting the wish must then be confirmed.
   repeated WishConcern concerns = 14;
+  // How far the group agrees on the wish. Only WishBoardService.GetWishBoard gives it: not set elsewhere.
+  WishAgreement agreement = 15;
+  // Whether the wish is ready to be selected: the group works on it, it has a type, it has no concern and enough members
+  // agree. Selecting one that is not ready must be confirmed. Given with the agreement: not set elsewhere.
+  optional bool is_ready_to_select = 16;
 }
 
 // What a member types about a wish. The texts are cleaned of spaces at both ends and of control and bidirectional

@@ -43,6 +43,14 @@ public sealed class TripRepository(VoyagerDbContext database) : ITripRepository
     }
 
     /// <inheritdoc />
+    public async Task ChangeAgreementThresholdAsync(TripId trip, int threshold, CancellationToken cancellationToken) =>
+        // Updating the row of the trip waits for its lock, which every change of its wishes takes (WishTable).
+        await database.Trips.Where(row => row.Id == trip.Value)
+            .ExecuteUpdateAsync(
+                changes => changes.SetProperty(row => row.AgreementThreshold, threshold),
+                cancellationToken);
+
+    /// <inheritdoc />
     public async Task DeleteAsync(TripId id, CancellationToken cancellationToken) =>
         // The rows of its travelers and its wishes go with it, by their foreign keys; the travelers themselves stay.
         await database.Trips.Where(row => row.Id == id.Value).ExecuteDeleteAsync(cancellationToken);

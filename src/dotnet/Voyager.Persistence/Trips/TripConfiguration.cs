@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
+using Voyager.Core.Trips;
+
 namespace Voyager.Persistence.Trips;
 
 /// <summary>
@@ -19,6 +21,9 @@ internal sealed class TripConfiguration : IEntityTypeConfiguration<TripRow>
         builder.Property(row => row.GroupId).HasColumnName("group_id");
         builder.Property(row => row.CreatorId).HasColumnName("creator_id");
         builder.Property(row => row.Name).HasColumnName("name");
+        builder.Property(row => row.AgreementThreshold)
+            .HasColumnName("agreement_threshold")
+            .HasDefaultValue(Trip.DEFAULT_AGREEMENT_THRESHOLD);
         builder.Property(row => row.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("clock_timestamp()").ValueGeneratedOnAdd();
 
         // The trips of a group, in the order they were created.

@@ -2,7 +2,7 @@
 ## docs/specs/projet-parcours-de-l-ebauche.md).
 
 wishes-title = Envies
-wishes-intro = Ce que le groupe aimerait faire. Quelques mots suffisent : le type et la note peuvent attendre. Tous les membres du groupe voient les envies, peuvent les changer et donner leur avis : ce qui plaît le plus vient en haut de chaque colonne. Une envie se travaille avant d’être retenue ou refusée.
+wishes-intro = Ce que le groupe aimerait faire. Quelques mots suffisent : le type et la note peuvent attendre. Tous les membres du groupe voient les envies, peuvent les changer et donner leur avis : ce qui plaît le plus vient en haut de chaque colonne. Une envie se travaille avant d’être retenue ou refusée. Elle est prête à être retenue quand elle a un type, plus aucune réserve et assez de membres d’accord.
 wishes-none = Aucune envie pour l’instant.
 wishes-new-text = Nouvelle envie
 wishes-add = Noter l’envie
@@ -34,6 +34,11 @@ wishes-column-title = { $status } ({ $count })
 
 wishes-score = Score : { $score }
 wishes-score-without-opinion = Score : { $score }, aucun avis
+wishes-agreement = D’accord : { $agreeing ->
+    [one] { $agreeing } membre
+   *[other] { $agreeing } membres
+} sur { $members }
+wishes-ready-to-select = Prête à être retenue
 wishes-opinions = Avis du groupe
 wishes-opinion-count = { $opinion } : { $count }
 wishes-opinion-commented = { $member } : { $comment }
@@ -110,9 +115,24 @@ wishes-written-by = { $author }, le { $date }
 wishes-written-by-edited = { $author }, le { $date } (modifiée)
 wishes-written-by-former-member = Ancien membre
 
+wishes-select = Retenir l’envie
+wishes-select-title = Retenir « { $text } » ?
+wishes-select-not-ready = Cette envie n’est pas encore prête à être retenue :
+wishes-select-not-agreed = D’accord : { $agreeing ->
+    [one] { $agreeing } membre
+   *[other] { $agreeing } membres
+} sur { $members }, alors qu’il en faut { $threshold } %.
+wishes-select-without-kind = Elle est encore « À classer » : son type manque.
+wishes-select-ready = Il ne lui manque plus rien : elle est prête à être retenue.
+wishes-select-keeps = Le groupe peut la retenir dès maintenant. Elle pourra revenir « À travailler ».
+
 wishes-reject = Refuser l’envie
 wishes-reject-title = Refuser « { $text } » ?
 wishes-reject-must-have = Cette envie est indispensable pour :
+wishes-reject-agreed = D’accord : { $agreeing ->
+    [one] { $agreeing } membre
+   *[other] { $agreeing } membres
+} sur { $members }. C’est assez pour retenir cette envie.
 wishes-reject-keeps = Mieux vaut en parler avant. L’envie refusée reste sur le tableau, et peut revenir.
 
 wishes-attached-to = Rattachée à « { $destination } »

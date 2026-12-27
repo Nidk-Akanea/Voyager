@@ -5,6 +5,8 @@ namespace Voyager.Persistence.Trips;
 /// </summary>
 internal sealed class TripRow
 {
+    public int AgreementThreshold { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public Guid CreatorId { get; set; }
