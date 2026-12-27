@@ -9,7 +9,7 @@ public static class TripsErrors
 {
     #region Fields
 
-    /// <summary>The field of the identifier of a traveler, a trip or a wish.</summary>
+    /// <summary>The field of the identifier of a traveler, a trip, a wish, a question or an answer.</summary>
     public const string ID_FIELD = "id";
 
     /// <summary>The field of the name of a traveler or of a trip.</summary>
@@ -45,6 +45,15 @@ public static class TripsErrors
     /// <summary>The field of the comment of an opinion.</summary>
     public const string COMMENT_FIELD = "comment";
 
+    /// <summary>The field of the text of a question asked on a wish.</summary>
+    public const string QUESTION_FIELD = "question";
+
+    /// <summary>The field of the text of an answer to a question.</summary>
+    public const string ANSWER_FIELD = "answer";
+
+    /// <summary>The field of what the group keeps of a question it closes.</summary>
+    public const string CONCLUSION_FIELD = "conclusion";
+
     /// <summary>The field of the place a wish is moved to in its list.</summary>
     public const string POSITION_FIELD = "position";
 
@@ -72,6 +81,9 @@ public static class TripsErrors
     /// </summary>
     public const string MALFORMED = "malformed";
 
+    /// <summary>The answer is not there: its author may have deleted it.</summary>
+    public static readonly Error AnswerNotFound = new(ErrorKind.NotFound, "answer-not-found");
+
     /// <summary>The traveler has no avatar.</summary>
     public static readonly Error AvatarNotFound = new(ErrorKind.NotFound, "avatar-not-found");
 
@@ -92,6 +104,15 @@ public static class TripsErrors
     /// <summary>The caller is not a member of the group.</summary>
     public static readonly Error NotAMember = new(ErrorKind.NotAllowed, "not-a-member");
 
+    /// <summary>
+    /// The questions of a wish only change while the group works on it (<see cref="WishStatus.ToWorkOn"/>): it is new, or
+    /// already decided.
+    /// </summary>
+    public static readonly Error NotBeingWorkedOn = new(ErrorKind.RuleBroken, "not-being-worked-on");
+
+    /// <summary>Only the author of a question or of an answer changes it or deletes it.</summary>
+    public static readonly Error NotTheAuthor = new(ErrorKind.NotAllowed, "not-the-author");
+
     /// <summary>Only the creator of a trip may do this to it.</summary>
     public static readonly Error NotTheCreator = new(ErrorKind.NotAllowed, "not-the-creator");
 
@@ -100,6 +121,15 @@ public static class TripsErrors
 
     /// <summary>The profile of a user is never deleted on its own.</summary>
     public static readonly Error ProfileCannotBeDeleted = new(ErrorKind.NotAllowed, "profile-cannot-be-deleted");
+
+    /// <summary>The question has answers: it is closed, not deleted.</summary>
+    public static readonly Error QuestionAnswered = new(ErrorKind.RuleBroken, "question-answered");
+
+    /// <summary>The question is closed: another member may just have done it. It changes again once reopened.</summary>
+    public static readonly Error QuestionClosed = new(ErrorKind.RuleBroken, "question-closed");
+
+    /// <summary>The question is not there: its author may have deleted it.</summary>
+    public static readonly Error QuestionNotFound = new(ErrorKind.NotFound, "question-not-found");
 
     /// <summary>
     /// A member cannot do without the wish: rejecting it must be confirmed, once the caller was told for whom.

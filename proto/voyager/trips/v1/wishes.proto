@@ -3,12 +3,14 @@ syntax = "proto3";
 package voyager.trips.v1;
 
 import "google/protobuf/timestamp.proto";
+import "voyager/trips/v1/wish_questions.proto";
 
 option csharp_namespace = "Voyager.Contracts.Trips.V1";
 
 // The wishes of a trip (spec docs/specs/projet-envies.md): what the group would like to do, noted then refined. Their
-// status and the opinions of the members come from their board (wish_board.proto). The server runs the rules of the core
-// and checks, at each call, that the caller is a member of the group of the trip.
+// status and the opinions of the members come from their board (wish_board.proto), their questions from
+// wish_questions.proto. The server runs the rules of the core and checks, at each call, that the caller is a member of
+// the group of the trip.
 //
 // Refusals work as those of trips.proto (google.rpc.ErrorInfo of the domain "voyager", UNAVAILABLE), with these reasons:
 // - INVALID_ARGUMENT for a field that is refused, with its field in the metadata "field": TEXT_REQUIRED, TEXT_TOO_LONG,
@@ -44,8 +46,8 @@ service WishService {
   // Detaches a wish from its destination: it goes to the end of the main list. Detaching one attached to nothing changes
   // nothing.
   rpc DetachWish(DetachWishRequest) returns (DetachWishResponse);
-  // Deletes a wish for good, with the opinions of the members. The wishes attached to a deleted destination stay, at the
-  // end of the main list.
+  // Deletes a wish for good, with the opinions of the members, their questions and their answers. The wishes attached to
+  // a deleted destination stay, at the end of the main list.
   rpc DeleteWish(DeleteWishRequest) returns (DeleteWishResponse);
 }
 
@@ -111,6 +113,29 @@ message WishOpinion {
   string member_name = 4;
 }
 
+// Where a concern about a wish comes from.
+enum WishConcernKind {
+  // Never sent by the server.
+  WISH_CONCERN_KIND_UNSPECIFIED = 0;
+  // An open question: closing it settles the concern.
+  WISH_CONCERN_KIND_QUESTION = 1;
+  // The condition of a member who says "yes, but": only that member settles it, by changing their opinion.
+  WISH_CONCERN_KIND_CONDITION = 2;
+}
+
+// What still holds the group back from deciding on a wish. Personal data.
+message WishConcern {
+  // Where it comes from.
+  WishConcernKind kind = 1;
+  // The question or the condition.
+  string text = 2;
+  // Whether it comes from the caller.
+  bool raised_by_me = 3;
+  // Name of the account of the member it comes from, as the members of the group see it. Empty when the server does not
+  // know it, such as for a former member.
+  string member_name = 4;
+}
+
 // A wish of a trip. Its texts may hold personal data.
 message Wish {
   // Identifier of the wish, a UUID.
@@ -138,6 +163,12 @@ message Wish {
   repeated WishOpinion opinions = 11;
   // Sum of the points of the opinions; 0 without any. It orders the board and never changes the status.
   int32 score = 12;
+  // Questions: those still open first, then the closed ones; in each, the oldest first. WishQuestionService changes them,
+  // only while the group works on the wish.
+  repeated WishQuestion questions = 13;
+  // What still holds the group back from deciding: the open questions, then the conditions of the members who say "yes,
+  // but". It informs the group and never prevents a change of status.
+  repeated WishConcern concerns = 14;
 }
 
 // What a member types about a wish. The texts are cleaned of spaces at both ends and of control and bidirectional

@@ -1,5 +1,5 @@
-// A wish on the board: its text, its type, its note, its destination, who noted it, its score and what the members think
-// of it (spec of the board, "Le tableau", rule 3), and what a member may do with it.
+// A wish on the board: its text, its type, its note, its destination, who noted it, its score, what the members think of
+// it (spec of the board, "Le tableau", rule 3) and what holds them back, and what a member may do with it.
 import {
   Badge,
   Body1Strong,
@@ -19,9 +19,10 @@ import { useLocalization } from '@fluent/react';
 import { useNotedBy } from './useNotedBy';
 import { startWishDrag } from './wishDrag';
 import { kindMessageId } from './wishKinds';
+import { WishConcerns } from './WishConcerns';
 import { WishMenuItems, type WishMenuItemsProps } from './WishMenuItems';
 import { WishOpinions } from './WishOpinions';
-import { myOpinion } from './wishStanding';
+import { canHaveQuestions, myOpinion } from './wishStanding';
 
 const useStyles = makeStyles({
   card: {
@@ -56,6 +57,7 @@ export interface WishCardProps extends WishMenuItemsProps {
   /** The wish starts or stops being dragged. */
   readonly onDragChange: (dragging: boolean) => void;
   readonly onGiveOpinion: () => void;
+  readonly onOpenQuestions: () => void;
   readonly onChange: () => void;
 }
 
@@ -68,6 +70,7 @@ export function WishCard({
   onMove,
   onDragChange,
   onGiveOpinion,
+  onOpenQuestions,
   onChange,
   onDelete,
 }: WishCardProps) {
@@ -104,10 +107,18 @@ export function WishCard({
         })}
       </Caption1Strong>
       {wish.opinions.length > 0 && <WishOpinions opinions={wish.opinions} />}
+      {wish.concerns.length > 0 && <WishConcerns concerns={wish.concerns} />}
       <div className={styles.actions}>
         <Button size="small" onClick={onGiveOpinion}>
           {l10n.getString(myOpinion(wish) === undefined ? 'wishes-opinion-give' : 'wishes-opinion-change')}
         </Button>
+        {(canHaveQuestions(wish) || wish.questions.length > 0) && (
+          <Button size="small" onClick={onOpenQuestions}>
+            {l10n.getString(wish.questions.length === 0 ? 'wishes-questions-none-yet' : 'wishes-questions-count', {
+              count: wish.questions.length,
+            })}
+          </Button>
+        )}
         <Button size="small" id={changeButtonId(wish.wishId)} onClick={onChange}>
           {l10n.getString('trips-change')}
         </Button>

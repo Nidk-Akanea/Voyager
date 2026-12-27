@@ -1,6 +1,9 @@
 using AwesomeAssertions;
 
+using NodaTime;
+
 using Voyager.Core.Shared;
+using Voyager.Core.Tests.Support;
 using Voyager.Core.Trips;
 
 namespace Voyager.Core.Tests.Trips;
@@ -83,12 +86,79 @@ public sealed class WishStandingTests
         Standing(from, (_memberB, level)).NeedsConfirmation(to).Should().Be(expected);
     }
 
+    [TestMethod]
+    public void Questions_OpenFirstThenTheOldest()
+    {
+        var closed = Question("Expensive?").Close("No").Value;
+        var late = Question("Far?", minutes: 9);
+        var early = Question("Open in August?", minutes: 3);
+
+        new WishStanding(WishStatus.ToWorkOn, [], [closed, late, early]).Questions.Should().Equal(early, late, closed);
+    }
+
+    [TestMethod]
+    public void Concerns_AreTheOpenQuestionsAndTheConditions()
+    {
+        var standing = new WishStanding(
+            WishStatus.ToWorkOn,
+            [
+                WishOpinion.Restore(_me, WishOpinionLevel.LoveIt, "On the sea"),
+                WishOpinion.Restore(_memberB, WishOpinionLevel.YesBut, "Not in the morning"),
+            ],
+            [Question("Expensive?").Close("No").Value, Question("Open in August?")]);
+
+        standing.Concerns.Select(concern => (concern.Kind, concern.MemberId, concern.Text)).Should().Equal(
+            (WishConcernKind.Question, _me, "Open in August?"),
+            (WishConcernKind.Condition, _memberB, "Not in the morning"));
+    }
+
+    [TestMethod]
+    [DataRow(WishStatus.New)]
+    [DataRow(WishStatus.Selected)]
+    [DataRow(WishStatus.Rejected)]
+    public void Questions_WishTheGroupDoesNotWorkOn_DoNotChange(WishStatus status)
+    {
+        var question = Question("Open in August?");
+        var standing = new WishStanding(status, [], [question]);
+
+        standing.Ask(Question("Far?")).ShouldFailWith(TripsErrors.NotBeingWorkedOn);
+        standing.FindQuestionToChange(question.Id).ShouldFailWith(TripsErrors.NotBeingWorkedOn);
+    }
+
+    [TestMethod]
+    [DataRow(WishStatus.Selected)]
+    [DataRow(WishStatus.Rejected)]
+    public void AskAndAnswer_SentAgainOnceTheWishIsDecided_ChangeNothing(WishStatus status)
+    {
+        var answer = WishAnswer.Create(WishAnswerId.New(), _me, Instant.FromUtc(2026, 12, 26, 9, 0), "Yes").Value;
+        var question = Question("Open in August?").Answer(answer).Value;
+        var standing = new WishStanding(status, [], [question]);
+
+        standing.Ask(Question("Open in August?", id: question.Id)).ShouldSucceed().Should().BeSameAs(question);
+        standing.Answer(question.Id, answer).ShouldSucceed().Should().BeSameAs(question);
+        standing.Answer(question.Id, WishAnswer.Create(WishAnswerId.New(), _me, answer.CreatedAt, "No").Value)
+            .ShouldFailWith(TripsErrors.NotBeingWorkedOn);
+    }
+
+    [TestMethod]
+    public void Ask_SentAgain_IsTheSameQuestion()
+    {
+        var question = Question("Open in August?");
+        var standing = new WishStanding(WishStatus.ToWorkOn, [], [question]);
+
+        standing.Ask(Question("Open in August?", id: question.Id)).ShouldSucceed().Should().BeSameAs(question);
+        standing.Ask(Question("Far?", id: question.Id)).ShouldFailWith(TripsErrors.IdAlreadyUsed);
+    }
+
     #endregion Public Methods
 
     #region Private Methods
 
+    private static WishQuestion Question(string text, int minutes = 0, WishQuestionId? id = null) =>
+        WishQuestion.Create(id ?? WishQuestionId.New(), _me, Instant.FromUtc(2026, 12, 26, 9, minutes), text).Value;
+
     private static WishStanding Standing(WishStatus status, params (UserId Member, WishOpinionLevel Level)[] opinions) =>
-        new(status, opinions.Select(opinion => WishOpinion.Restore(opinion.Member, opinion.Level, comment: null)));
+        new(status, opinions.Select(opinion => WishOpinion.Restore(opinion.Member, opinion.Level, comment: null)), []);
 
     #endregion Private Methods
 }

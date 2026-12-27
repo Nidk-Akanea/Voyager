@@ -24,6 +24,8 @@ internal sealed class WishRow
 
     public int Position { get; set; }
 
+    public List<WishQuestionRow> Questions { get; } = [];
+
     public WishStatus Status { get; set; }
 
     public string Text { get; set; } = string.Empty;

@@ -6,8 +6,9 @@ using Voyager.Core.Trips;
 namespace Voyager.Persistence.Trips;
 
 /// <summary>
-/// The standing of the wishes, kept in PostgreSQL. Its changes wait for those of <see cref="WishRepository"/> on the same
-/// trip, and the other way round (<see cref="WishTable"/>): the rules of the core are checked on what is really there.
+/// The status of the wishes and the opinions of the members, kept in PostgreSQL. Its changes wait for those of the other
+/// repositories of the wishes on the same trip, and the other way round (<see cref="WishTable"/>): the rules of the core
+/// are checked on what is really there.
 /// </summary>
 /// <param name="database">The database of the request.</param>
 public sealed class WishBoardRepository(VoyagerDbContext database) : IWishBoardRepository

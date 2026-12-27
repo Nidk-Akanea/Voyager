@@ -3,11 +3,11 @@ using Voyager.Core.Shared;
 namespace Voyager.Core.Trips;
 
 /// <summary>
-/// Where the standing of the wishes is kept: their status and the opinions of the members. <see cref="IWishRepository"/>
-/// keeps what the wishes say, and gives them back with their standing.
+/// Where the status of the wishes and the opinions of the members are kept. <see cref="IWishQuestionRepository"/> keeps
+/// the questions, and <see cref="IWishRepository"/> what the wishes say; it gives them back with their whole standing.
 /// </summary>
 /// <remarks>
-/// The same promises as <see cref="IWishRepository"/>: the changes of the wishes of one trip, those of both ports
+/// The same promises as <see cref="IWishRepository"/>: the changes of the wishes of one trip, those of the three ports
 /// together, are applied one after the other. Two opinions sent at the same time cannot both pass a limit that only
 /// leaves room for one. A change of standing touches nothing else, and no other change touches the standing. Deleting a
 /// wish deletes its opinions.

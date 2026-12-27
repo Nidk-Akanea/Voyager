@@ -59,6 +59,57 @@ wishes-opinion-comment-hint = The whole group will read this comment. 200 charac
 wishes-opinion-withdraw = Withdraw my opinion
 wishes-opinion-my-must-haves = Your must-haves:
 
+wishes-concerns = { $count ->
+    [one] { $count } concern
+   *[other] { $count } concerns
+}
+wishes-concern-question = Question ({ $member }): { $text }
+wishes-concern-condition = Condition ({ $member }): { $text }
+wishes-concern-other = { $member }: { $text }
+
+wishes-questions = Questions
+wishes-questions-none-yet = Ask a question
+wishes-questions-count = Questions ({ $count })
+wishes-questions-title = Questions about “{ $text }”
+wishes-questions-intro = The whole group will read what you write here. An open question is a concern: it is settled when a member closes it, by writing what the group keeps of it.
+wishes-questions-read-only = This wish is not “To work on”: its questions can only be read. Move it back there to ask one or to answer.
+wishes-questions-leave = Close
+wishes-unsent = Something you typed has not been sent. It will be lost if you close.
+wishes-unsent-continue = Keep writing
+wishes-unsent-leave = Close without sending
+
+wishes-question-new = New question
+wishes-question-hint = 200 characters at most.
+wishes-question-ask = Ask the question
+wishes-question-answer = Answer
+wishes-question-close = Close the question
+wishes-question-closed = Closed
+wishes-question-reopen = Open the question again
+wishes-question-correct = Correct my question
+wishes-question-corrected = My question, corrected
+wishes-question-delete = Delete my question
+wishes-question-delete-warning = Delete your question for good?
+wishes-question-conclusion = Agreed answer
+wishes-question-conclusion-hint = What the group keeps of this question. 500 characters at most.
+wishes-question-conclusion-kept = Agreed answer: { $conclusion }
+
+wishes-answers = Answers
+wishes-answers-count = { $count ->
+    [one] { $count } answer
+   *[other] { $count } answers
+}
+wishes-answer-new = Your answer
+wishes-answer-hint = 1,000 characters at most.
+wishes-answer-send = Send the answer
+wishes-answer-correct = Correct my answer
+wishes-answer-corrected = My answer, corrected
+wishes-answer-delete = Delete my answer
+wishes-answer-delete-warning = Delete your answer for good?
+
+wishes-written-by = { $author }, on { $date }
+wishes-written-by-edited = { $author }, on { $date } (edited)
+wishes-written-by-former-member = Former member
+
 wishes-reject = Reject the wish
 wishes-reject-title = Reject “{ $text }”?
 wishes-reject-must-have = This wish is a must-have for:
@@ -77,6 +128,7 @@ wishes-change-detaches-itself = Neither a place nor a wish to classify can be at
 wishes-delete-title = Delete “{ $text }”?
 wishes-delete-warning = This is final: this wish will disappear for the whole group.
 wishes-delete-opinions = The opinions given on this wish will be deleted too.
+wishes-delete-questions = Its questions and their answers will be deleted too.
 wishes-delete-detaches-attached = The wishes attached to it stay on the board: they will only be detached.
 
 wishes-refused-text-required = The text of the wish is required.
@@ -91,3 +143,15 @@ wishes-refused-opinion-malformed = Choose an opinion.
 wishes-refused-comment-required = Say on what condition.
 wishes-refused-comment-too-long = The comment is longer than 200 characters.
 wishes-refused-too-many-must-haves = You already have three must-haves in this trip. Change or withdraw one of these opinions first.
+wishes-refused-question-required = The question is empty.
+wishes-refused-question-too-long = The question is longer than 200 characters.
+wishes-refused-answer-required = The answer is empty.
+wishes-refused-answer-too-long = The answer is longer than 1,000 characters.
+wishes-refused-conclusion-required = Write the agreed answer: a question is not closed without it.
+wishes-refused-conclusion-too-long = The agreed answer is longer than 500 characters.
+wishes-refused-not-being-worked-on = This wish is no longer “To work on”: another member may have moved it. Its questions can no longer change.
+wishes-refused-question-closed = This question is closed: another member may have just closed it. Open it again to come back to it.
+wishes-refused-question-answered = This question already has an answer: it can no longer be deleted, only closed.
+wishes-refused-not-the-author = Only its author may correct or delete this text.
+wishes-refused-question-not-found = This question no longer exists: its author may have deleted it.
+wishes-refused-answer-not-found = This answer no longer exists.

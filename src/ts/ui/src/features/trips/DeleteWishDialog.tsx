@@ -32,6 +32,7 @@ export function DeleteWishDialog({ wish, attached, onDeleted, onCancel }: Delete
     >
       <Body1 as="p">{l10n.getString('wishes-delete-warning')}</Body1>
       {wish.opinions.length > 0 && <Body1 as="p">{l10n.getString('wishes-delete-opinions')}</Body1>}
+      {wish.questions.length > 0 && <Body1 as="p">{l10n.getString('wishes-delete-questions')}</Body1>}
       {attached.length > 0 && (
         <>
           <Body1 as="p">{l10n.getString('wishes-delete-detaches-attached')}</Body1>

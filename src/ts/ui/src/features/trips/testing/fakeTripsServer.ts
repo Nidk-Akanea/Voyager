@@ -271,6 +271,7 @@ export function fakeTripsServer(): FakeTripsServer {
     },
     wishes: wishes.service,
     wishBoard: wishes.board,
+    wishQuestions: wishes.questions,
     diagnostics: { getServiceInfo: () => new Promise(() => undefined) },
     pluginHost: {
       listPlugins: () => Promise.resolve({ plugins: [] }),

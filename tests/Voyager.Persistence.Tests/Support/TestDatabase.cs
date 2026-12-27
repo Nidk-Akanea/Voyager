@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 using Npgsql;
 
@@ -9,9 +10,9 @@ namespace Voyager.Persistence.Tests.Support;
 
 /// <summary>
 /// A database of its own on the shared server, migrated like the real one and dropped at the end. Each operation made
-/// through <see cref="Travelers"/>, <see cref="Trips"/>, <see cref="Wishes"/> and <see cref="WishBoard"/> has its own
-/// <see cref="VoyagerDbContext"/>, as each request of the server has: two calls started together are two members at the
-/// same time.
+/// through <see cref="Travelers"/>, <see cref="Trips"/>, <see cref="Wishes"/>, <see cref="WishBoard"/> and
+/// <see cref="WishQuestions"/> has its own <see cref="VoyagerDbContext"/>, as each request of the server has: two calls
+/// started together are two members at the same time.
 /// </summary>
 internal sealed class TestDatabase : IAsyncDisposable
 {
@@ -25,6 +26,7 @@ internal sealed class TestDatabase : IAsyncDisposable
         Trips = new PerCallTripRepository(this);
         Wishes = new PerCallWishRepository(this);
         WishBoard = new PerCallWishBoardRepository(this);
+        WishQuestions = new PerCallWishQuestionRepository(this);
     }
 
     /// <summary>The connection string of this database.</summary>
@@ -36,8 +38,11 @@ internal sealed class TestDatabase : IAsyncDisposable
     /// <summary>The trips, each call on a new context.</summary>
     public ITripRepository Trips { get; }
 
-    /// <summary>The standing of the wishes, each call on a new context.</summary>
+    /// <summary>The status of the wishes and the opinions on them, each call on a new context.</summary>
     public IWishBoardRepository WishBoard { get; }
+
+    /// <summary>The questions asked on the wishes, each call on a new context.</summary>
+    public IWishQuestionRepository WishQuestions { get; }
 
     /// <summary>The wishes, each call on a new context.</summary>
     public IWishRepository Wishes { get; }
@@ -57,12 +62,14 @@ internal sealed class TestDatabase : IAsyncDisposable
     }
 
     /// <summary>A new context, as a request of the server gets.</summary>
+    /// <param name="interceptors">What runs around its queries, such as the change of another member.</param>
     /// <returns>The context; the caller disposes it.</returns>
-    public VoyagerDbContext CreateContext() =>
+    public VoyagerDbContext CreateContext(params IInterceptor[] interceptors) =>
         new(new DbContextOptionsBuilder<VoyagerDbContext>()
             .UseNpgsql(
                 ConnectionString,
                 npgsql => npgsql.MigrationsAssembly(typeof(PostgreSqlPersistenceExtensions).Assembly.GetName().Name))
+            .AddInterceptors(interceptors)
             .Options);
 
     /// <inheritdoc />

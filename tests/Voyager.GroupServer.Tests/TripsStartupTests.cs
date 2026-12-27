@@ -87,6 +87,7 @@ public sealed class TripsStartupTests
 
         methods.Should().Contain(endpoint => endpoint.DisplayName!.Contains("WishService", StringComparison.Ordinal));
         methods.Should().Contain(endpoint => endpoint.DisplayName!.Contains("WishBoardService", StringComparison.Ordinal));
+        methods.Should().Contain(endpoint => endpoint.DisplayName!.Contains("WishQuestionService", StringComparison.Ordinal));
         methods.Where(endpoint => endpoint.Metadata.GetMetadata<IAuthorizeData>() is null)
             .Select(endpoint => endpoint.DisplayName)
             .Should().BeEmpty();

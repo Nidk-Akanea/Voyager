@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { Code, GetWishBoardResponseSchema, WishKind, WishOpinionLevel, WishStatus } from '@voyager/grpc-client';
 
+import { question } from './testing/fakeQuestions';
 import { fakeTripsServer, refusal, type FakeTripsServer } from './testing/fakeTripsServer';
 import { opinion, storedWish, type StoredWish } from './testing/fakeWishes';
 import { renderTrips } from './testing/renderTrips';
@@ -472,6 +473,15 @@ describe('TripWishes', () => {
     expect(within(await screen.findByRole('alertdialog')).getByText(/Les avis donnés/)).toBeTruthy();
   });
 
+  it('says that deleting a wish deletes its questions and their answers', async () => {
+    const server = serverWithWishes(kayak({ questions: [question('q1', 'Est-ce ouvert en août ?')] }));
+    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+
+    await choose('Kayak', 'Supprimer');
+
+    expect(within(await screen.findByRole('alertdialog')).getByText(/Ses questions et leurs réponses/)).toBeTruthy();
+  });
+
   it('says that a wish deleted by another member meanwhile no longer exists', async () => {
     const server = serverWithWishes(kayak());
     renderTrips(server, <TripWishes tripId={TRIP_ID} />);
@@ -634,7 +644,7 @@ describe('The opinions on the board', () => {
 
     await userEvent.type(within(dialog).getByRole('textbox', { name: /À quelle condition/ }), 'Pas le matin{Enter}');
 
-    expect(await within(cardOf('Kayak')).findByText(/Vous.*Pas le matin/)).toBeTruthy();
+    expect(await within(cardOf('Kayak')).findByText(/^\W*Vous.*Pas le matin/)).toBeTruthy();
   });
 
   it('asks to choose an opinion first', async () => {
@@ -681,17 +691,27 @@ describe('The opinions on the board', () => {
     renderTrips(server, <TripWishes tripId={TRIP_ID} />);
 
     await choose('Kayak', /Mettre dans .*Refusée/);
-    let dialog = await screen.findByRole('alertdialog');
+    const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText('Member B')).toBeTruthy();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
     await expect.poll(() => screen.queryByRole('alertdialog')).toBeNull();
     expect(shownIn('À travailler')).toEqual(['Kayak']);
     expect(server.clients.wishBoard.changeWishStatus).not.toHaveBeenCalled();
+  });
+
+  // Apart from the test above: a dialog opened right after another one may stay hidden from screen readers in jsdom.
+  it('rejects a must-have dropped in the column once the user confirms', async () => {
+    const server = serverWithWishes(
+      kayak({ status: WishStatus.TO_WORK_ON, opinions: [opinion(WishOpinionLevel.MUST_HAVE, 'Member B')] }),
+    );
+    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    await screen.findByRole('listitem', { name: 'Kayak' });
 
     drag('Kayak', 'Refusée');
-    // Opened a second time, jsdom keeps the dialog hidden from screen readers; a browser does not.
-    dialog = await screen.findByRole('alertdialog', { hidden: true });
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Refuser l’envie', hidden: true }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText('Member B')).toBeTruthy();
+    expect(server.clients.wishBoard.changeWishStatus).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Refuser l’envie' }));
 
     await expect.poll(() => shownIn('Refusée')).toEqual(['Kayak']);
   });

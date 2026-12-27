@@ -6,7 +6,7 @@ import { useLocalization } from '@fluent/react';
 import { WishOpinionLevel, type WishOpinion } from '@voyager/grpc-client';
 
 import { useTripsStyles } from './styles';
-import { useMemberName } from './useMemberName';
+import { giverOf, useMemberName } from './useMemberName';
 import { levelMessageId } from './wishStanding';
 
 const useStyles = makeStyles({
@@ -56,9 +56,9 @@ export function WishOpinions({ opinions }: { readonly opinions: readonly WishOpi
               // The place as a key: two members may have the same name, and the list is drawn from the server's as it is.
               <Caption1 key={index} className={styles.opinion}>
                 {opinion.comment === ''
-                  ? memberName(opinion)
+                  ? memberName(giverOf(opinion))
                   : l10n.getString('wishes-opinion-commented', {
-                      member: memberName(opinion),
+                      member: memberName(giverOf(opinion)),
                       comment: opinion.comment,
                     })}
               </Caption1>

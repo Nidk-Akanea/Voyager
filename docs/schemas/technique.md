@@ -386,10 +386,30 @@ erDiagram
         int level "WishOpinionLevel, pas les points"
         text comment "facultatif, sauf « Oui, mais… »"
     }
+    wish_questions {
+        uuid id PK
+        uuid wish_id FK
+        uuid author_id "pas de clé vers un compte"
+        timestamptz created_at "donné par le cœur"
+        text text
+        bool is_edited "corrigée par son auteur"
+        bool is_open
+        text conclusion "réponse retenue, gardée si on rouvre"
+    }
+    wish_answers {
+        uuid id PK
+        uuid question_id FK
+        uuid author_id "pas de clé vers un compte"
+        timestamptz created_at "donné par le cœur"
+        text text
+        bool is_edited "corrigée par son auteur"
+    }
     trips ||--o{ trip_travelers : "supprimer le voyage les supprime"
     trips ||--o{ wishes : "supprimer le voyage les supprime"
     wishes |o--o{ wishes : "destination de"
     wishes ||--o{ wish_opinions : "supprimer l'envie les supprime"
+    wishes ||--o{ wish_questions : "supprimer l'envie les supprime"
+    wish_questions ||--o{ wish_answers : "supprimer la question les supprime"
     travelers ||--o{ trip_travelers : "supprimer le voyageur les supprime"
 ```
 
@@ -437,12 +457,12 @@ services et son écran.
 - **Le tableau et les avis** ([spec](../specs/projet-tableau-et-avis-des-envies.md)) : construits, du cœur
   à l'écran. Une envie porte sa **situation** (`WishStanding`) : son statut et l'avis de chaque membre
   (`WishOpinion`), dont les points font le score. `WishBoard.Arrange` donne les quatre colonnes, chacune par score
-  puis par ancienneté. Un second port (`IWishBoardRepository`) garde la situation, avec les mêmes promesses que le
+  puis par ancienneté. Un second port (`IWishBoardRepository`) garde le statut et les avis, avec les mêmes promesses que le
   premier : c'est **dans le changement lui-même** que sont vérifiées la limite de trois « Indispensable »
   (`WishBoard.Allows`) et la confirmation d'un refus (`WishStanding.NeedsConfirmation`), pour rester vraies quand deux
-  membres agissent en même temps. Les deux dépôts (`WishRepository`, `WishBoardRepository`) partagent la lecture et le
-  verrou du voyage (`WishTable`) : leurs changements s'attendent les uns les autres. Une envie et ses avis se lisent
-  en une seule requête. Les services (`WishBoardGrpcService`, contrat `wish_board.proto`) donnent le tableau déjà rangé,
+  membres agissent en même temps. Les dépôts des envies partagent la lecture et le verrou du voyage (`WishTable`) :
+  leurs changements s'attendent les uns les autres. Les envies, leurs avis et leurs questions se lisent en plusieurs
+  requêtes qui voient le même instant (une transaction `REPEATABLE READ`). Les services (`WishBoardGrpcService`, contrat `wish_board.proto`) donnent le tableau déjà rangé,
   chaque avis avec le nom de son membre ; les changements ne renvoient rien, l'application relit le tableau. Leurs
   journaux ne citent que l'envie et son nouveau statut, jamais l'avis ni son commentaire.
   L'application n'appelle plus `ListWishes` ni `MoveWish`, qui restent sur le serveur en attendant leur retrait (Q68).
@@ -450,6 +470,15 @@ services et son écran.
   avant de la retenir ou de la refuser. La règle n'est écrite qu'une fois, dans `WishStanding.NextStatusesFrom`. Le
   dépôt la vérifie dans le changement lui-même, et le tableau donne pour chaque colonne où ses envies peuvent aller
   (`next_statuses`) : l'écran ne propose que ces colonnes, sans connaître la règle.
+- **Les questions et les réserves** (même spec, deuxième tranche) : la situation d'une envie porte aussi ses questions
+  (`WishQuestion`, avec leurs `WishAnswer`), et en déduit ses réserves (`WishStanding.Concerns`). Les règles (qui
+  corrige, qui supprime, quand une question se clôt) sont des méthodes de ces types, qui ne changent jamais : chacune en
+  donne un autre, ou dit pourquoi elle refuse. Le troisième port (`IWishQuestionRepository`) reçoit la règle et
+  l'exécute **sous le verrou du voyage**, sur ce que le changement précédent a laissé : on ne peut pas répondre à une
+  question qu'un autre membre vient de clore. Le tableau donne les questions et les réserves de chaque envie ; le
+  service `WishQuestionGrpcService` (contrat `wish_questions.proto`) les change et ne renvoie rien. Ses journaux ne
+  citent que des identifiants. À l'écran (`WishQuestionsDialog`), un texte refusé ou resté sans réponse du serveur
+  n'est jamais effacé.
 - **Rien n'est mis en attente**, même quand le poste est hors réseau : `AppProviders` règle TanStack Query pour que tout
   appel parte et échoue aussitôt (`networkMode: 'always'`), au lieu d'être retenu puis envoyé au retour du réseau.
 

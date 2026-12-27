@@ -199,7 +199,7 @@ E0 (cadrage) et E9 (plateforme modulaire) sont transverses et commencent tout de
   (validée le 2026-12-26)
   - [x] Tranche 1 : les six types d'envie (« Lieu » remplace « Destination ») et le passage par « À travailler ». Les
     envies déjà notées gardent leur type et leur statut, sans migration
-  - [ ] Tranche 2 : les questions sur une envie et ses réserves
+  - [x] Tranche 2 : les questions sur une envie et ses réserves (`WishQuestionService`, dans `voyager.trips.v1`)
   - [ ] Tranche 3 : l'accord du groupe, son seuil, et l'envie « prête à être retenue »
 - [ ] Les détails d'une envie : liens, position, texte mis en forme, valeurs d'une envie de type temps, puis images et
   pièces jointes (spec à écrire ; les fichiers demandent d'abord un ADR sur leur stockage)

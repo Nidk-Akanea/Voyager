@@ -1,5 +1,5 @@
-// What the screens of the trips say when a call fails: the reason the server gave (trips.proto, wishes.proto and
-// wish_board.proto list them), or that the server does not answer.
+// What the screens of the trips say when a call fails: the reason the server gave (trips.proto, wishes.proto,
+// wish_board.proto and wish_questions.proto list them), or that the server does not answer.
 import { Code, ConnectError, describeServerProblem, refusalReason } from '@voyager/grpc-client';
 
 /** The message of each reason of these contracts the user can do something about. */
@@ -31,6 +31,18 @@ const REASON_MESSAGES: ReadonlyMap<string, string> = new Map([
   ['COMMENT_REQUIRED', 'wishes-refused-comment-required'],
   ['COMMENT_TOO_LONG', 'wishes-refused-comment-too-long'],
   ['TOO_MANY_MUST_HAVES', 'wishes-refused-too-many-must-haves'],
+  ['QUESTION_REQUIRED', 'wishes-refused-question-required'],
+  ['QUESTION_TOO_LONG', 'wishes-refused-question-too-long'],
+  ['ANSWER_REQUIRED', 'wishes-refused-answer-required'],
+  ['ANSWER_TOO_LONG', 'wishes-refused-answer-too-long'],
+  ['CONCLUSION_REQUIRED', 'wishes-refused-conclusion-required'],
+  ['CONCLUSION_TOO_LONG', 'wishes-refused-conclusion-too-long'],
+  ['NOT_BEING_WORKED_ON', 'wishes-refused-not-being-worked-on'],
+  ['QUESTION_CLOSED', 'wishes-refused-question-closed'],
+  ['QUESTION_ANSWERED', 'wishes-refused-question-answered'],
+  ['NOT_THE_AUTHOR', 'wishes-refused-not-the-author'],
+  ['QUESTION_NOT_FOUND', 'wishes-refused-question-not-found'],
+  ['ANSWER_NOT_FOUND', 'wishes-refused-answer-not-found'],
 ]);
 
 /** The message that says why a call about trips, travelers or wishes failed. */
