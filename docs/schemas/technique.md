@@ -2,8 +2,8 @@
 
 > Issu des ADR [0002](../adr/0002-architecture-modulaire-par-contrats-et-plugins.md),
 > [0003](../adr/0003-choix-de-la-stack.md), [0018](../adr/0018-client-serveur-et-copie-de-voyage.md),
-> [0019](../adr/0019-authentification-et-invitations.md) et [0020](../adr/0020-plugins-sur-le-serveur.md), et
-> de la [bascule vers le client-serveur](../specs/plateforme-bascule-client-serveur.md).
+> [0019](../adr/0019-authentification-et-invitations.md), [0020](../adr/0020-plugins-sur-le-serveur.md) et
+> [0021](../adr/0021-cartographie-avec-here.md), et de la [bascule vers le client-serveur](../specs/plateforme-bascule-client-serveur.md).
 
 ## Vue d'ensemble
 
@@ -45,7 +45,7 @@ flowchart LR
     subgraph Ext["Services et sources externes"]
         direction TB
         Apis["API payantes<br/>vols · hôtels · activités"]
-        Maps["Fonds de carte<br/>et itinéraires"]
+        Maps["HERE<br/>carte · satellite · recherche · itinéraires"]
         Pages["Pages web<br/>Booking…"]
         Packs["Paquets de données<br/>format Voyager · GTFS · GeoJSON"]
     end
@@ -53,7 +53,7 @@ flowchart LR
     Main -- "gRPC-Web · fichiers d'interface" --> Server
     Mobile -. "copie · ajouts au retour du réseau" .-> Server
     Server -- "via le cache" --> Apis
-    App -- "carte" --> Maps
+    Server -- "cartographie, sans cache partagé" --> Maps
     App -- "extraction ciblée" --> Pages
     Packs -. import .-> Server
 ```
@@ -87,7 +87,9 @@ flowchart LR
 5. **Extraction ciblée** : faite **sur le poste**, dans la vue web intégrée, pendant que le membre
    consulte la page.
 6. **Paquets de données** : importés par le serveur du groupe, pour le groupe.
-7. **Fonds de carte** : chargés directement par l'interface (fournisseur à choisir, Q5).
+7. **Cartographie** : l'interface demande la carte, les recherches et les trajets au serveur du groupe, qui interroge
+   HERE avec sa clé, compte les demandes et s'arrête avant de dépasser le volume gratuit. Il ne partage aucune réponse
+   entre les membres (ADR-0021).
 
 ## La connexion au serveur du groupe
 
@@ -515,4 +517,4 @@ sequenceDiagram
 - Plugins de tiers : signature des modules, isolation ; la gestion sur le serveur est décidée par
   l'[ADR-0020](../adr/0020-plugins-sur-le-serveur.md) et reste à construire.
 - Copie de voyage : stockage sur le mobile, détails de l'envoi des ajouts (ADR-0018, à préciser avec le mobile).
-- Hébergement du serveur du groupe (Q4), fournisseur de cartes (Q5), format d'échange (Q16).
+- Hébergement du serveur du groupe (Q4), format d'échange (Q16).

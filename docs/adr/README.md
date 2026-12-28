@@ -28,3 +28,4 @@ plus modifié ; s'il devient caduc, un nouvel ADR le **remplace**.
 | [0018](0018-client-serveur-et-copie-de-voyage.md)                | Client-serveur, et une copie de voyage sur le mobile    | Acceptée           | 2026-11-04 |
 | [0019](0019-authentification-et-invitations.md)                  | Authentification, groupes et invitations                | Acceptée           | 2026-11-04 |
 | [0020](0020-plugins-sur-le-serveur.md)                           | Les plugins sur le serveur                              | Acceptée           | 2026-11-04 |
+| [0021](0021-cartographie-avec-here.md)                           | Cartographie : HERE, derrière le serveur du groupe      | Acceptée           | 2026-12-28 |
