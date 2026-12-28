@@ -383,6 +383,8 @@ erDiagram
         int status "WishStatus, 0 : nouvelle"
         uuid destination_id FK "vide : liste principale"
         int position "place dans sa liste"
+        numeric latitude "WGS 84, six décimales ; vide sans position"
+        numeric longitude "vide ou donnée avec la latitude"
     }
     wish_opinions {
         uuid wish_id PK, FK
@@ -415,6 +417,11 @@ erDiagram
         timestamptz created_at "donné par le cœur"
         text address "https ou http, vérifiée par le cœur"
         text name "facultatif"
+    }
+    map_usage {
+        text month PK "en UTC, comme 2026-12"
+        int use PK "MapUse : images ou recherches"
+        int count "demandes faites au fournisseur"
     }
     trips ||--o{ trip_travelers : "supprimer le voyage les supprime"
     trips ||--o{ wishes : "supprimer le voyage les supprime"
@@ -505,8 +512,38 @@ services et son écran.
   `wish_links.proto`) ne renvoie rien et ne journalise que des identifiants. Un clic ouvre la page dans le navigateur de
   l'utilisateur : le processus principal d'Electron revérifie l'adresse et demande son accord pour chaque nouveau site
   (`externalLinks.ts`, `confirmOpening.ts`).
+- **La position d'une envie** (même spec, deuxième tranche) : `Wish.Position` est un `GeoPoint`, que seuls un lieu, une
+  activité et un hébergement acceptent (`Wish.CanHavePosition`). Le cœur lit les coordonnées écrites (`WishPosition.Read`)
+  et l'écran lui envoie toujours un texte, même après un clic sur la carte. Le dépôt vérifie le type **sous le verrou du
+  voyage**, et changer le type retire la position dans le même changement. Les journaux ne citent que l'envie.
 - **Rien n'est mis en attente**, même quand le poste est hors réseau : `AppProviders` règle TanStack Query pour que tout
   appel parte et échoue aussitôt (`networkMode: 'always'`), au lieu d'être retenu puis envoyé au retour du réseau.
+
+## Les cartes
+
+Décidé par l'[ADR-0021](../adr/0021-cartographie-avec-here.md) : l'application ne parle qu'au serveur du groupe, qui
+seul connaît le fournisseur et sa clé.
+
+```mermaid
+flowchart LR
+    M["Carte (MapLibre)<br/>features/maps"] -->|"voyager.maps.v1<br/>par le processus principal"| G["MapGrpcService"]
+    G --> C["Voyager.Core/Maps<br/>GetMap, GetMapTile, SearchPlaces"]
+    C -->|IMapUsage| U[("map_usage")]
+    C -->|IMapProvider| H["Voyager.Maps.Here"]
+    H -->|"HTTPS, clé du serveur"| X["HERE"]
+```
+
+- **Le volume du mois** : chaque demande (image, mentions, recherche) est comptée avant d'être demandée (`IMapUsage`), dans une seule
+  instruction de la base, donc sans dépasser à plusieurs. Au-delà de la limite (`Voyager:Maps:MonthlyTiles` et
+  `Voyager:Maps:MonthlySearches`), le cœur refuse sans rien demander.
+- **Sans clé** (`Voyager:Here:ApiKey`), le serveur démarre et répond `MAPS_NOT_CONFIGURED` : l'écran le dit, et on colle
+  toujours des coordonnées.
+- **L'adaptateur** (`Voyager.Maps.Here`) ne journalise que le service appelé et le statut reçu : l'adresse d'un appel
+  contient la clé, et dit où le groupe regarde. Ses appels ne sont ni relancés ni tracés.
+- **L'écran** (`MapView`, `MapCanvas`) charge MapLibre quand une carte s'ouvre. Il garde en mémoire les images de la carte
+  aussi longtemps que le fournisseur le permet (`keep_for`), jamais celles du satellite. Le nom du fournisseur et ses
+  mentions restent sous la carte ; chaque poste demande les siennes, une fois par jour : aucune réponse de HERE ne sert à
+  deux membres.
 
 ## Un ajout hors-ligne, pas à pas (plus tard)
 

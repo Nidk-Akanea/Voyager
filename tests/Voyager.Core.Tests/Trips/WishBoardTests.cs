@@ -180,6 +180,7 @@ public sealed class WishBoardTests
             _world.Clock.GetCurrentInstant() + Duration.FromMinutes(minutes),
             new WishDetails(text, null, kind),
             destination?.Id,
+            position: null,
             WishLinks.None,
             new WishStanding(status, opinions, []));
 

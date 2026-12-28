@@ -22,6 +22,7 @@ public sealed class ProjectReferenceTests
         ["Voyager.Core"] = [],
         ["Voyager.Sdk"] = ["Voyager.Core"],
         ["Voyager.Contracts"] = [],
+        ["Voyager.Maps.Here"] = ["Voyager.Core"],
         ["Voyager.Persistence"] = ["Voyager.Core"],
         ["Voyager.Persistence.PostgreSql"] = ["Voyager.Persistence"],
         ["Voyager.PluginHost"] = ["Voyager.Sdk"],

@@ -18,12 +18,18 @@ internal sealed class WishRow
 
     public WishKind Kind { get; set; }
 
+    /// <summary>The latitude of its position; null, with the longitude, for none.</summary>
+    public decimal? Latitude { get; set; }
+
     public List<WishLinkRow> Links { get; } = [];
+
+    public decimal? Longitude { get; set; }
 
     public string? Note { get; set; }
 
     public List<WishOpinionRow> Opinions { get; } = [];
 
+    /// <summary>Its place in its list, not where it is on the map.</summary>
     public int Position { get; set; }
 
     public List<WishQuestionRow> Questions { get; } = [];

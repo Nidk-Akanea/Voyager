@@ -163,6 +163,23 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
 
     public void DeleteTrip(TripId trip) => _wishes.RemoveAll(wish => wish.TripId == trip);
 
+    public async Task<Result<Unit>> ChangePositionAsync(WishId wish, GeoPoint? position, CancellationToken cancellationToken)
+    {
+        await OtherMemberAsync();
+        if (Find(wish) is not { } found)
+        {
+            return Result.Failure<Unit>(TripsErrors.WishNotFound);
+        }
+
+        if (position is not null && !found.CanHavePosition)
+        {
+            return Result.Failure<Unit>(TripsErrors.CannotHavePosition);
+        }
+
+        Replace(found.WithPosition(position));
+        return Result.Success();
+    }
+
     public async Task<bool> DetachAsync(WishId wish, CancellationToken cancellationToken)
     {
         await OtherMemberAsync();
@@ -241,8 +258,7 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
         }
 
         var before = _wishes[index];
-        var after = Wish.Restore(
-            before.Id, before.TripId, before.AuthorId, before.CreatedAt, details, before.DestinationId, before.Links, before.Standing);
+        var after = before.WithDetails(details);
         _wishes[index] = after;
         if (after.DestinationId is not null && !after.CanBeAttached)
         {
@@ -285,6 +301,7 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
             wish.CreatedAt,
             new WishDetails(wish.Text, wish.Note, wish.Kind),
             destination,
+            wish.Position,
             links,
             standing);
 

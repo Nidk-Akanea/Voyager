@@ -22,6 +22,27 @@ namespace Voyager.Persistence.PostgreSql.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Voyager.Persistence.Maps.MapUsageRow", b =>
+                {
+                    b.Property<string>("Month")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("month");
+
+                    b.Property<int>("Use")
+                        .HasColumnType("integer")
+                        .HasColumnName("use");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer")
+                        .HasColumnName("count");
+
+                    b.HasKey("Month", "Use")
+                        .HasName("pk_map_usage");
+
+                    b.ToTable("map_usage", (string)null);
+                });
+
             modelBuilder.Entity("Voyager.Persistence.Trips.TravelerRow", b =>
                 {
                     b.Property<Guid>("Id")
@@ -301,6 +322,16 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("kind");
 
+                    b.Property<decimal?>("Latitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("numeric(9,6)")
+                        .HasColumnName("latitude");
+
+                    b.Property<decimal?>("Longitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("numeric(9,6)")
+                        .HasColumnName("longitude");
+
                     b.Property<string>("Note")
                         .HasColumnType("text")
                         .HasColumnName("note");
@@ -330,7 +361,10 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                     b.HasIndex("TripId", "DestinationId", "Position")
                         .HasDatabaseName("ix_wishes_trip_id_destination_id_position");
 
-                    b.ToTable("wishes", (string)null);
+                    b.ToTable("wishes", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_wishes_coordinates", "(latitude IS NULL) = (longitude IS NULL) AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180");
+                        });
                 });
 
             modelBuilder.Entity("Voyager.Persistence.Trips.TripTravelerRow", b =>

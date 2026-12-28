@@ -27,3 +27,11 @@ export function kindMessageId(kind: WishKind): string {
 export function isAttachable(kind: WishKind): boolean {
   return kind !== WishKind.UNSPECIFIED && kind !== WishKind.DESTINATION;
 }
+
+/**
+ * Whether a wish of this type can have a position (spec docs/specs/projet-details-d-une-envie.md, "La position", rule 1),
+ * to offer it or to warn: the server decides. Must match Wish.CanHavePosition in src/dotnet/Voyager.Core/Trips/Wish.cs.
+ */
+export function canHavePosition(kind: WishKind): boolean {
+  return kind === WishKind.DESTINATION || kind === WishKind.ACTIVITY || kind === WishKind.LODGING;
+}

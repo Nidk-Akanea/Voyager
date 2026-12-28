@@ -29,6 +29,7 @@ public sealed class TypeDependencyTests
     private static readonly string[] _adapters =
     [
         "Voyager.Contracts",
+        "Voyager.Maps.Here",
         "Voyager.Persistence",
         "Voyager.PluginHost",
         "Voyager.GroupServer",
@@ -79,11 +80,13 @@ public sealed class TypeDependencyTests
     }
 
     [TestMethod]
-    [DataRow("Shared", new[] { "Trips", "Catalog", "Quotes", "Bookings", "Budget" })]
-    [DataRow("Catalog", new[] { "Trips", "Quotes", "Bookings", "Budget" })]
-    [DataRow("Trips", new[] { "Catalog", "Quotes", "Bookings", "Budget" })]
-    [DataRow("Quotes", new[] { "Bookings", "Budget" })]
-    [DataRow("Bookings", new[] { "Budget" })]
+    [DataRow("Shared", new[] { "Maps", "Trips", "Catalog", "Quotes", "Bookings", "Budget" })]
+    // The maps know nothing of what they show, and nothing in the core needs one.
+    [DataRow("Maps", new[] { "Trips", "Catalog", "Quotes", "Bookings", "Budget" })]
+    [DataRow("Catalog", new[] { "Maps", "Trips", "Quotes", "Bookings", "Budget" })]
+    [DataRow("Trips", new[] { "Maps", "Catalog", "Quotes", "Bookings", "Budget" })]
+    [DataRow("Quotes", new[] { "Maps", "Bookings", "Budget" })]
+    [DataRow("Bookings", new[] { "Maps", "Budget" })]
     public void Dependencies_CoreDomain_PointOnlyToEarlierDomains(string domain, string[] laterDomains)
     {
         var result = Types.InAssembly(Assembly.Load("Voyager.Core"))
@@ -99,7 +102,7 @@ public sealed class TypeDependencyTests
     [TestMethod]
     public void Namespaces_CoreTypes_ResideInSharedOrAKnownDomain()
     {
-        string[] knownNamespaces = ["Shared", "Trips", "Catalog", "Quotes", "Bookings", "Budget"];
+        string[] knownNamespaces = ["Shared", "Maps", "Trips", "Catalog", "Quotes", "Bookings", "Budget"];
 
         var strayTypes = Assembly.Load("Voyager.Core").GetTypes()
             .Where(type => !type.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), inherit: false))

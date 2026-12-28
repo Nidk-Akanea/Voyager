@@ -1,8 +1,11 @@
+using System.Globalization;
+
 using AwesomeAssertions;
 
 using NodaTime;
 
 using Voyager.Core.Shared;
+using Voyager.Core.Tests.Support;
 using Voyager.Core.Trips;
 
 namespace Voyager.Core.Tests.Contracts;
@@ -15,6 +18,7 @@ namespace Voyager.Core.Tests.Contracts;
 public abstract class WishRepositoryContract
 {
     private static readonly Instant _now = Instant.FromUtc(2026, 12, 23, 9, 0).PlusTicks(1_234_567);
+    private static readonly GeoPoint _point = GeoPoint.TryCreate(47.562212m, -2.837112m)!;
 
     protected abstract IWishRepository Wishes { get; }
 
@@ -246,9 +250,58 @@ public abstract class WishRepositoryContract
                 before.CreatedAt,
                 new WishDetails("Trams", "Early", WishKind.Theme),
                 lisbon,
+                before.Position,
                 before.Links,
                 before.Standing));
         (await ShownAsync(trip)).Should().Equal("Lisbon", "Trams", "Fado");
+    }
+
+    [TestMethod]
+    [DataRow("47.562212", "-2.837112")]
+    [DataRow("0", "0")]
+    [DataRow("-90", "180")]
+    [DataRow("90", "-180")]
+    public async Task ChangePosition_GivesItBackExactlyThenRemovesIt(string latitude, string longitude)
+    {
+        var gulf = await AddAsync(await NewTripAsync(), "Gulf", WishKind.Place);
+        var before = await FindAsync(gulf);
+        var position = GeoPoint.TryCreate(
+            decimal.Parse(latitude, CultureInfo.InvariantCulture),
+            decimal.Parse(longitude, CultureInfo.InvariantCulture))!;
+
+        (await Wishes.ChangePositionAsync(gulf, position, CancellationToken.None)).ShouldSucceed();
+        (await FindAsync(gulf)).Should().BeEquivalentTo(before.WithPosition(position));
+
+        (await Wishes.ChangePositionAsync(gulf, position: null, CancellationToken.None)).ShouldSucceed();
+        (await FindAsync(gulf)).Should().BeEquivalentTo(before);
+    }
+
+    [TestMethod]
+    public async Task ChangePosition_TypeWithoutPosition_IsRefusedButRemovingIsNot()
+    {
+        var train = await AddAsync(await NewTripAsync(), "Night train", WishKind.Transport);
+
+        (await Wishes.ChangePositionAsync(train, _point, CancellationToken.None)).ShouldFailWith(TripsErrors.CannotHavePosition);
+        (await FindAsync(train)).Position.Should().BeNull();
+        (await Wishes.ChangePositionAsync(train, position: null, CancellationToken.None)).ShouldSucceed();
+    }
+
+    [TestMethod]
+    public async Task ChangePosition_UnknownWish_IsRefusedAsNotFound() =>
+        (await Wishes.ChangePositionAsync(WishId.New(), _point, CancellationToken.None))
+            .ShouldFailWith(TripsErrors.WishNotFound);
+
+    [TestMethod]
+    [DataRow(WishKind.Lodging, true)]
+    [DataRow(WishKind.Theme, false)]
+    public async Task Update_AnotherType_KeepsThePositionOnlyWhenThatTypeHasOne(WishKind kind, bool isKept)
+    {
+        var gulf = await AddAsync(await NewTripAsync(), "Gulf", WishKind.Place);
+        await Wishes.ChangePositionAsync(gulf, _point, CancellationToken.None);
+
+        await Wishes.UpdateAsync(gulf, new WishDetails("Gulf", null, kind), CancellationToken.None);
+
+        (await FindAsync(gulf)).Position.Should().Be(isKept ? _point : null);
     }
 
     [TestMethod]

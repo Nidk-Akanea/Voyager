@@ -17,8 +17,10 @@
     "@tanstack/react-query": "^5.104.2",
     "@voyager/grpc-client": "workspace:*",
     "@voyager/plugin-sdk": "workspace:*",
+    "maplibre-gl": "^6.22.0",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react-dom": "^19.3.0",
+    "react-map-gl": "^8.1.3"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.3",

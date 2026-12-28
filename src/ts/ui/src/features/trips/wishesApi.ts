@@ -90,6 +90,17 @@ export function useUpdateWish(tripId: string) {
   );
 }
 
+/** Gives a wish the position written in `coordinates`, as `47.5622, -2.8371`; removes the one it has without them. */
+export function useChangePosition(tripId: string) {
+  return useWishChange(
+    tripId,
+    ({ wishes }, { wishId, coordinates }: { wishId: string; coordinates: string | undefined }): Promise<unknown> =>
+      coordinates === undefined
+        ? wishes.removeWishPosition({ wishId })
+        : wishes.giveWishPosition({ wishId, coordinates }),
+  );
+}
+
 /** Changes the threshold of agreement of the trip, in percent; the board says which wishes it makes ready. */
 export function useChangeAgreementThreshold(tripId: string) {
   const { clients } = useAppContext();
@@ -137,8 +148,8 @@ export function useChangeMyOpinion(tripId: string) {
 }
 
 /**
- * Deletes a wish for good, with its links, the opinions and the questions of the members; the wishes attached to a
- * deleted destination stay.
+ * Deletes a wish for good, with its position, its links, the opinions and the questions of the members; the wishes
+ * attached to a deleted destination stay.
  */
 export function useDeleteWish(tripId: string) {
   return useWishChange(tripId, ({ wishes }, wishId: string) => wishes.deleteWish({ wishId }));

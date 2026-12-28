@@ -234,6 +234,7 @@ internal sealed class TripsServer : IDisposable
             Now,
             new CoreWishDetails("Ghent", null, CoreWishKind.Place),
             destinationId: null,
+            position: null,
             CoreWishLinks.None,
             standing);
 

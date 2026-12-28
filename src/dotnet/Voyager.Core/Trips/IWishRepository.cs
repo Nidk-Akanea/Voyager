@@ -1,3 +1,5 @@
+using Voyager.Core.Shared;
+
 namespace Voyager.Core.Trips;
 
 /// <summary>
@@ -27,6 +29,19 @@ public interface IWishRepository
     /// <param name="cancellationToken">Stops the writing.</param>
     /// <returns>True when the wish is attached; false when the check failed, and nothing changed.</returns>
     Task<bool> AttachAsync(WishId wish, WishId destination, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Changes the position of a wish, as a single change that checks again that its type still has one
+    /// (<see cref="Wish.CanHavePosition"/>).
+    /// </summary>
+    /// <param name="wish">The wish.</param>
+    /// <param name="position">Its new position; null to remove it, whatever its type.</param>
+    /// <param name="cancellationToken">Stops the writing.</param>
+    /// <returns>
+    /// Nothing once it is changed; else, with nothing written, <see cref="TripsErrors.WishNotFound"/> when the wish is gone,
+    /// or <see cref="TripsErrors.CannotHavePosition"/>.
+    /// </returns>
+    Task<Result<Unit>> ChangePositionAsync(WishId wish, GeoPoint? position, CancellationToken cancellationToken);
 
     /// <summary>
     /// Deletes a wish. The wishes attached to it are detached in the same change: they go to the end of the main list,
@@ -76,7 +91,8 @@ public interface IWishRepository
     /// <summary>
     /// Changes the text, the note and the type of a wish, and only those; the last writing wins. In the same change, what
     /// the new type no longer allows is undone: a wish that is no longer a place lets go of the wishes attached to it,
-    /// and an attached wish that may no longer be is detached. Both go to the end of the main list.
+    /// and an attached wish that may no longer be is detached, both to the end of the main list; and a wish of a type that
+    /// has no position loses its own.
     /// </summary>
     /// <param name="id">The wish. Nothing happens when it is gone.</param>
     /// <param name="details">The new details, already checked.</param>

@@ -1,0 +1,16 @@
+<Project Sdk="MSTest.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\dotnet\Voyager.Maps.Here\Voyager.Maps.Here.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="NodaTime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Voyager.Core.Tests\Support\ResultAssertions.cs" Link="Support\ResultAssertions.cs" />
+  </ItemGroup>
+
+</Project>

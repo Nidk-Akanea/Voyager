@@ -3,6 +3,7 @@ import type { Client } from '@connectrpc/connect';
 
 import type { AccountService } from './gen/voyager/accounts/v1/accounts_pb.js';
 import type { DiagnosticsService } from './gen/voyager/diagnostics/v1/diagnostics_pb.js';
+import type { MapService } from './gen/voyager/maps/v1/maps_pb.js';
 import type { PluginHostService } from './gen/voyager/pluginhost/v1/pluginhost_pb.js';
 import type { TravelerService, TripService } from './gen/voyager/trips/v1/trips_pb.js';
 import type { WishBoardService } from './gen/voyager/trips/v1/wish_board_pb.js';
@@ -12,6 +13,7 @@ import type { WishService } from './gen/voyager/trips/v1/wishes_pb.js';
 
 export * from './gen/voyager/accounts/v1/accounts_pb.js';
 export * from './gen/voyager/diagnostics/v1/diagnostics_pb.js';
+export * from './gen/voyager/maps/v1/maps_pb.js';
 export * from './gen/voyager/pluginhost/v1/pluginhost_pb.js';
 export * from './gen/voyager/trips/v1/trips_pb.js';
 export * from './gen/voyager/trips/v1/wish_board_pb.js';
@@ -37,6 +39,7 @@ export type StartupState =
 export interface VoyagerClients {
   readonly accounts: Client<typeof AccountService>;
   readonly diagnostics: Client<typeof DiagnosticsService>;
+  readonly maps: Client<typeof MapService>;
   readonly pluginHost: Client<typeof PluginHostService>;
   readonly travelers: Client<typeof TravelerService>;
   readonly trips: Client<typeof TripService>;

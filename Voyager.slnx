@@ -32,6 +32,7 @@
     <Project Path="src/dotnet/Voyager.Contracts/Voyager.Contracts.csproj" />
     <Project Path="src/dotnet/Voyager.Core/Voyager.Core.csproj" />
     <Project Path="src/dotnet/Voyager.GroupServer/Voyager.GroupServer.csproj" />
+    <Project Path="src/dotnet/Voyager.Maps.Here/Voyager.Maps.Here.csproj" />
     <Project Path="src/dotnet/Voyager.Persistence.PostgreSql/Voyager.Persistence.PostgreSql.csproj" />
     <Project Path="src/dotnet/Voyager.Persistence/Voyager.Persistence.csproj" />
     <Project Path="src/dotnet/Voyager.PluginHost/Voyager.PluginHost.csproj" />
@@ -42,6 +43,7 @@
     <Project Path="tests/Voyager.Architecture.Tests/Voyager.Architecture.Tests.csproj" />
     <Project Path="tests/Voyager.Core.Tests/Voyager.Core.Tests.csproj" />
     <Project Path="tests/Voyager.GroupServer.Tests/Voyager.GroupServer.Tests.csproj" />
+    <Project Path="tests/Voyager.Maps.Here.Tests/Voyager.Maps.Here.Tests.csproj" />
     <Project Path="tests/Voyager.Persistence.Tests/Voyager.Persistence.Tests.csproj" />
     <Project Path="tests/Voyager.PluginHost.Tests/Voyager.PluginHost.Tests.csproj" />
   </Folder>

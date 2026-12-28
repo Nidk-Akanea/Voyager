@@ -18,6 +18,7 @@ import {
   type VoyagerClients,
 } from '@voyager/grpc-client';
 
+import { fakeMaps, type FakeMaps } from '../../maps/testing/fakeMaps';
 import { fakeWishes, type StoredWish } from './fakeWishes';
 import { refusal } from './refusal';
 
@@ -57,6 +58,7 @@ export interface FakeTripsServer {
   memberCount: number;
   /** From the oldest. */
   readonly wishes: StoredWish[];
+  readonly maps: FakeMaps;
   nextFailure?: ConnectError;
   loseNextAnswer?: boolean;
   readonly clients: VoyagerClients;
@@ -97,6 +99,7 @@ export function fakeTripsServer(): FakeTripsServer {
     trips: [],
     memberCount: 5,
     wishes: [],
+    maps: fakeMaps(),
     clients: undefined as unknown as VoyagerClients,
   };
 
@@ -288,6 +291,7 @@ export function fakeTripsServer(): FakeTripsServer {
         return { trip: tripMessage(trip) };
       }),
     },
+    maps: server.maps.service,
     wishes: wishes.service,
     wishBoard: wishes.board,
     wishLinks: wishes.links,

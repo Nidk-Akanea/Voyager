@@ -1,3 +1,4 @@
+using Voyager.Core.Shared;
 using Voyager.Core.Trips;
 using Voyager.Persistence.Trips;
 
@@ -8,6 +9,9 @@ internal sealed class PerCallWishRepository(TestDatabase database) : IWishReposi
 {
     public Task<bool> AttachAsync(WishId wish, WishId destination, CancellationToken cancellationToken) =>
         CallAsync(wishes => wishes.AttachAsync(wish, destination, cancellationToken));
+
+    public Task<Result<Unit>> ChangePositionAsync(WishId wish, GeoPoint? position, CancellationToken cancellationToken) =>
+        CallAsync(wishes => wishes.ChangePositionAsync(wish, position, cancellationToken));
 
     public async Task DeleteAsync(WishId id, CancellationToken cancellationToken)
     {

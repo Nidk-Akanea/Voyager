@@ -220,6 +220,7 @@ describe('TripWishes', () => {
       expect.stringMatching(/À travailler.*0/),
       expect.stringMatching(/Retenue.*0/),
       expect.stringMatching(/Refusée.*1/),
+      'Carte des envies',
     ]);
     expect(shownIn('Nouvelle')).toEqual(['Kayak', 'Phare', 'Voile']);
     expect(shownIn('Refusée')).toEqual(['Plutôt nature']);

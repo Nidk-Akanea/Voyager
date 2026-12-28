@@ -19,10 +19,14 @@ namespace Voyager.GroupServer.Api;
 /// <param name="moveWish">Moves a wish in its list.</param>
 /// <param name="attachWish">Attaches a wish to a destination.</param>
 /// <param name="detachWish">Detaches a wish from its destination.</param>
+/// <param name="giveWishPosition">Gives a wish its position.</param>
+/// <param name="removeWishPosition">Removes the position of a wish.</param>
 /// <param name="deleteWish">Deletes a wish.</param>
 /// <param name="accounts">The accounts the server knows, for the names of the authors and of the members who gave an
 /// opinion.</param>
-/// <param name="logger">Records the changes, by their identifiers only: the texts of a wish may hold personal data.</param>
+/// <param name="logger">
+/// Records the changes, by their identifiers only: the texts and the position of a wish may be personal data.
+/// </param>
 public sealed partial class WishGrpcService(
     AddWish addWish,
     ListWishes listWishes,
@@ -30,6 +34,8 @@ public sealed partial class WishGrpcService(
     MoveWish moveWish,
     AttachWish attachWish,
     DetachWish detachWish,
+    GiveWishPosition giveWishPosition,
+    RemoveWishPosition removeWishPosition,
     DeleteWish deleteWish,
     DevelopmentAccounts accounts,
     ILogger<WishGrpcService> logger)
@@ -84,6 +90,20 @@ public sealed partial class WishGrpcService(
     }
 
     /// <inheritdoc />
+    public override async Task<GiveWishPositionResponse> GiveWishPosition(
+        GiveWishPositionRequest request,
+        ServerCallContext context)
+    {
+        var command = new GiveWishPosition.Command(
+            Caller.Of(context),
+            TripsMessages.Wish(request.WishId),
+            request.Coordinates);
+        Refusal.ValueOrThrow(await giveWishPosition.ExecuteAsync(command, context.CancellationToken));
+        LogPositionGiven(logger, command.Wish.Value);
+        return new GiveWishPositionResponse();
+    }
+
+    /// <inheritdoc />
     public override async Task<ListWishesResponse> ListWishes(ListWishesRequest request, ServerCallContext context)
     {
         var caller = Caller.Of(context);
@@ -105,6 +125,17 @@ public sealed partial class WishGrpcService(
     }
 
     /// <inheritdoc />
+    public override async Task<RemoveWishPositionResponse> RemoveWishPosition(
+        RemoveWishPositionRequest request,
+        ServerCallContext context)
+    {
+        var command = new RemoveWishPosition.Command(Caller.Of(context), TripsMessages.Wish(request.WishId));
+        Refusal.ValueOrThrow(await removeWishPosition.ExecuteAsync(command, context.CancellationToken));
+        LogPositionRemoved(logger, command.Wish.Value);
+        return new RemoveWishPositionResponse();
+    }
+
+    /// <inheritdoc />
     public override async Task<UpdateWishResponse> UpdateWish(UpdateWishRequest request, ServerCallContext context)
     {
         var caller = Caller.Of(context);
@@ -117,6 +148,12 @@ public sealed partial class WishGrpcService(
     #endregion Public Methods
 
     #region Private Methods
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Position given to wish {WishId}")]
+    private static partial void LogPositionGiven(ILogger logger, Guid wishId);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Position removed from wish {WishId}")]
+    private static partial void LogPositionRemoved(ILogger logger, Guid wishId);
 
     // A creation sent again is logged again: it answers as the first time.
     [LoggerMessage(Level = LogLevel.Information, Message = "Wish {WishId} added to trip {TripId}")]

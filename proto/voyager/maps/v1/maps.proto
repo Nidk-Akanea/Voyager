@@ -1,0 +1,122 @@
+syntax = "proto3";
+
+package voyager.maps.v1;
+
+import "google/protobuf/duration.proto";
+import "google/type/latlng.proto";
+
+option csharp_namespace = "Voyager.Contracts.Maps.V1";
+
+// The maps (docs/adr/0021-cartographie-avec-here.md). The server asks an outside provider for them, and counts its requests
+// to stop before the provider charges for them; the app never calls the provider. Where the caller looks and what they
+// search are personal data: the server neither keeps nor logs them, and the provider does not learn who asks.
+//
+// Refusals work as those of trips.proto (google.rpc.ErrorInfo of the domain "voyager", UNAVAILABLE), with these reasons:
+// - INVALID_ARGUMENT for a field that is refused, with its field in the metadata "field": SEARCH_REQUIRED, SEARCH_TOO_LONG,
+//   TILE_MALFORMED (no such tile), LANGUAGE_MALFORMED;
+// - FAILED_PRECONDITION when there is no map for now, though the rest of the server works: MAPS_NOT_CONFIGURED (the host of
+//   the server set up no provider), MAP_VOLUME_USED_UP (no other request until the next month, in UTC),
+//   MAP_PROVIDER_UNAVAILABLE (the provider does not answer, or refuses).
+
+// The maps, for any signed-in caller.
+service MapService {
+  // Opens a map: says whether there is one, and whom to name on it. The app calls it before asking for
+  // tiles, and keeps the answer on the device. Each call counts in the volume of the month, as a tile.
+  rpc GetMap(GetMapRequest) returns (GetMapResponse);
+  // Gives a tile of a map. Each call counts in the volume of the month.
+  rpc GetMapTile(GetMapTileRequest) returns (GetMapTileResponse);
+  // Searches places by their name, to bring the map there. Each call counts in the volume of the month: the app only sends
+  // a search the user validates, nothing while they type. Its answer is for the time of the screen: the app never keeps it.
+  rpc SearchPlaces(SearchPlacesRequest) returns (SearchPlacesResponse);
+}
+
+// What a map shows.
+enum MapStyle {
+  // Refused in a request.
+  MAP_STYLE_UNSPECIFIED = 0;
+  // The everyday map: roads, towns, names.
+  MAP_STYLE_STREETS = 1;
+  // The satellite image, with the names on it.
+  MAP_STYLE_SATELLITE = 2;
+}
+
+// An area between two parallels and two meridians. It crosses the antimeridian when its west is greater than its east.
+message MapArea {
+  // Its south-western corner.
+  google.type.LatLng south_west = 1;
+  // Its north-eastern corner.
+  google.type.LatLng north_east = 2;
+}
+
+// Whom to name on the map, after the copyright, while it shows one of these areas at one of these zooms.
+message MapNotice {
+  // The name to show.
+  string label = 1;
+  // The map it is for.
+  MapStyle style = 2;
+  // The first zoom it is for.
+  int32 minimum_zoom = 3;
+  // The last one.
+  int32 maximum_zoom = 4;
+  // Where. The areas may overlap.
+  repeated MapArea areas = 5;
+}
+
+// A place a search found.
+message FoundPlace {
+  // What to call it, with its region or its country.
+  string label = 1;
+  // Where it is.
+  google.type.LatLng point = 2;
+  // What to show of it, for a town or a region. Not set for a mere point.
+  MapArea area = 3;
+}
+
+// Request of MapService.GetMap. Intentionally empty.
+message GetMapRequest {}
+
+// Response of MapService.GetMap.
+message GetMapResponse {
+  // Copyright of the provider, such as "© 2026 Example": the app always shows it on the map.
+  string copyright = 1;
+  // Full address of the page of its terms and of its suppliers: the copyright leads there.
+  string terms_address = 2;
+  // Whom else to name.
+  repeated MapNotice notices = 3;
+}
+
+// Request of MapService.GetMapTile. The world is a square cut in two at each zoom (Web Mercator), in tiles of 512 pixels.
+message GetMapTileRequest {
+  // What the map shows.
+  MapStyle style = 1;
+  // Zoom, from 0 for the whole world in one tile to 20.
+  int32 zoom = 2;
+  // Column, from 0 in the west.
+  int32 column = 3;
+  // Row, from 0 in the north.
+  int32 row = 4;
+  // Language of the names, in two letters (ISO 639-1), such as "fr".
+  string language = 5;
+}
+
+// Response of MapService.GetMapTile.
+message GetMapTileResponse {
+  // The image, a PNG or a JPEG.
+  bytes content = 1;
+  // How long this device may keep it. Zero: it is shown once, and never kept.
+  google.protobuf.Duration keep_for = 2;
+}
+
+// Request of MapService.SearchPlaces.
+message SearchPlacesRequest {
+  // Name of the place: required, 200 characters at most.
+  string text = 1;
+  // Language of the answer, in two letters (ISO 639-1), such as "fr".
+  string language = 2;
+}
+
+// Response of MapService.SearchPlaces.
+message SearchPlacesResponse {
+  // The places, the most likely first. Empty when nothing is found.
+  repeated FoundPlace places = 1;
+}

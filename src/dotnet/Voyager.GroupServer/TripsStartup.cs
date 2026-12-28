@@ -54,6 +54,8 @@ internal static class TripsStartup
         services.AddScoped<MoveWish>();
         services.AddScoped<AttachWish>();
         services.AddScoped<DetachWish>();
+        services.AddScoped<GiveWishPosition>();
+        services.AddScoped<RemoveWishPosition>();
         services.AddScoped<DeleteWish>();
 
         services.AddScoped<GetWishBoard>();

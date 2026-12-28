@@ -1,9 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <PropertyGroup>
+    <!-- Where a developer puts the key of the maps, outside the repository (ADR-0021, decision 5): read in Development only. -->
+    <UserSecretsId>voyager-group-server-2b7d9e41</UserSecretsId>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Voyager.Core\Voyager.Core.csproj" />
     <ProjectReference Include="..\Voyager.Sdk\Voyager.Sdk.csproj" />
     <ProjectReference Include="..\Voyager.Contracts\Voyager.Contracts.csproj" />
+    <ProjectReference Include="..\Voyager.Maps.Here\Voyager.Maps.Here.csproj" />
     <ProjectReference Include="..\Voyager.Persistence.PostgreSql\Voyager.Persistence.PostgreSql.csproj" />
     <ProjectReference Include="..\Voyager.PluginHost\Voyager.PluginHost.csproj" />
     <ProjectReference Include="..\Voyager.ServiceDefaults\Voyager.ServiceDefaults.csproj" />

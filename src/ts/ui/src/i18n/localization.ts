@@ -5,12 +5,14 @@ import { ReactLocalization } from '@fluent/react';
 
 import enAbout from './en/about.ftl?raw';
 import enApp from './en/app.ftl?raw';
+import enMaps from './en/maps.ftl?raw';
 import enPlugins from './en/plugins.ftl?raw';
 import enStartup from './en/startup.ftl?raw';
 import enTrips from './en/trips.ftl?raw';
 import enWishes from './en/wishes.ftl?raw';
 import frAbout from './fr/about.ftl?raw';
 import frApp from './fr/app.ftl?raw';
+import frMaps from './fr/maps.ftl?raw';
 import frPlugins from './fr/plugins.ftl?raw';
 import frStartup from './fr/startup.ftl?raw';
 import frTrips from './fr/trips.ftl?raw';
@@ -27,8 +29,8 @@ export const DEFAULT_LOCALE: Locale = 'fr';
 
 /** Message files of each language; every file must exist in both languages. */
 export const MESSAGE_FILES: Readonly<Record<Locale, readonly string[]>> = {
-  fr: [frApp, frAbout, frPlugins, frStartup, frTrips, frWishes],
-  en: [enApp, enAbout, enPlugins, enStartup, enTrips, enWishes],
+  fr: [frApp, frAbout, frMaps, frPlugins, frStartup, frTrips, frWishes],
+  en: [enApp, enAbout, enMaps, enPlugins, enStartup, enTrips, enWishes],
 };
 
 /** Picks the first supported language among the user's preferences, or French. */

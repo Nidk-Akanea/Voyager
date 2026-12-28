@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
+using Voyager.Core.Shared;
 using Voyager.Core.Trips;
 
 namespace Voyager.Persistence.Trips;
@@ -42,6 +43,35 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
                 return true;
             },
             cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<Result<Unit>> ChangePositionAsync(WishId wish, GeoPoint? position, CancellationToken cancellationToken)
+    {
+        // Stays so when the wish is gone: the change below then never runs.
+        var outcome = Result.Failure<Unit>(TripsErrors.WishNotFound);
+        await _table.ChangeAsync(
+            wish,
+            async found =>
+            {
+                if (position is not null && !found.CanHavePosition)
+                {
+                    outcome = Result.Failure<Unit>(TripsErrors.CannotHavePosition);
+                    return false;
+                }
+
+                var latitude = position?.Latitude;
+                var longitude = position?.Longitude;
+                await database.Wishes.Where(row => row.Id == wish.Value).ExecuteUpdateAsync(
+                    changes => changes
+                        .SetProperty(row => row.Latitude, latitude)
+                        .SetProperty(row => row.Longitude, longitude),
+                    cancellationToken);
+                outcome = Result.Success();
+                return true;
+            },
+            cancellationToken);
+        return outcome;
+    }
 
     /// <inheritdoc />
     public Task DeleteAsync(WishId id, CancellationToken cancellationToken) =>
@@ -134,22 +164,18 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
             id,
             async found =>
             {
+                var changed = found.WithDetails(details);
+                var latitude = changed.Position?.Latitude;
+                var longitude = changed.Position?.Longitude;
                 await database.Wishes.Where(row => row.Id == id.Value).ExecuteUpdateAsync(
                     changes => changes
                         .SetProperty(row => row.Text, details.Text)
                         .SetProperty(row => row.Note, details.Note)
-                        .SetProperty(row => row.Kind, details.Kind),
+                        .SetProperty(row => row.Kind, details.Kind)
+                        .SetProperty(row => row.Latitude, latitude)
+                        .SetProperty(row => row.Longitude, longitude),
                     cancellationToken);
 
-                var changed = Wish.Restore(
-                    found.Id,
-                    found.TripId,
-                    found.AuthorId,
-                    found.CreatedAt,
-                    details,
-                    found.DestinationId,
-                    found.Links,
-                    found.Standing);
                 if (changed.DestinationId is not null && !changed.CanBeAttached)
                 {
                     await PutLastAsync(changed, destination: null, cancellationToken);
