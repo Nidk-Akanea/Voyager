@@ -32,6 +32,7 @@ public sealed class MigrationTests
         tables.Should().Contain(
             [
                 "travelers", "trips", "trip_travelers", "wishes", "wish_opinions", "wish_questions", "wish_answers", "wish_links",
+                "map_usage",
             ]);
     }
 

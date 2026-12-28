@@ -46,6 +46,7 @@ Voyager/
 | `Voyager.Contracts`              | Code C# généré depuis `proto/`                                                                                                                                                     | bibliothèques gRPC                                        |
 | `Voyager.Persistence`            | Adaptateur EF Core commun : modèle de persistance, implémentation des ports de stockage                                                                                            | `Voyager.Core`, EF Core                                   |
 | `Voyager.Persistence.PostgreSql` | Fournisseur et migrations PostgreSQL + PostGIS (serveur)                                                                                                                           | `Voyager.Persistence`                                     |
+| `Voyager.Maps.Here`              | Adaptateur du fournisseur de cartes : images, mentions et recherche de lieux demandées à HERE ; seul projet qui le nomme (ADR-0021)                                                | `Voyager.Core`                                            |
 | `Voyager.PluginHost`             | Découverte, chargement et cycle de vie des plugins (catalogue, contrats, collecteur de faits) ; examen et extraction d'un paquet (`Packages/`)                                     | `Voyager.Sdk`                                             |
 | `Voyager.GroupServer`            | Hôte ASP.NET Core du serveur du groupe (gRPC et gRPC-Web, plugins, authentification, PostgreSQL) ; il exécute le cœur et les plugins (ADR-0018)                                    | tous les adaptateurs                                      |
 | `Voyager.ServiceDefaults`        | Réglages techniques communs aux hôtes : télémétrie OpenTelemetry, journaux dans Seq en développement, points de santé, résilience HTTP, adresses d'écoute (ADR-0011, ADR-0012)     | paquets techniques uniquement                             |
@@ -61,6 +62,7 @@ Rangé par domaine (ADR-0005). Les noms suivent le [glossaire](../glossaire.md).
 ```text
 Voyager.Core/
 ├─ Shared/        types transverses : Money, Currency, GeoPoint, identifiants, Result
+├─ Maps/          cartes : images, recherche de lieux, volume du mois
 ├─ Trips/         voyage, membres, voyageurs, envies
 ├─ Catalog/       prestations, tarifs, bases de calcul, lieux, transports
 ├─ Quotes/        devis, jours, créneaux, lignes, vote, faisabilité
@@ -82,11 +84,12 @@ Quotes/
 ```
 
 Dépendances entre domaines, dans un seul sens (« A → B » : A utilise B). Les domaines sont rangés
-dans l'ordre `Shared`, `Catalog` / `Trips`, `Quotes`, `Bookings`, `Budget` : un domaine peut utiliser
+dans l'ordre `Shared`, `Catalog` / `Trips` / `Maps`, `Quotes`, `Bookings`, `Budget` : un domaine peut utiliser
 ceux qui le précèdent, jamais ceux qui le suivent. Les besoins prévus aujourd'hui :
 
 - `Catalog` → `Shared` (le catalogue est une donnée de référence : il ne connaît aucun voyage) ;
 - `Trips` → `Shared` ;
+- `Maps` → `Shared` (la carte ne connaît aucun voyage : l'écran y pose les positions des envies) ;
 - `Quotes` → `Trips`, `Catalog` ;
 - `Bookings` → `Quotes` ;
 - `Budget` → `Bookings`, `Quotes`.

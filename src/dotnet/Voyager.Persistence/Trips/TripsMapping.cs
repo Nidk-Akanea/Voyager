@@ -97,6 +97,7 @@ internal static class TripsMapping
             Instant.FromDateTimeOffset(row.CreatedAt),
             new WishDetails(row.Text, row.Note, row.Kind),
             row.DestinationId is { } destination ? new WishId(destination) : null,
+            row is { Latitude: { } latitude, Longitude: { } longitude } ? GeoPoint.Restore(latitude, longitude) : null,
             new WishLinks(row.Links.Select(ToLink)),
             new WishStanding(row.Status, row.Opinions.Select(ToOpinion), row.Questions.Select(ToQuestion)));
 

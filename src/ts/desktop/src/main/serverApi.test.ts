@@ -95,6 +95,20 @@ describe('handleServerApiRequest', () => {
     },
   );
 
+  it.each([
+    'voyager.maps.v1.MapService/GetMap',
+    'voyager.maps.v1.MapService/GetMapTile',
+    'voyager.maps.v1.MapService/SearchPlaces',
+    'voyager.trips.v1.WishService/GiveWishPosition',
+    'voyager.trips.v1.WishService/RemoveWishPosition',
+  ])('lets the page call %s for the positions and the maps', async (method) => {
+    const fetch = vi.fn<ServerApiOptions['fetch']>().mockResolvedValue(new Response(null));
+
+    await handleServerApiRequest(call(`/api/development/${method}`), options(fetch));
+
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
   it.each(['AddWishLink', 'CorrectWishLink', 'RemoveWishLink'])(
     'lets the page call %s on the links of the wishes',
     async (method) => {

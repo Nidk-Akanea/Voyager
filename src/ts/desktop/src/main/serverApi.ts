@@ -5,6 +5,7 @@
 import {
   AccountService,
   DiagnosticsService,
+  MapService,
   PluginHostService,
   TravelerService,
   TripService,
@@ -69,7 +70,16 @@ export const ALLOWED_METHODS: ReadonlySet<string> = new Set([
     'AddTravelerToTrip',
     'RemoveTravelerFromTrip',
   ]),
-  ...methodsOf(WishService, ['AddWish', 'UpdateWish', 'AttachWish', 'DetachWish', 'DeleteWish']),
+  ...methodsOf(MapService, ['GetMap', 'GetMapTile', 'SearchPlaces']),
+  ...methodsOf(WishService, [
+    'AddWish',
+    'UpdateWish',
+    'AttachWish',
+    'DetachWish',
+    'GiveWishPosition',
+    'RemoveWishPosition',
+    'DeleteWish',
+  ]),
   ...methodsOf(WishBoardService, ['GetWishBoard', 'ChangeWishStatus', 'GiveWishOpinion', 'WithdrawWishOpinion']),
   ...methodsOf(WishQuestionService, [
     'AskWishQuestion',

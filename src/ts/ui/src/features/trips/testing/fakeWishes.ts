@@ -17,6 +17,7 @@ import {
   type WishDetails,
 } from '@voyager/grpc-client';
 
+import type { MapPoint } from '../../maps/mapPoint';
 import { fakeLinks, linkMessage, type StoredLink } from './fakeLinks';
 import { fakeQuestions, nameOf, questionMessage, type StoredQuestion } from './fakeQuestions';
 import { refusal } from './refusal';
@@ -56,6 +57,7 @@ export interface StoredWish {
   /** The open ones first, as the server gives them. */
   questions: StoredQuestion[];
   links: StoredLink[];
+  position?: MapPoint;
 }
 
 export function opinion(level: WishOpinionLevel, member = '', comment = ''): StoredOpinion {
@@ -80,6 +82,26 @@ export function storedWish(id: string, tripId: string, text: string, values: Par
     links: [],
     ...values,
   };
+}
+
+function canHavePosition({ kind }: StoredWish): boolean {
+  return [WishKind.DESTINATION, WishKind.ACTIVITY, WishKind.LODGING].includes(kind);
+}
+
+/** A few of the pairs the server reads. */
+function readCoordinates(text: string): MapPoint {
+  if (text.trim() === '') {
+    throw refusal(Code.InvalidArgument, 'COORDINATES_REQUIRED');
+  }
+  const [, latitude, longitude] = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(text) ?? [];
+  if (latitude === undefined || longitude === undefined) {
+    throw refusal(Code.InvalidArgument, 'COORDINATES_MALFORMED');
+  }
+  const point = { latitude: Number(latitude), longitude: Number(longitude) };
+  if (Math.abs(point.latitude) > 90 || Math.abs(point.longitude) > 180) {
+    throw refusal(Code.InvalidArgument, 'COORDINATES_OUT_OF_RANGE');
+  }
+  return point;
 }
 
 function canBeAttached(wish: StoredWish): boolean {
@@ -213,6 +235,9 @@ export function fakeWishes(
       if (!canBeAttached(wish)) {
         wish.destinationId = '';
       }
+      if (!canHavePosition(wish)) {
+        wish.position = undefined;
+      }
       return { wish: wishMessage(wish) };
     }),
     attachWish: answer((request: { wishId: string; destinationId: string }) => {
@@ -228,6 +253,19 @@ export function fakeWishes(
     }),
     detachWish: answer((request: { wishId: string }) => {
       find(request.wishId).destinationId = '';
+      return {};
+    }),
+    giveWishPosition: answer((request: { wishId: string; coordinates: string }) => {
+      const wish = find(request.wishId);
+      const position = readCoordinates(request.coordinates);
+      if (!canHavePosition(wish)) {
+        throw refusal(Code.FailedPrecondition, 'CANNOT_HAVE_POSITION');
+      }
+      wish.position = position;
+      return {};
+    }),
+    removeWishPosition: answer((request: { wishId: string }) => {
+      find(request.wishId).position = undefined;
       return {};
     }),
     deleteWish: answer((request: { wishId: string }) => {

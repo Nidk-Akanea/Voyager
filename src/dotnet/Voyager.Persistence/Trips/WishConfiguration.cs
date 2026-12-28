@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
+using Voyager.Core.Shared;
+
 namespace Voyager.Persistence.Trips;
 
 /// <summary>
@@ -9,11 +11,23 @@ namespace Voyager.Persistence.Trips;
 /// </summary>
 internal sealed class WishConfiguration : IEntityTypeConfiguration<WishRow>
 {
+    #region Fields
+
+    // Three before the point, for a longitude.
+    private const int COORDINATE_DIGITS = 3 + GeoPoint.DECIMALS;
+
+    #endregion Fields
+
     #region Public Methods
 
     public void Configure(EntityTypeBuilder<WishRow> builder)
     {
-        builder.ToTable("wishes");
+        // Both coordinates or none, on the Earth: what the core checked.
+        builder.ToTable(
+            "wishes",
+            table => table.HasCheckConstraint(
+                "ck_wishes_coordinates",
+                "(latitude IS NULL) = (longitude IS NULL) AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180"));
         builder.HasKey(row => row.Id);
         builder.Property(row => row.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(row => row.TripId).HasColumnName("trip_id");
@@ -25,6 +39,8 @@ internal sealed class WishConfiguration : IEntityTypeConfiguration<WishRow>
         builder.Property(row => row.Status).HasColumnName("status");
         builder.Property(row => row.DestinationId).HasColumnName("destination_id");
         builder.Property(row => row.Position).HasColumnName("position");
+        builder.Property(row => row.Latitude).HasColumnName("latitude").HasPrecision(COORDINATE_DIGITS, GeoPoint.DECIMALS);
+        builder.Property(row => row.Longitude).HasColumnName("longitude").HasPrecision(COORDINATE_DIGITS, GeoPoint.DECIMALS);
 
         builder.HasOne<TripRow>().WithMany().HasForeignKey(row => row.TripId).OnDelete(DeleteBehavior.Cascade);
 

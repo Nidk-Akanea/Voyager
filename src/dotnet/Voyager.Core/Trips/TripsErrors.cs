@@ -63,6 +63,9 @@ public static class TripsErrors
     /// <summary>The field of the name of a link.</summary>
     public const string LINK_NAME_FIELD = "link-name";
 
+    /// <summary>The field of the coordinates of the position of a wish.</summary>
+    public const string COORDINATES_FIELD = "coordinates";
+
     /// <summary>The field of the place a wish is moved to in its list.</summary>
     public const string POSITION_FIELD = "position";
 
@@ -90,7 +93,7 @@ public static class TripsErrors
     /// <summary>
     /// The value cannot be read: an identifier to create that is not a UUID, a date that is not a full, existing one, a
     /// type or a status of wish or an opinion that does not exist, a place in a list before the first, an address that is not
-    /// the full one of a web page.
+    /// the full one of a web page, coordinates that are not a pair of numbers.
     /// </summary>
     public const string MALFORMED = "malformed";
 
@@ -105,6 +108,9 @@ public static class TripsErrors
 
     /// <summary>The wish is a place, or is not classed yet: neither is attached to a destination.</summary>
     public static readonly Error CannotBeAttached = new(ErrorKind.RuleBroken, "cannot-be-attached");
+
+    /// <summary>The type of the wish has no position (<see cref="Wish.CanHavePosition"/>): it may just have changed.</summary>
+    public static readonly Error CannotHavePosition = new(ErrorKind.RuleBroken, "cannot-have-position");
 
     /// <summary>
     /// The destination to attach a wish to does not exist, or is not in the trip of the wish: it may have been deleted.

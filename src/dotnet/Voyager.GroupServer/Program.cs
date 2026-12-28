@@ -48,6 +48,7 @@ if (!string.IsNullOrWhiteSpace(connectionString))
 }
 
 builder.Services.AddTrips(hasDatabase);
+builder.Services.AddMaps(hasDatabase);
 builder.Services.AddServerPlugins(builder.Environment);
 builder.AddGroupServerAuthentication();
 
@@ -92,6 +93,7 @@ try
     app.MapGrpcService<DiagnosticsGrpcService>().RequireAuthorization();
     app.MapGrpcService<PluginHostGrpcService>().RequireAuthorization();
     app.MapTrips(hasDatabase);
+    app.MapMaps(hasDatabase);
     app.MapDefaultEndpoints();
 
     await app.RunAsync();

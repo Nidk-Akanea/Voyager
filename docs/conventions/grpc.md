@@ -45,6 +45,9 @@ plugins/lodging/proto/voyager/plugins/lodging/v1/lodging.proto
 Un instant purement technique, qui ne se rattache à aucun lieu (l'heure de démarrage d'un service),
 se passe de `time_zone`.
 
+Des coordonnées **saisies** (`GiveWishPosition`) font exception : elles partent en texte, comme le membre les a collées, et
+le cœur les lit. L'interface n'a donc aucune règle de lecture, et un clic sur la carte suit le même chemin.
+
 Côté C#, les adaptateurs convertissent ces types vers le domaine : `google.type.Date` ↔ `LocalDate`,
 `Timestamp` ↔ `Instant`, `time_zone` ↔ `DateTimeZone` (NodaTime), `google.type.Money` ↔ `Money`.
 
@@ -83,6 +86,8 @@ Côté C#, les adaptateurs convertissent ces types vers le domaine : `google.typ
 | Conflit de modification concurrente                                      | `ABORTED`                  |
 | Panne technique ; base de données qui ne répond pas                      | `INTERNAL` / `UNAVAILABLE` |
 
+- Le **fournisseur de cartes** qui ne répond pas est un `FAILED_PRECONDITION` (`MAP_PROVIDER_UNAVAILABLE`), pas un
+  `UNAVAILABLE` : pour l'application, `UNAVAILABLE` veut dire que le serveur du groupe ne répond pas.
 - Un échec attendu du cœur (`Error`) devient son statut selon sa famille (`ErrorKind` : `Invalid`, `NotFound`,
   `NotAllowed`, `Conflict`, `RuleBroken`, dans l'ordre des cinq premières lignes), et sa raison est son code en majuscules
   (`name-required` → `NAME_REQUIRED`) ; un champ refusé est nommé dans la métadonnée `field` de l'`ErrorInfo`
@@ -93,7 +98,8 @@ Côté C#, les adaptateurs convertissent ces types vers le domaine : `google.typ
 - Le domaine des raisons de Voyager est `voyager`. Raisons déjà en usage : `APP_VERSION_TOO_OLD` (le serveur
   ne sert plus cette version de l'application, ADR-0018, décision 6), et celles du voyage, de ses voyageurs et
   de ses envies, listées en tête de `trips.proto`, de `wishes.proto`, de `wish_board.proto`, de
-  `wish_questions.proto` et de `wish_links.proto` (`proto/voyager/trips/v1/`).
+  `wish_questions.proto` et de `wish_links.proto` (`proto/voyager/trips/v1/`), et celles des cartes, en tête de
+  `maps.proto` (`proto/voyager/maps/v1/`).
 
 ## En-têtes du client
 

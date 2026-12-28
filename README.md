@@ -76,6 +76,21 @@ installé sur votre poste, ou joignable en HTTPS ; sous Docker, publiez son port
 seulement (`-p 127.0.0.1:5341:80`). Seq garde les journaux sur disque. L'application installée n'écrit
 jamais dans Seq.
 
+### Les cartes en développement
+
+Les cartes viennent de HERE ([platform.here.com](https://platform.here.com)), par le serveur du groupe
+([ADR-0021](docs/adr/0021-cartographie-avec-here.md)). Sans clé, Voyager fonctionne et dit qu'il n'a pas de
+carte. Pour en avoir une, créez une clé d'API chez HERE et rangez-la dans les secrets utilisateur du serveur,
+hors du dépôt :
+
+```bash
+dotnet user-secrets set "Voyager:Here:ApiKey" "<votre clé>" --project src/dotnet/Voyager.GroupServer
+```
+
+Sur un serveur hébergé, c'est la variable d'environnement `Voyager__Here__ApiKey`. Le serveur compte ses demandes et
+s'arrête un peu avant le volume gratuit de chaque mois (`Voyager:Maps:MonthlyTiles`, 28 000 images, et
+`Voyager:Maps:MonthlySearches`, 4 500 recherches). Mettez aussi une alerte d'usage dans votre compte HERE.
+
 ### Les plugins en développement
 
 Les deux plugins de démonstration (`plugins/diagnostics-runtime` et `plugins/diagnostics-clock`) sont

@@ -109,6 +109,8 @@ internal sealed class GroupServerFactory(
         builder.UseSetting("Voyager:DevelopmentIdentity", developmentIdentity ? "true" : "false");
         builder.UseSetting("Voyager:ShippedPluginsDirectory", shippedPluginsDirectory ?? string.Empty);
         builder.UseSetting("Voyager:MinimumAppVersion", minimumAppVersion ?? string.Empty);
+        // The key in the user secrets of a developer: no test asks for a real map.
+        builder.UseSetting("Voyager:Here:ApiKey", string.Empty);
 
         builder.ConfigureLogging(logging => logging.AddProvider(_failureLog));
 

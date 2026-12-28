@@ -3,6 +3,7 @@ syntax = "proto3";
 package voyager.trips.v1;
 
 import "google/protobuf/timestamp.proto";
+import "google/type/latlng.proto";
 import "voyager/trips/v1/wish_links.proto";
 import "voyager/trips/v1/wish_questions.proto";
 
@@ -16,8 +17,10 @@ option csharp_namespace = "Voyager.Contracts.Trips.V1";
 // Refusals work as those of trips.proto (google.rpc.ErrorInfo of the domain "voyager", UNAVAILABLE), with these reasons:
 // - INVALID_ARGUMENT for a field that is refused, with its field in the metadata "field": TEXT_REQUIRED, TEXT_TOO_LONG,
 //   NOTE_TOO_LONG, KIND_MALFORMED (a type the server does not know), POSITION_MALFORMED (a place before the first),
-//   ID_REQUIRED, ID_MALFORMED;
-// - FAILED_PRECONDITION for an attachment the present types do not allow: NOT_A_DESTINATION, CANNOT_BE_ATTACHED;
+//   COORDINATES_REQUIRED, COORDINATES_TOO_LONG, COORDINATES_MALFORMED (not a pair of numbers), COORDINATES_OUT_OF_RANGE (no
+//   such latitude or longitude), ID_REQUIRED, ID_MALFORMED;
+// - FAILED_PRECONDITION for a change the present types do not allow: NOT_A_DESTINATION, CANNOT_BE_ATTACHED,
+//   CANNOT_HAVE_POSITION;
 // - NOT_FOUND: TRIP_NOT_FOUND, WISH_NOT_FOUND (both also for a trip of a group the caller is not in),
 //   DESTINATION_NOT_FOUND (also for a destination of another trip);
 // - ALREADY_EXISTS: ID_ALREADY_USED, whatever uses the identifier, even in a group the caller is not in.
@@ -37,7 +40,7 @@ service WishService {
   rpc ListWishes(ListWishesRequest) returns (ListWishesResponse);
   // Changes the text, the note and the type of a wish. The last change wins. A destination that becomes something else
   // lets go of its wishes, and an attached wish that becomes a destination or is no longer classed is detached: all of
-  // them go to the end of the main list.
+  // them go to the end of the main list. A wish whose new type has no position loses its own.
   rpc UpdateWish(UpdateWishRequest) returns (UpdateWishResponse);
   // Moves a wish to another place in its list; the others keep their order.
   rpc MoveWish(MoveWishRequest) returns (MoveWishResponse);
@@ -47,8 +50,12 @@ service WishService {
   // Detaches a wish from its destination: it goes to the end of the main list. Detaching one attached to nothing changes
   // nothing.
   rpc DetachWish(DetachWishRequest) returns (DetachWishResponse);
-  // Deletes a wish for good, with its links, the opinions of the members, their questions and their answers. The wishes
-  // attached to a deleted destination stay, at the end of the main list.
+  // Gives a wish its position, in place of the one it had: a place, an activity or a lodging only, whatever its status.
+  rpc GiveWishPosition(GiveWishPositionRequest) returns (GiveWishPositionResponse);
+  // Removes the position of a wish. Removing one it does not have changes nothing.
+  rpc RemoveWishPosition(RemoveWishPositionRequest) returns (RemoveWishPositionResponse);
+  // Deletes a wish for good, with its position, its links, the opinions of the members, their questions and their answers.
+  // The wishes attached to a deleted destination stay, at the end of the main list.
   rpc DeleteWish(DeleteWishRequest) returns (DeleteWishResponse);
 }
 
@@ -190,6 +197,8 @@ message Wish {
   optional bool is_ready_to_select = 16;
   // Links to web pages, 10 at most, in the order they were added. WishLinkService changes them.
   repeated WishLink links = 17;
+  // Where it is (WGS 84), to six decimals; not set when the group did not say. Personal data: it may be the home of someone.
+  google.type.LatLng position = 18;
 }
 
 // What a member types about a wish. The texts are cleaned of spaces at both ends and of control and bidirectional
@@ -277,6 +286,27 @@ message DetachWishRequest {
 
 // Response of WishService.DetachWish. Intentionally empty.
 message DetachWishResponse {}
+
+// Request of WishService.GiveWishPosition.
+message GiveWishPositionRequest {
+  // The wish.
+  string wish_id = 1;
+  // Where it is, as the map sites write it: the latitude, a comma, the longitude, in decimal degrees with a point, such as
+  // "47.5622, -2.8371". The app writes a click on the map the same way. Kept to six decimals.
+  string coordinates = 2;
+}
+
+// Response of WishService.GiveWishPosition. Intentionally empty.
+message GiveWishPositionResponse {}
+
+// Request of WishService.RemoveWishPosition.
+message RemoveWishPositionRequest {
+  // The wish.
+  string wish_id = 1;
+}
+
+// Response of WishService.RemoveWishPosition. Intentionally empty.
+message RemoveWishPositionResponse {}
 
 // Request of WishService.DeleteWish.
 message DeleteWishRequest {

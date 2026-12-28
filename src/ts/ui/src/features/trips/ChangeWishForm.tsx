@@ -1,5 +1,6 @@
 // Changes a wish: its text, its note and its type (spec of the wishes, the wish, rule 2). Says, before saving, which
-// wishes a new type detaches (spec, "Trier et regrouper", rule 5).
+// wishes a new type detaches (spec, "Trier et regrouper", rule 5), and that it removes the position (spec of the details of
+// a wish, "Changer de type").
 import {
   Button,
   Field,
@@ -20,7 +21,7 @@ import { WishKind, type Wish } from '@voyager/grpc-client';
 import { FailureBar } from './FailureBar';
 import { useTripsStyles } from './styles';
 import { useUpdateWish } from './wishesApi';
-import { isAttachable, kindMessageId, WISH_KINDS } from './wishKinds';
+import { canHavePosition, isAttachable, kindMessageId, WISH_KINDS } from './wishKinds';
 import { WishTexts } from './WishTexts';
 
 const useStyles = makeStyles({
@@ -39,6 +40,8 @@ export interface ChangeWishFormProps {
   readonly wish: Wish;
   /** The destination it is attached to now; empty for none. */
   readonly destinationId: string;
+  /** Whether it has a position now. */
+  readonly hasPosition: boolean;
   /** The wishes attached to it now. */
   readonly attached: readonly Wish[];
   /** The first field, for the board to bring the user back to the open form. */
@@ -47,7 +50,15 @@ export interface ChangeWishFormProps {
   readonly onCancel: () => void;
 }
 
-export function ChangeWishForm({ wish, destinationId, attached, textField, onSaved, onCancel }: ChangeWishFormProps) {
+export function ChangeWishForm({
+  wish,
+  destinationId,
+  hasPosition,
+  attached,
+  textField,
+  onSaved,
+  onCancel,
+}: ChangeWishFormProps) {
   const shared = useTripsStyles();
   const styles = useStyles();
   const { l10n } = useLocalization();
@@ -113,6 +124,11 @@ export function ChangeWishForm({ wish, destinationId, attached, textField, onSav
       {destinationId !== '' && !isAttachable(kind) && (
         <MessageBar intent="warning" layout="multiline">
           <MessageBarBody>{l10n.getString('wishes-change-detaches-itself')}</MessageBarBody>
+        </MessageBar>
+      )}
+      {hasPosition && !canHavePosition(kind) && (
+        <MessageBar intent="warning" layout="multiline">
+          <MessageBarBody>{l10n.getString('wishes-change-removes-position')}</MessageBarBody>
         </MessageBar>
       )}
       <FailureBar error={update.error} />

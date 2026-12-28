@@ -8,8 +8,12 @@ import { ShellProviders } from '../../../app/ShellProviders';
 import type { Locale } from '../../../i18n/localization';
 import type { FakeTripsServer } from './fakeTripsServer';
 
-export function renderTrips(server: FakeTripsServer, screen: ReactNode, locale: Locale = 'fr') {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+export function renderTrips(
+  server: FakeTripsServer,
+  screen: ReactNode,
+  locale: Locale = 'fr',
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   return render(
     <ShellProviders locale={locale}>
       <AppProviders locale={locale} clients={server.clients} queryClient={queryClient}>

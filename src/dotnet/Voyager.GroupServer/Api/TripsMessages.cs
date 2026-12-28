@@ -259,6 +259,7 @@ internal static class TripsMessages
         Questions = { wish.Standing.Questions.Select(question => ToMessage(question, caller, displayNameOf)) },
         Concerns = { wish.Standing.Concerns.Select(concern => ToMessage(concern, caller, displayNameOf)) },
         Links = { wish.Links.All.Select(link => ToMessage(link, caller, displayNameOf)) },
+        Position = wish.Position is { } position ? GeoMessages.ToMessage(position) : null,
     };
 
     /// <summary>The type of a wish.</summary>

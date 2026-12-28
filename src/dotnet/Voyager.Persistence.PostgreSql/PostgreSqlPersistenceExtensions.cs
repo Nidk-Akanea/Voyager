@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Npgsql;
 
+using Voyager.Persistence.Maps;
 using Voyager.Persistence.Trips;
 
 namespace Voyager.Persistence.PostgreSql;
@@ -48,6 +49,7 @@ public static class PostgreSqlPersistenceExtensions
             settings.ConnectionString,
             npgsql => npgsql.MigrationsAssembly(typeof(PostgreSqlPersistenceExtensions).Assembly.GetName().Name)));
 
+        services.AddMapUsage();
         services.AddTripsRepositories();
 
         return services;
