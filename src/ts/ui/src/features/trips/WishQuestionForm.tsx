@@ -1,20 +1,12 @@
 // What a member writes about a question: an answer, a correction, or what the group keeps of it to close it (spec of the
 // draft, "Les questions", rules 2, 3 and 6).
-import { Button, Field, Input, makeStyles, Textarea, tokens } from '@fluentui/react-components';
+import { Button, Field, Input, Textarea } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 
 import { useTripsStyles } from './styles';
 import { useCreationId } from './useCreationId';
 import type { QuestionDraftChange, TextDraft } from './wishQuestionsApi';
-
-const useStyles = makeStyles({
-  form: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: tokens.spacingVerticalS,
-  },
-});
 
 /** What the form says for each text. */
 const MESSAGES: Readonly<Record<TextDraft['kind'], { label: string; hint: string; send: string }>> = {
@@ -52,8 +44,7 @@ export interface WishQuestionFormProps {
 }
 
 export function WishQuestionForm({ draft, pending, onUnsentChange, onSend, onCancel }: WishQuestionFormProps) {
-  const shared = useTripsStyles();
-  const styles = useStyles();
+  const styles = useTripsStyles();
   const { l10n } = useLocalization();
   const [text, setText] = useState(() => initialText(draft));
   const newAnswer = useCreationId();
@@ -103,7 +94,7 @@ export function WishQuestionForm({ draft, pending, onUnsentChange, onSend, onCan
           <Input {...input} />
         )}
       </Field>
-      <div className={shared.row}>
+      <div className={styles.row}>
         <Button appearance="primary" size="small" type="submit" disabledFocusable={pending}>
           {l10n.getString(messages.send)}
         </Button>

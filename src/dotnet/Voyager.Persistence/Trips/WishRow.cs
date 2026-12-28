@@ -18,6 +18,8 @@ internal sealed class WishRow
 
     public WishKind Kind { get; set; }
 
+    public List<WishLinkRow> Links { get; } = [];
+
     public string? Note { get; set; }
 
     public List<WishOpinionRow> Opinions { get; } = [];

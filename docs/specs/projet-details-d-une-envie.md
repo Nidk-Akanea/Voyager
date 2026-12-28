@@ -55,6 +55,8 @@ Tout reste **facultatif** : une envie sans aucun détail se travaille, se retien
 3. Le **site** de l'adresse (« example.org ») est toujours visible, même quand le lien a un nom : on sait où l'on va
    avant de cliquer.
 4. Un lien s'ouvre dans le **navigateur de l'utilisateur**, jamais dans l'application, et seulement quand on clique.
+   La première fois qu'on ouvre un site, l'application demande si l'on veut l'ouvrir, en montrant son nom et l'adresse :
+   un module de plugin ne peut pas ouvrir une page à l'insu de l'utilisateur.
 5. Un lien se **corrige** (son adresse, son nom) et se **retire** ; il garde son auteur et sa date d'ajout.
 6. Chaque lien s'enregistre **à part** : deux membres qui ajoutent chacun un lien en même temps gardent les deux.
 
@@ -123,6 +125,7 @@ Tout reste **facultatif** : une envie sans aucun détail se travaille, se retien
 ### Ce que cette spec change dans les précédentes
 
 - [Les envies](projet-envies.md), règle 2 de « L'envie » : la note est mise en forme et va jusqu'à 5 000 caractères.
+  Un lien n'a plus à y être écrit : il s'ajoute à part.
 - Les envies, « Partout » : pour la note, le dernier enregistrement ne l'emporte plus sans prévenir.
 - [Le parcours](projet-parcours-de-l-ebauche.md), règle 5 des « types d'envie » : la période et la durée ont
   maintenant des valeurs.
@@ -133,8 +136,8 @@ Tout reste **facultatif** : une envie sans aucun détail se travaille, se retien
 - **Étant donné** « Kayak », **quand** j'ajoute le lien `https://example.org/kayak`, nommé « Horaires et prix »,
   **alors** tous les membres voient ce nom, le site « example.org », mon nom et la date, et la carte de « Kayak » dit
   qu'elle a un lien.
-- **Étant donné** ce lien, **quand** je clique dessus, **alors** la page s'ouvre dans mon navigateur, et l'application
-  reste où elle était.
+- **Étant donné** ce lien, **quand** je clique dessus, **alors** l'application me demande, la première fois, si je veux
+  ouvrir « example.org » ; si j'accepte, la page s'ouvre dans mon navigateur, et l'application reste où elle était.
 - **Étant donné** l'adresse `file:///C:/notes.txt`, `javascript:alert(1)` ou « exemple », **quand** je l'ajoute, même
   depuis un autre programme, **alors** le serveur la refuse avec la raison.
 - **Étant donné** « Kayak » avec dix liens, **quand** j'en ajoute un onzième, **alors** c'est refusé avec la raison.

@@ -203,7 +203,7 @@ E0 (cadrage) et E9 (plateforme modulaire) sont transverses et commencent tout de
   - [x] Tranche 3 : l'accord du groupe, son seuil, et l'envie « prête à être retenue »
 - [ ] Les détails d'une envie : liens, position, période et durée d'une envie de temps, note mise en forme :
   [projet-details-d-une-envie](specs/projet-details-d-une-envie.md) (validée le 2026-12-28)
-  - [ ] Tranche 1 : les liens
+  - [x] Tranche 1 : les liens (`WishLinkService`, dans `voyager.trips.v1`), ouverts dans le navigateur de l'utilisateur
   - [ ] Tranche 2 : la position et la carte des envies, avec HERE (ADR-0021)
   - [ ] Tranche 3 : la période et la durée d'une envie de temps
   - [ ] Tranche 4 : la note mise en forme, après un ADR sur son format et son éditeur (Q69)

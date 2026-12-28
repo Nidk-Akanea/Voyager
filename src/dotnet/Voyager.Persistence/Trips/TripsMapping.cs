@@ -78,6 +78,14 @@ internal static class TripsMapping
             row.Conclusion,
             row.Answers.Select(ToAnswer));
 
+    public static WishLink ToLink(WishLinkRow row) =>
+        WishLink.Restore(
+            new WishLinkId(row.Id),
+            new UserId(row.AuthorId),
+            Instant.FromDateTimeOffset(row.CreatedAt),
+            row.Address,
+            row.Name);
+
     public static WishOpinion ToOpinion(WishOpinionRow row) =>
         WishOpinion.Restore(new UserId(row.MemberId), row.Level, row.Comment);
 
@@ -89,6 +97,7 @@ internal static class TripsMapping
             Instant.FromDateTimeOffset(row.CreatedAt),
             new WishDetails(row.Text, row.Note, row.Kind),
             row.DestinationId is { } destination ? new WishId(destination) : null,
+            new WishLinks(row.Links.Select(ToLink)),
             new WishStanding(row.Status, row.Opinions.Select(ToOpinion), row.Questions.Select(ToQuestion)));
 
     #endregion Public Methods

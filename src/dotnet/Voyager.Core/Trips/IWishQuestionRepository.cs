@@ -7,7 +7,7 @@ namespace Voyager.Core.Trips;
 /// with the standing of each wish.
 /// </summary>
 /// <remarks>
-/// The same promises as <see cref="IWishBoardRepository"/>: the changes of the wishes of one trip, those of the three
+/// The same promises as <see cref="IWishBoardRepository"/>: the changes of the wishes of one trip, those of the four
 /// ports together, are applied one after the other. The rules are those of the core, which each method is given and runs
 /// on the standing as the previous change left it: a question cannot be closed and answered at the same time. Deleting a
 /// wish deletes its questions and their answers.

@@ -8,6 +8,7 @@ import { DiagnosticsService } from './gen/voyager/diagnostics/v1/diagnostics_pb.
 import { PluginHostService } from './gen/voyager/pluginhost/v1/pluginhost_pb.js';
 import { TravelerService, TripService } from './gen/voyager/trips/v1/trips_pb.js';
 import { WishBoardService } from './gen/voyager/trips/v1/wish_board_pb.js';
+import { WishLinkService } from './gen/voyager/trips/v1/wish_links_pb.js';
 import { WishQuestionService } from './gen/voyager/trips/v1/wish_questions_pb.js';
 import { WishService } from './gen/voyager/trips/v1/wishes_pb.js';
 import type { VoyagerClients } from './index.js';
@@ -83,6 +84,7 @@ export function createServerClientsAt(
     trips: createClient(TripService, transport),
     wishes: createClient(WishService, transport),
     wishBoard: createClient(WishBoardService, transport),
+    wishLinks: createClient(WishLinkService, transport),
     wishQuestions: createClient(WishQuestionService, transport),
   };
 }

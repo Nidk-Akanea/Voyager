@@ -246,6 +246,7 @@ public abstract class WishRepositoryContract
                 before.CreatedAt,
                 new WishDetails("Trams", "Early", WishKind.Theme),
                 lisbon,
+                before.Links,
                 before.Standing));
         (await ShownAsync(trip)).Should().Equal("Lisbon", "Trams", "Fado");
     }

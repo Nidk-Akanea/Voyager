@@ -18,6 +18,7 @@ using CoreWishConcern = Voyager.Core.Trips.WishConcern;
 using CoreWishConcernKind = Voyager.Core.Trips.WishConcernKind;
 using CoreWishDetails = Voyager.Core.Trips.WishDetails;
 using CoreWishKind = Voyager.Core.Trips.WishKind;
+using CoreWishLink = Voyager.Core.Trips.WishLink;
 using CoreWishOpinion = Voyager.Core.Trips.WishOpinion;
 using CoreWishOpinionLevel = Voyager.Core.Trips.WishOpinionLevel;
 using CoreWishQuestion = Voyager.Core.Trips.WishQuestion;
@@ -34,6 +35,7 @@ using WireWishConcern = Voyager.Contracts.Trips.V1.WishConcern;
 using WireWishConcernKind = Voyager.Contracts.Trips.V1.WishConcernKind;
 using WireWishDetails = Voyager.Contracts.Trips.V1.WishDetails;
 using WireWishKind = Voyager.Contracts.Trips.V1.WishKind;
+using WireWishLink = Voyager.Contracts.Trips.V1.WishLink;
 using WireWishOpinion = Voyager.Contracts.Trips.V1.WishOpinion;
 using WireWishOpinionLevel = Voyager.Contracts.Trips.V1.WishOpinionLevel;
 using WireWishQuestion = Voyager.Contracts.Trips.V1.WishQuestion;
@@ -56,7 +58,7 @@ internal static class TripsMessages
 
     #region Public Methods
 
-    /// <summary>The identifier of a traveler, a trip, a wish, a question or an answer to create.</summary>
+    /// <summary>The identifier of a traveler, a trip, a wish, a question, an answer or a link to create.</summary>
     /// <param name="text">The identifier the app made.</param>
     /// <returns>The UUID; empty for an empty text, which the core refuses as required.</returns>
     /// <exception cref="Grpc.Core.RpcException">INVALID_ARGUMENT, <c>ID_MALFORMED</c>: not a UUID.</exception>
@@ -105,6 +107,13 @@ internal static class TripsMessages
         Guid.TryParseExact(text, UUID_FORMAT, out var id)
             ? new WishAnswerId(id)
             : throw Refusal.From(TripsErrors.AnswerNotFound);
+
+    /// <summary>A link the request names.</summary>
+    /// <param name="text">The identifier.</param>
+    /// <returns>The link.</returns>
+    /// <exception cref="Grpc.Core.RpcException">NOT_FOUND, <c>LINK_NOT_FOUND</c>: not a UUID, so no link.</exception>
+    public static WishLinkId Link(string text) =>
+        Guid.TryParseExact(text, UUID_FORMAT, out var id) ? new WishLinkId(id) : throw Refusal.From(TripsErrors.LinkNotFound);
 
     /// <summary>A traveler the request names.</summary>
     /// <param name="text">The identifier.</param>
@@ -249,6 +258,7 @@ internal static class TripsMessages
         Score = wish.Standing.Score,
         Questions = { wish.Standing.Questions.Select(question => ToMessage(question, caller, displayNameOf)) },
         Concerns = { wish.Standing.Concerns.Select(concern => ToMessage(concern, caller, displayNameOf)) },
+        Links = { wish.Links.All.Select(link => ToMessage(link, caller, displayNameOf)) },
     };
 
     /// <summary>The type of a wish.</summary>
@@ -339,6 +349,17 @@ internal static class TripsMessages
         AuthorName = displayNameOf(answer.AuthorId),
         WrittenAt = Timestamp.FromDateTimeOffset(answer.CreatedAt.ToDateTimeOffset()),
         IsEdited = answer.IsEdited,
+    };
+
+    private static WireWishLink ToMessage(CoreWishLink link, UserId caller, Func<UserId, string> displayNameOf) => new()
+    {
+        LinkId = ToText(link.Id.Value),
+        Address = link.Address,
+        Name = link.Name ?? string.Empty,
+        Site = link.Site,
+        AddedByMe = link.AuthorId == caller,
+        AuthorName = displayNameOf(link.AuthorId),
+        AddedAt = Timestamp.FromDateTimeOffset(link.CreatedAt.ToDateTimeOffset()),
     };
 
     private static WireWishConcern ToMessage(CoreWishConcern concern, UserId caller, Func<UserId, string> displayNameOf) => new()

@@ -77,6 +77,12 @@ Le nommage est vérifié par la règle ESLint `@typescript-eslint/naming-convent
 - Le processus principal valide tout ce qui arrive de l'interface : chaque canal IPC vérifie que
   l'expéditeur est la page de l'interface, et le processus principal ne pousse un message (l'état
   du démarrage, par exemple) qu'aux pages de l'interface.
+- Une page web ne s'ouvre **jamais dans l'application** : un lien (`<Link target="_blank" rel="noreferrer">`) s'ouvre dans
+  le navigateur de l'utilisateur. Le processus principal (`src/main/externalLinks.ts`) n'accepte qu'une adresse `https`
+  ou `http`, sans nom d'utilisateur ni mot de passe. Un module de plugin tourne dans la même page et pourrait en demander
+  une à lui, avec des données dedans : une question native (`src/main/confirmOpening.ts`) montre donc le site et
+  l'adresse avant d'ouvrir un nouveau site, et chaque fois que le geste de l'utilisateur n'a pas été vu. L'adresse
+  n'entre jamais dans les journaux.
 - Un abonnement exposé par le `preload` renvoie la fonction qui le retire, et ne donne jamais à la
   page l'objet d'événement d'Electron.
 

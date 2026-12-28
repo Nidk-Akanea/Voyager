@@ -3,14 +3,15 @@ syntax = "proto3";
 package voyager.trips.v1;
 
 import "google/protobuf/timestamp.proto";
+import "voyager/trips/v1/wish_links.proto";
 import "voyager/trips/v1/wish_questions.proto";
 
 option csharp_namespace = "Voyager.Contracts.Trips.V1";
 
 // The wishes of a trip (spec docs/specs/projet-envies.md): what the group would like to do, noted then refined. Their
 // status and the opinions of the members come from their board (wish_board.proto), their questions from
-// wish_questions.proto. The server runs the rules of the core and checks, at each call, that the caller is a member of
-// the group of the trip.
+// wish_questions.proto, their links from wish_links.proto. The server runs the rules of the core and checks, at each
+// call, that the caller is a member of the group of the trip.
 //
 // Refusals work as those of trips.proto (google.rpc.ErrorInfo of the domain "voyager", UNAVAILABLE), with these reasons:
 // - INVALID_ARGUMENT for a field that is refused, with its field in the metadata "field": TEXT_REQUIRED, TEXT_TOO_LONG,
@@ -46,8 +47,8 @@ service WishService {
   // Detaches a wish from its destination: it goes to the end of the main list. Detaching one attached to nothing changes
   // nothing.
   rpc DetachWish(DetachWishRequest) returns (DetachWishResponse);
-  // Deletes a wish for good, with the opinions of the members, their questions and their answers. The wishes attached to
-  // a deleted destination stay, at the end of the main list.
+  // Deletes a wish for good, with its links, the opinions of the members, their questions and their answers. The wishes
+  // attached to a deleted destination stay, at the end of the main list.
   rpc DeleteWish(DeleteWishRequest) returns (DeleteWishResponse);
 }
 
@@ -187,6 +188,8 @@ message Wish {
   // Whether the wish is ready to be selected: the group works on it, it has a type, it has no concern and enough members
   // agree. Selecting one that is not ready must be confirmed. Given with the agreement: not set elsewhere.
   optional bool is_ready_to_select = 16;
+  // Links to web pages, 10 at most, in the order they were added. WishLinkService changes them.
+  repeated WishLink links = 17;
 }
 
 // What a member types about a wish. The texts are cleaned of spaces at both ends and of control and bidirectional
