@@ -44,6 +44,19 @@ public interface IWishRepository
     Task<Result<Unit>> ChangePositionAsync(WishId wish, GeoPoint? position, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Changes the period and the duration of a wish, both of them, as a single change that checks again that its type
+    /// still has them (<see cref="Wish.CanHaveTiming"/>).
+    /// </summary>
+    /// <param name="wish">The wish.</param>
+    /// <param name="timing">The new ones, already checked; <see cref="WishTiming.None"/> to remove them, whatever its type.</param>
+    /// <param name="cancellationToken">Stops the writing.</param>
+    /// <returns>
+    /// Nothing once they are changed; else, with nothing written, <see cref="TripsErrors.WishNotFound"/> when the wish is
+    /// gone, or <see cref="TripsErrors.CannotHaveTiming"/>.
+    /// </returns>
+    Task<Result<Unit>> ChangeTimingAsync(WishId wish, WishTiming timing, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Deletes a wish. The wishes attached to it are detached in the same change: they go to the end of the main list,
     /// in their order.
     /// </summary>
@@ -91,8 +104,8 @@ public interface IWishRepository
     /// <summary>
     /// Changes the text, the note and the type of a wish, and only those; the last writing wins. In the same change, what
     /// the new type no longer allows is undone: a wish that is no longer a place lets go of the wishes attached to it,
-    /// and an attached wish that may no longer be is detached, both to the end of the main list; and a wish of a type that
-    /// has no position loses its own.
+    /// and an attached wish that may no longer be is detached, both to the end of the main list; and a wish loses the
+    /// position, or the period and the duration, that its new type does not have.
     /// </summary>
     /// <param name="id">The wish. Nothing happens when it is gone.</param>
     /// <param name="details">The new details, already checked.</param>

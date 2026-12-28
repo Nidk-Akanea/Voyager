@@ -126,7 +126,7 @@ public sealed class WishPositionUseCasesTests
     public async Task AttachAsync_ToAPlaceWithAPosition_DoesNotTakeIt()
     {
         var trip = _world.AddTripOfMyGroup();
-        var gulf = _world.AddWish(trip, "Gulf", WishKind.Place, position: _point);
+        var gulf = _world.AddWish(trip, "Gulf", WishKind.Place, extras: WishExtras.None with { Position = _point });
         var kayak = _world.AddWish(trip, "Kayak", WishKind.Activity);
 
         await _world.Wishes.AttachAsync(kayak.Id, gulf.Id, CancellationToken.None);

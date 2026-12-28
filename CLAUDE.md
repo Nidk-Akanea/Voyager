@@ -50,11 +50,12 @@ Détails : [docs/vision.md](docs/vision.md). Vocabulaire : [docs/glossaire.md](d
   (`WishQuestion`, `WishConcern`, `IWishQuestionRepository`, `WishQuestionService`, `WishQuestionsDialog`), puis l'accord
   du groupe (`WishAgreement`, `Trip.AgreementThreshold`, `Wish.DecideStatus`, `SelectWishDialog`). Des détails d'une envie
   ([spec](docs/specs/projet-details-d-une-envie.md)), la tranche des liens est faite (`WishLinks`, `IWishLinkRepository`,
-  `WishLinkService`, `WishLinksDialog`), ouverts dans le navigateur par le processus principal (`externalLinks.ts`), et
-  celle de la position et de la carte aussi (`WishPosition`, `Voyager.Core/Maps`, `Voyager.Maps.Here`, `MapService`,
-  `features/maps`, `WishPositionDialog`, `WishesMap`).
+  `WishLinkService`, `WishLinksDialog`), ouverts dans le navigateur par le processus principal (`externalLinks.ts`), celle
+  de la position et de la carte aussi (`WishPosition`, `Voyager.Core/Maps`, `Voyager.Maps.Here`, `MapService`,
+  `features/maps`, `WishPositionDialog`, `WishesMap`), et celle de la période et de la durée d'une envie de temps
+  (`WishTiming`, `WishTimingDialog`).
   Aucune release publiée.
-- **La suite** : les autres tranches des détails d'une envie (période et durée, note mise en forme), puis la spec du
+- **La suite** : la dernière tranche des détails d'une envie (note mise en forme, après un ADR : Q69), puis la spec du
   chiffrage ; et décider si l'on retire du serveur ce qui servait au tri à la main des envies (Q68 du
   [backlog](docs/backlog.md)).
 - **Décisions prises** : ADR 0002 à 0013 et 0015 à 0021 ([index](docs/adr/README.md)) ; l'ADR-0014 est

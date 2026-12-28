@@ -1,7 +1,7 @@
 // The wishes of a trip, as a board: a column for each status, ordered by what the members think. Any member notes
 // wishes, changes them, moves them along their path, gives their opinion, asks and answers questions about them, puts
-// them on the map, links them to web pages, attaches them to a place, their destination, and deletes them (specs
-// docs/specs/projet-envies.md, docs/specs/projet-tableau-et-avis-des-envies.md,
+// them on the map, says when and for how long, links them to web pages, attaches them to a place, their destination, and
+// deletes them (specs docs/specs/projet-envies.md, docs/specs/projet-tableau-et-avis-des-envies.md,
 // docs/specs/projet-parcours-de-l-ebauche.md and docs/specs/projet-details-d-une-envie.md).
 import { Body1, Field, makeStyles, Select, Spinner, Title2, tokens } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
@@ -28,6 +28,8 @@ import { WishesMap } from './WishesMap';
 import { useArrangeWish, useWishBoard, type WishArrangement } from './wishesApi';
 import { WishPositionDialog } from './WishPositionDialog';
 import { mustConfirm, myMustHaves } from './wishStanding';
+import { hasTiming } from './wishTiming';
+import { WishTimingDialog } from './WishTimingDialog';
 
 const useStyles = makeStyles({
   section: {
@@ -70,12 +72,13 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
   const { l10n } = useLocalization();
   const board = useWishBoard(tripId);
   const arrange = useArrangeWish(tripId);
-  // The wishes being changed, judged, asked about, placed, linked, deleted and moved, as they were then. Apart: the others
-  // leave alone what is typed in the form.
+  // The wishes being changed, judged, asked about, placed, timed, linked, deleted and moved, as they were then. Apart: the
+  // others leave alone what is typed in the form.
   const [changing, setChanging] = useState<Wish>();
   const [judging, setJudging] = useState<Wish>();
   const [questioning, setQuestioning] = useState<Wish>();
   const [placing, setPlacing] = useState<Wish>();
+  const [timing, setTiming] = useState<Wish>();
   const [linking, setLinking] = useState<Wish>();
   const [deleting, setDeleting] = useState<Deletion>();
   const [confirming, setConfirming] = useState<MoveToConfirm>();
@@ -92,6 +95,8 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
   const all = columns.flatMap((column) => column.wishes);
   const destinations = all.filter((wish) => wish.kind === WishKind.DESTINATION);
   const findWish = (wishId: string) => all.find((wish) => wish.wishId === wishId);
+  // The wish being changed as it is now: another member may have attached, placed or timed it since the form opened.
+  const changingNow = changing === undefined ? undefined : findWish(changing.wishId);
   const attachedTo = (wishId: string) => all.filter((wish) => wish.destinationId === wishId);
   // A destination deleted meanwhile, or that is no longer one, limits nothing.
   const destinationId = destinations.some((wish) => wish.wishId === chosenDestinationId) ? chosenDestinationId : '';
@@ -165,8 +170,9 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
         {changing !== undefined && (
           <ChangeWishForm
             wish={changing}
-            destinationId={findWish(changing.wishId)?.destinationId ?? ''}
-            hasPosition={findWish(changing.wishId)?.position !== undefined}
+            destinationId={changingNow?.destinationId ?? ''}
+            hasPosition={changingNow?.position !== undefined}
+            hasTiming={changingNow !== undefined && hasTiming(changingNow)}
             attached={attachedTo(changing.wishId)}
             textField={changeField}
             onSaved={() => {
@@ -244,6 +250,9 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
                     onOpenPosition={() => {
                       setPlacing(wish);
                     }}
+                    onOpenTiming={() => {
+                      setTiming(wish);
+                    }}
                     onOpenLinks={() => {
                       setLinking(wish);
                     }}
@@ -310,6 +319,20 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
           onClose={() => {
             setPlacing(undefined);
             returnToWish(placing.wishId);
+          }}
+        />
+      )}
+      {timing !== undefined && (
+        <WishTimingDialog
+          wish={findWish(timing.wishId) ?? timing}
+          onSaved={() => {
+            setTiming(undefined);
+            returnToWish(timing.wishId);
+            clearMoveFailure();
+          }}
+          onCancel={() => {
+            setTiming(undefined);
+            returnToWish(timing.wishId);
           }}
         />
       )}

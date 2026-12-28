@@ -35,3 +35,11 @@ export function isAttachable(kind: WishKind): boolean {
 export function canHavePosition(kind: WishKind): boolean {
   return kind === WishKind.DESTINATION || kind === WishKind.ACTIVITY || kind === WishKind.LODGING;
 }
+
+/**
+ * Whether a wish of this type can have a period and a duration (same spec, "La période et la durée", rule 1), to offer them
+ * or to warn: the server decides. Must match Wish.CanHaveTiming in src/dotnet/Voyager.Core/Trips/Wish.cs.
+ */
+export function canHaveTiming(kind: WishKind): boolean {
+  return kind === WishKind.TIME;
+}

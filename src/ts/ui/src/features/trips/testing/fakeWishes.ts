@@ -8,6 +8,7 @@ import {
   WishColumnSchema,
   WishConcernKind,
   WishConcernSchema,
+  WishDurationKind,
   WishKind,
   WishOpinionLevel,
   WishOpinionSchema,
@@ -15,6 +16,8 @@ import {
   WishStatus,
   type Wish,
   type WishDetails,
+  type WishDuration,
+  type WishPeriod,
 } from '@voyager/grpc-client';
 
 import type { MapPoint } from '../../maps/mapPoint';
@@ -58,6 +61,8 @@ export interface StoredWish {
   questions: StoredQuestion[];
   links: StoredLink[];
   position?: MapPoint;
+  period?: WishPeriod;
+  duration?: WishDuration;
 }
 
 export function opinion(level: WishOpinionLevel, member = '', comment = ''): StoredOpinion {
@@ -238,6 +243,10 @@ export function fakeWishes(
       if (!canHavePosition(wish)) {
         wish.position = undefined;
       }
+      if (wish.kind !== WishKind.TIME) {
+        wish.period = undefined;
+        wish.duration = undefined;
+      }
       return { wish: wishMessage(wish) };
     }),
     attachWish: answer((request: { wishId: string; destinationId: string }) => {
@@ -266,6 +275,23 @@ export function fakeWishes(
     }),
     removeWishPosition: answer((request: { wishId: string }) => {
       find(request.wishId).position = undefined;
+      return {};
+    }),
+    changeWishTiming: answer((request: { wishId: string; period?: WishPeriod; duration?: WishDuration }) => {
+      const wish = find(request.wishId);
+      const { year } = request.period ?? {};
+      if (year !== undefined && (year < 2000 || year > 2100)) {
+        throw refusal(Code.InvalidArgument, 'YEAR_OUT_OF_RANGE');
+      }
+      const { kind, days = 0 } = request.duration ?? {};
+      if (kind === WishDurationKind.DAYS && (days < 1 || days > 365)) {
+        throw refusal(Code.InvalidArgument, 'DAYS_OUT_OF_RANGE');
+      }
+      if (wish.kind !== WishKind.TIME) {
+        throw refusal(Code.FailedPrecondition, 'CANNOT_HAVE_TIMING');
+      }
+      wish.period = request.period;
+      wish.duration = request.duration;
       return {};
     }),
     deleteWish: answer((request: { wishId: string }) => {

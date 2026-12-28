@@ -69,6 +69,18 @@ public static class TripsErrors
     /// <summary>The field of the place a wish is moved to in its list.</summary>
     public const string POSITION_FIELD = "position";
 
+    /// <summary>The field of the period of a wish.</summary>
+    public const string PERIOD_FIELD = "period";
+
+    /// <summary>The field of the year of the period of a wish.</summary>
+    public const string YEAR_FIELD = "year";
+
+    /// <summary>The field of the duration of a wish.</summary>
+    public const string DURATION_FIELD = "duration";
+
+    /// <summary>The field of the number of days of the duration of a wish.</summary>
+    public const string DAYS_FIELD = "days";
+
     /// <summary>The text is empty, or only made of spaces and characters that are cleaned away.</summary>
     public const string REQUIRED = "required";
 
@@ -93,7 +105,8 @@ public static class TripsErrors
     /// <summary>
     /// The value cannot be read: an identifier to create that is not a UUID, a date that is not a full, existing one, a
     /// type or a status of wish or an opinion that does not exist, a place in a list before the first, an address that is not
-    /// the full one of a web page, coordinates that are not a pair of numbers.
+    /// the full one of a web page, coordinates that are not a pair of numbers, a period or a duration that says nothing,
+    /// says too much or does not exist.
     /// </summary>
     public const string MALFORMED = "malformed";
 
@@ -111,6 +124,11 @@ public static class TripsErrors
 
     /// <summary>The type of the wish has no position (<see cref="Wish.CanHavePosition"/>): it may just have changed.</summary>
     public static readonly Error CannotHavePosition = new(ErrorKind.RuleBroken, "cannot-have-position");
+
+    /// <summary>
+    /// The type of the wish has no period nor duration (<see cref="Wish.CanHaveTiming"/>): it may just have changed.
+    /// </summary>
+    public static readonly Error CannotHaveTiming = new(ErrorKind.RuleBroken, "cannot-have-timing");
 
     /// <summary>
     /// The destination to attach a wish to does not exist, or is not in the trip of the wish: it may have been deleted.

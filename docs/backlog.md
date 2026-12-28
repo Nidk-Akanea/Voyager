@@ -206,7 +206,7 @@ E0 (cadrage) et E9 (plateforme modulaire) sont transverses et commencent tout de
   - [x] Tranche 1 : les liens (`WishLinkService`, dans `voyager.trips.v1`), ouverts dans le navigateur de l'utilisateur
   - [x] Tranche 2 : la position et la carte des envies, avec HERE (ADR-0021 ; `MapService`, dans `voyager.maps.v1`).
     Reste à vérifier avec une vraie clé : les images de 512 pixels comptent-elles pour une seule demande ?
-  - [ ] Tranche 3 : la période et la durée d'une envie de temps
+  - [x] Tranche 3 : la période et la durée d'une envie de temps (`ChangeWishTiming`, dans `voyager.trips.v1`)
   - [ ] Tranche 4 : la note mise en forme, après un ADR sur son format et son éditeur (Q69)
 - [ ] Les images et les pièces jointes d'une envie (spec à écrire, après un ADR sur le stockage des fichiers)
 - [ ] Si Q68 le confirme, retirer du serveur ce qui servait au tri à la main : `ListWishes`, `MoveWish` et les places

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Voyager.Core.Shared;
+using Voyager.Core.Trips;
 
 namespace Voyager.Persistence.Trips;
 
@@ -22,12 +23,23 @@ internal sealed class WishConfiguration : IEntityTypeConfiguration<WishRow>
 
     public void Configure(EntityTypeBuilder<WishRow> builder)
     {
-        // Both coordinates or none, on the Earth: what the core checked.
+        // What makes a row readable: both coordinates or none, on the Earth; a month that exists, never with a season; a
+        // number of days with the kind that has one, and only with it. The other limits, which may change, are left to the
+        // core.
         builder.ToTable(
             "wishes",
-            table => table.HasCheckConstraint(
-                "ck_wishes_coordinates",
-                "(latitude IS NULL) = (longitude IS NULL) AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180"));
+            table =>
+            {
+                table.HasCheckConstraint(
+                    "ck_wishes_coordinates",
+                    "(latitude IS NULL) = (longitude IS NULL) AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180");
+                table.HasCheckConstraint(
+                    "ck_wishes_period",
+                    "(period_season IS NULL OR period_month IS NULL) AND period_month BETWEEN 1 AND 12");
+                table.HasCheckConstraint(
+                    "ck_wishes_duration",
+                    $"(duration_days IS NOT NULL) = (duration_kind IS NOT NULL AND duration_kind = {(int)WishDurationKind.Days})");
+            });
         builder.HasKey(row => row.Id);
         builder.Property(row => row.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(row => row.TripId).HasColumnName("trip_id");
@@ -41,6 +53,11 @@ internal sealed class WishConfiguration : IEntityTypeConfiguration<WishRow>
         builder.Property(row => row.Position).HasColumnName("position");
         builder.Property(row => row.Latitude).HasColumnName("latitude").HasPrecision(COORDINATE_DIGITS, GeoPoint.DECIMALS);
         builder.Property(row => row.Longitude).HasColumnName("longitude").HasPrecision(COORDINATE_DIGITS, GeoPoint.DECIMALS);
+        builder.Property(row => row.PeriodYear).HasColumnName("period_year");
+        builder.Property(row => row.PeriodSeason).HasColumnName("period_season");
+        builder.Property(row => row.PeriodMonth).HasColumnName("period_month");
+        builder.Property(row => row.DurationKind).HasColumnName("duration_kind");
+        builder.Property(row => row.DurationDays).HasColumnName("duration_days");
 
         builder.HasOne<TripRow>().WithMany().HasForeignKey(row => row.TripId).OnDelete(DeleteBehavior.Cascade);
 

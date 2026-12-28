@@ -25,7 +25,6 @@ using CoreWish = Voyager.Core.Trips.Wish;
 using CoreWishAnswer = Voyager.Core.Trips.WishAnswer;
 using CoreWishDetails = Voyager.Core.Trips.WishDetails;
 using CoreWishKind = Voyager.Core.Trips.WishKind;
-using CoreWishLinks = Voyager.Core.Trips.WishLinks;
 using CoreWishOpinion = Voyager.Core.Trips.WishOpinion;
 using CoreWishOpinionLevel = Voyager.Core.Trips.WishOpinionLevel;
 using CoreWishQuestion = Voyager.Core.Trips.WishQuestion;
@@ -234,8 +233,7 @@ internal sealed class TripsServer : IDisposable
             Now,
             new CoreWishDetails("Ghent", null, CoreWishKind.Place),
             destinationId: null,
-            position: null,
-            CoreWishLinks.None,
+            WishExtras.None,
             standing);
 
         _trips.Add(trip);

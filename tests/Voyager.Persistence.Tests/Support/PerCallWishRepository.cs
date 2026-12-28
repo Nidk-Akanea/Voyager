@@ -13,6 +13,9 @@ internal sealed class PerCallWishRepository(TestDatabase database) : IWishReposi
     public Task<Result<Unit>> ChangePositionAsync(WishId wish, GeoPoint? position, CancellationToken cancellationToken) =>
         CallAsync(wishes => wishes.ChangePositionAsync(wish, position, cancellationToken));
 
+    public Task<Result<Unit>> ChangeTimingAsync(WishId wish, WishTiming timing, CancellationToken cancellationToken) =>
+        CallAsync(wishes => wishes.ChangeTimingAsync(wish, timing, cancellationToken));
+
     public async Task DeleteAsync(WishId id, CancellationToken cancellationToken)
     {
         await using var context = database.CreateContext();

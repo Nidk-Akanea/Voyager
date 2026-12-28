@@ -385,6 +385,11 @@ erDiagram
         int position "place dans sa liste"
         numeric latitude "WGS 84, six décimales ; vide sans position"
         numeric longitude "vide ou donnée avec la latitude"
+        int period_year "vide : toute année"
+        int period_season "WishSeason ; jamais avec un mois"
+        int period_month "1 à 12"
+        int duration_kind "WishDurationKind"
+        int duration_days "seulement pour un nombre de jours"
     }
     wish_opinions {
         uuid wish_id PK, FK
@@ -516,6 +521,10 @@ services et son écran.
   activité et un hébergement acceptent (`Wish.CanHavePosition`). Le cœur lit les coordonnées écrites (`WishPosition.Read`)
   et l'écran lui envoie toujours un texte, même après un clic sur la carte. Le dépôt vérifie le type **sous le verrou du
   voyage**, et changer le type retire la position dans le même changement. Les journaux ne citent que l'envie.
+- **La période et la durée d'une envie de temps** (même spec, troisième tranche) : `Wish.Timing` réunit un `WishPeriod` (une
+  année, une saison ou un mois) et un `WishDuration`, enregistrés ensemble par `ChangeWishTiming`. Le cœur vérifie les
+  bornes et le type (`Wish.CanHaveTiming`), et n'en déduit ni date ni nombre de nuits. Changer le type les retire, comme la
+  position. Ce que le groupe ajoute à une envie est rassemblé dans `WishExtras`.
 - **Rien n'est mis en attente**, même quand le poste est hors réseau : `AppProviders` règle TanStack Query pour que tout
   appel parte et échoue aussitôt (`networkMode: 'always'`), au lieu d'être retenu puis envoyé au retour du réseau.
 

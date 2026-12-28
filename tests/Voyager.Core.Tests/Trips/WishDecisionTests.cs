@@ -128,8 +128,7 @@ public sealed class WishDecisionTests
             _now,
             new WishDetails("Kayak", null, kind),
             destinationId: null,
-            position: null,
-            WishLinks.None,
+            WishExtras.None,
             new WishStanding(status, [WishOpinion.Restore(_me, level, "Not in the morning")], questions));
 
     private static void ShouldAskBeforeSelecting(Wish wish, WishAgreement agreement)

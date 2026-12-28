@@ -1,6 +1,6 @@
 // Changes a wish: its text, its note and its type (spec of the wishes, the wish, rule 2). Says, before saving, which
-// wishes a new type detaches (spec, "Trier et regrouper", rule 5), and that it removes the position (spec of the details of
-// a wish, "Changer de type").
+// wishes a new type detaches (spec, "Trier et regrouper", rule 5), and that it removes the position, or the period and the
+// duration (spec of the details of a wish, "Changer de type").
 import {
   Button,
   Field,
@@ -21,7 +21,7 @@ import { WishKind, type Wish } from '@voyager/grpc-client';
 import { FailureBar } from './FailureBar';
 import { useTripsStyles } from './styles';
 import { useUpdateWish } from './wishesApi';
-import { canHavePosition, isAttachable, kindMessageId, WISH_KINDS } from './wishKinds';
+import { canHavePosition, canHaveTiming, isAttachable, kindMessageId, WISH_KINDS } from './wishKinds';
 import { WishTexts } from './WishTexts';
 
 const useStyles = makeStyles({
@@ -42,6 +42,8 @@ export interface ChangeWishFormProps {
   readonly destinationId: string;
   /** Whether it has a position now. */
   readonly hasPosition: boolean;
+  /** Whether it has a period or a duration now. */
+  readonly hasTiming: boolean;
   /** The wishes attached to it now. */
   readonly attached: readonly Wish[];
   /** The first field, for the board to bring the user back to the open form. */
@@ -54,6 +56,7 @@ export function ChangeWishForm({
   wish,
   destinationId,
   hasPosition,
+  hasTiming,
   attached,
   textField,
   onSaved,
@@ -129,6 +132,11 @@ export function ChangeWishForm({
       {hasPosition && !canHavePosition(kind) && (
         <MessageBar intent="warning" layout="multiline">
           <MessageBarBody>{l10n.getString('wishes-change-removes-position')}</MessageBarBody>
+        </MessageBar>
+      )}
+      {hasTiming && !canHaveTiming(kind) && (
+        <MessageBar intent="warning" layout="multiline">
+          <MessageBarBody>{l10n.getString('wishes-change-removes-timing')}</MessageBarBody>
         </MessageBar>
       )}
       <FailureBar error={update.error} />

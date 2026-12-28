@@ -42,6 +42,9 @@ plugins/lodging/proto/voyager/plugins/lodging/v1/lodging.proto
 | Identifiant        | `string` contenant un UUID                                                   |
 | Coordonnées        | `google.type.LatLng`                                                         |
 
+Une période **générale** (« été 2027 », « juillet ») n'est pas une date : `google.type.Date` ne sait dire ni une saison, ni un
+mois seul. Elle a son propre message (`WishPeriod`).
+
 Un instant purement technique, qui ne se rattache à aucun lieu (l'heure de démarrage d'un service),
 se passe de `time_zone`.
 

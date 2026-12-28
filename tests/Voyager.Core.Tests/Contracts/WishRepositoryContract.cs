@@ -20,6 +20,19 @@ public abstract class WishRepositoryContract
     private static readonly Instant _now = Instant.FromUtc(2026, 12, 23, 9, 0).PlusTicks(1_234_567);
     private static readonly GeoPoint _point = GeoPoint.TryCreate(47.562212m, -2.837112m)!;
 
+    private static readonly WishTiming _summer = new(new WishPeriod(2027, WishSeason.Summer, null), new WishDuration(WishDurationKind.Days, 10));
+
+    public static IEnumerable<object[]> Timings =>
+    [
+        [_summer],
+        [new WishTiming(new WishPeriod(2027, null, null), new WishDuration(WishDurationKind.Weekend))],
+        [new WishTiming(new WishPeriod(null, WishSeason.Winter, null), null)],
+        [new WishTiming(new WishPeriod(null, null, 7), null)],
+        [new WishTiming(new WishPeriod(2027, null, 12), null)],
+        [new WishTiming(null, new WishDuration(WishDurationKind.Midweek))],
+        [new WishTiming(null, new WishDuration(WishDurationKind.Week))],
+    ];
+
     protected abstract IWishRepository Wishes { get; }
 
     [TestMethod]
@@ -250,8 +263,7 @@ public abstract class WishRepositoryContract
                 before.CreatedAt,
                 new WishDetails("Trams", "Early", WishKind.Theme),
                 lisbon,
-                before.Position,
-                before.Links,
+                before.Extras,
                 before.Standing));
         (await ShownAsync(trip)).Should().Equal("Lisbon", "Trams", "Fado");
     }
@@ -270,7 +282,7 @@ public abstract class WishRepositoryContract
             decimal.Parse(longitude, CultureInfo.InvariantCulture))!;
 
         (await Wishes.ChangePositionAsync(gulf, position, CancellationToken.None)).ShouldSucceed();
-        (await FindAsync(gulf)).Should().BeEquivalentTo(before.WithPosition(position));
+        (await FindAsync(gulf)).Should().BeEquivalentTo(before.WithExtras(before.Extras with { Position = position }));
 
         (await Wishes.ChangePositionAsync(gulf, position: null, CancellationToken.None)).ShouldSucceed();
         (await FindAsync(gulf)).Should().BeEquivalentTo(before);
@@ -302,6 +314,48 @@ public abstract class WishRepositoryContract
         await Wishes.UpdateAsync(gulf, new WishDetails("Gulf", null, kind), CancellationToken.None);
 
         (await FindAsync(gulf)).Position.Should().Be(isKept ? _point : null);
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(Timings))]
+    public async Task ChangeTiming_GivesItBackThenRemovesIt(WishTiming timing)
+    {
+        var summer = await AddAsync(await NewTripAsync(), "This summer", WishKind.Time);
+        var before = await FindAsync(summer);
+
+        (await Wishes.ChangeTimingAsync(summer, timing, CancellationToken.None)).ShouldSucceed();
+        (await FindAsync(summer)).Should().BeEquivalentTo(before.WithExtras(before.Extras with { Timing = timing }));
+
+        (await Wishes.ChangeTimingAsync(summer, WishTiming.None, CancellationToken.None)).ShouldSucceed();
+        (await FindAsync(summer)).Should().BeEquivalentTo(before);
+    }
+
+    [TestMethod]
+    public async Task ChangeTiming_TypeWithoutTiming_IsRefusedButRemovingIsNot()
+    {
+        var train = await AddAsync(await NewTripAsync(), "Night train", WishKind.Transport);
+
+        (await Wishes.ChangeTimingAsync(train, _summer, CancellationToken.None)).ShouldFailWith(TripsErrors.CannotHaveTiming);
+        (await FindAsync(train)).Timing.Should().Be(WishTiming.None);
+        (await Wishes.ChangeTimingAsync(train, WishTiming.None, CancellationToken.None)).ShouldSucceed();
+    }
+
+    [TestMethod]
+    public async Task ChangeTiming_UnknownWish_IsRefusedAsNotFound() =>
+        (await Wishes.ChangeTimingAsync(WishId.New(), _summer, CancellationToken.None))
+            .ShouldFailWith(TripsErrors.WishNotFound);
+
+    [TestMethod]
+    [DataRow(WishKind.Time, true)]
+    [DataRow(WishKind.Theme, false)]
+    public async Task Update_AnotherType_KeepsTheTimingOnlyWhenThatTypeHasOne(WishKind kind, bool isKept)
+    {
+        var summer = await AddAsync(await NewTripAsync(), "This summer", WishKind.Time);
+        await Wishes.ChangeTimingAsync(summer, _summer, CancellationToken.None);
+
+        await Wishes.UpdateAsync(summer, new WishDetails("Summer", null, kind), CancellationToken.None);
+
+        (await FindAsync(summer)).Timing.Should().Be(isKept ? _summer : WishTiming.None);
     }
 
     [TestMethod]

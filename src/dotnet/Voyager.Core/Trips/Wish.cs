@@ -30,8 +30,7 @@ public sealed class Wish
         Instant createdAt,
         WishDetails details,
         WishId? destinationId,
-        GeoPoint? position,
-        WishLinks links,
+        WishExtras extras,
         WishStanding standing)
     {
         Id = id;
@@ -42,8 +41,7 @@ public sealed class Wish
         Note = details.Note;
         Kind = details.Kind;
         DestinationId = destinationId;
-        Position = position;
-        Links = links;
+        Extras = extras;
         Standing = standing;
     }
 
@@ -60,6 +58,9 @@ public sealed class Wish
     /// <summary>Whether it may have a position: a place, an activity or a lodging is somewhere.</summary>
     public bool CanHavePosition => Kind is WishKind.Place or WishKind.Activity or WishKind.Lodging;
 
+    /// <summary>Whether it may have a period and a duration: only a time says when to leave or for how long.</summary>
+    public bool CanHaveTiming => Kind == WishKind.Time;
+
     /// <summary>Whether wishes may be attached to it, which makes it their destination: only to a place.</summary>
     public bool CanHoldWishes => Kind == WishKind.Place;
 
@@ -69,6 +70,9 @@ public sealed class Wish
     /// <summary>The destination the wish is attached to, a wish of the type place; null when it is in the main list.</summary>
     public WishId? DestinationId { get; }
 
+    /// <summary>What the group added to it: its position, its period and duration, its links.</summary>
+    public WishExtras Extras { get; }
+
     /// <summary>The identifier of the wish.</summary>
     public WishId Id { get; }
 
@@ -76,7 +80,7 @@ public sealed class Wish
     public WishKind Kind { get; }
 
     /// <summary>The links to web pages the members added.</summary>
-    public WishLinks Links { get; }
+    public WishLinks Links => Extras.Links;
 
     /// <summary>The note; null when there is none.</summary>
     public string? Note { get; }
@@ -85,13 +89,16 @@ public sealed class Wish
     /// Where it is; null when the group did not say, or when it may not have one. It is its own: not the one of its
     /// destination.
     /// </summary>
-    public GeoPoint? Position { get; }
+    public GeoPoint? Position => Extras.Position;
 
     /// <summary>Where the group stands about it: its status, the opinions of the members and their questions.</summary>
     public WishStanding Standing { get; }
 
     /// <summary>The text.</summary>
     public string Text { get; }
+
+    /// <summary>When and for how long; <see cref="WishTiming.None"/> when the group did not say, or when it may not have one.</summary>
+    public WishTiming Timing => Extras.Timing;
 
     /// <summary>The trip the wish belongs to.</summary>
     public TripId TripId { get; }
@@ -101,8 +108,8 @@ public sealed class Wish
     #region Public Methods
 
     /// <summary>
-    /// Makes a wish from what a member typed. It is in the main list, attached to nothing, new, without position, links
-    /// nor opinions.
+    /// Makes a wish from what a member typed. It is in the main list, attached to nothing, new, without extras nor
+    /// opinions.
     /// </summary>
     /// <param name="id">The identifier, created by the caller.</param>
     /// <param name="tripId">The trip.</param>
@@ -122,8 +129,7 @@ public sealed class Wish
                 StoredInstant.From(createdAt),
                 checkedDetails.Value,
                 destinationId: null,
-                position: null,
-                WishLinks.None,
+                WishExtras.None,
                 WishStanding.Initial));
     }
 
@@ -136,8 +142,7 @@ public sealed class Wish
     /// <param name="createdAt">When it was noted.</param>
     /// <param name="details">Its text, note and type.</param>
     /// <param name="destinationId">The destination it is attached to; null for none.</param>
-    /// <param name="position">Where it is; null for none.</param>
-    /// <param name="links">Its links.</param>
+    /// <param name="extras">What the group added to it.</param>
     /// <param name="standing">Its status, the opinions of the members and their questions.</param>
     /// <returns>The wish.</returns>
     public static Wish Restore(
@@ -147,10 +152,9 @@ public sealed class Wish
         Instant createdAt,
         WishDetails details,
         WishId? destinationId,
-        GeoPoint? position,
-        WishLinks links,
+        WishExtras extras,
         WishStanding standing) =>
-        new(id, tripId, authorId, createdAt, details, destinationId, position, links, standing);
+        new(id, tripId, authorId, createdAt, details, destinationId, extras, standing);
 
     /// <summary>
     /// Checks what a member typed about a wish.
@@ -235,23 +239,27 @@ public sealed class Wish
         other is not null && Text == other.Text && Note == other.Note && Kind == other.Kind;
 
     /// <summary>
-    /// Changes the text, the note and the type. A type that has no position (<see cref="CanHavePosition"/>) takes it away;
-    /// the attachments, which concern other wishes, are for the storage to undo.
+    /// Changes the text, the note and the type. The type takes away what it does not have: the position
+    /// (<see cref="CanHavePosition"/>), or the period and the duration (<see cref="CanHaveTiming"/>). The attachments, which
+    /// concern other wishes, are for the storage to undo.
     /// </summary>
     /// <param name="details">The new details, already checked.</param>
     /// <returns>The wish, changed.</returns>
     public Wish WithDetails(WishDetails details)
     {
-        var changed = Restore(Id, TripId, AuthorId, CreatedAt, details, DestinationId, Position, Links, Standing);
-        return Position is null || changed.CanHavePosition ? changed : changed.WithPosition(position: null);
+        var changed = Restore(Id, TripId, AuthorId, CreatedAt, details, DestinationId, Extras, Standing);
+        return changed.WithExtras(Extras with
+        {
+            Position = changed.CanHavePosition ? Position : null,
+            Timing = changed.CanHaveTiming ? Timing : WishTiming.None,
+        });
     }
 
-    /// <summary>Changes the position.</summary>
-    /// <param name="position">The new one; null for none.</param>
+    /// <summary>Changes what the group added to the wish.</summary>
+    /// <param name="extras">The new position, period, duration and links, which its type allows.</param>
     /// <returns>The wish, changed.</returns>
-    public Wish WithPosition(GeoPoint? position) =>
-        Restore(
-            Id, TripId, AuthorId, CreatedAt, new WishDetails(Text, Note, Kind), DestinationId, position, Links, Standing);
+    public Wish WithExtras(WishExtras extras) =>
+        Restore(Id, TripId, AuthorId, CreatedAt, new WishDetails(Text, Note, Kind), DestinationId, extras, Standing);
 
     #endregion Public Methods
 }
