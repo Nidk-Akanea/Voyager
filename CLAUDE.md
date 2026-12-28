@@ -50,9 +50,10 @@ Détails : [docs/vision.md](docs/vision.md). Vocabulaire : [docs/glossaire.md](d
   (`WishQuestion`, `WishConcern`, `IWishQuestionRepository`, `WishQuestionService`, `WishQuestionsDialog`), puis l'accord
   du groupe (`WishAgreement`, `Trip.AgreementThreshold`, `Wish.DecideStatus`, `SelectWishDialog`).
   Aucune release publiée.
-- **La suite** : la spec des détails d'une envie (liens, position, texte enrichi), puis celle du chiffrage ; et décider
-  si l'on retire du serveur ce qui servait au tri à la main des envies (Q68 du [backlog](docs/backlog.md)).
-- **Décisions prises** : ADR 0002 à 0013 et 0015 à 0020 ([index](docs/adr/README.md)) ; l'ADR-0014 est
+- **La suite** : les détails d'une envie ([spec](docs/specs/projet-details-d-une-envie.md) validée : liens, position et
+  carte avec HERE, période et durée, note mise en forme), puis la spec du chiffrage ; et décider si l'on retire du serveur
+  ce qui servait au tri à la main des envies (Q68 du [backlog](docs/backlog.md)).
+- **Décisions prises** : ADR 0002 à 0013 et 0015 à 0021 ([index](docs/adr/README.md)) ; l'ADR-0014 est
   proposée, révisée au lot 2c de la bascule.
 
 ## Langues
@@ -75,6 +76,7 @@ docs/
   conventions/            règles de code : organisation, C#, TypeScript, gRPC, tests
   adr/                    décisions d'architecture (une par fichier, numérotées)
   specs/                  spécifications fonctionnelles (une par fonctionnalité)
+  etudes/                 comparaisons qui préparent une décision (cartographie)
 .claude/
   settings.json           permissions et hooks partagés
   rules/                  règles chargées selon les fichiers touchés
