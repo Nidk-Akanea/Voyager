@@ -132,6 +132,36 @@ wishes-map-marker = { $text }, { $kind }
 wishes-map-legend = Markers of the map
 wishes-map-open-wish = Go to the wish
 
+wishes-period = Period: { $period }
+wishes-duration = Duration: { $duration }
+wishes-period-with-year = { $part } { $year }
+wishes-season-spring = spring
+wishes-season-summer = summer
+wishes-season-autumn = autumn
+wishes-season-winter = winter
+wishes-duration-weekend = a weekend
+wishes-duration-midweek = the middle of a week
+wishes-duration-week = a week
+wishes-duration-in-days = a number of days
+wishes-duration-days = { $count ->
+    [one] { $count } day
+   *[other] { $count } days
+}
+wishes-timing-none-yet = Give a period or a duration
+wishes-timing-change = Change the period or the duration
+wishes-timing-title = Period and duration of “{ $text }”
+wishes-timing-intro = When to leave and for how long, without precise dates. Either one is enough, and the whole group will see them. To suggest two periods, note two wishes: everyone will give their opinion on each.
+wishes-timing-part = Season or month
+wishes-timing-no-part = None
+wishes-timing-seasons = Seasons
+wishes-timing-months = Months
+wishes-timing-year = Year
+wishes-timing-year-hint = Optional, from 2000 to 2100.
+wishes-timing-duration = Duration
+wishes-timing-no-duration = None
+wishes-timing-days = Number of days
+wishes-timing-days-hint = From 1 to 365.
+
 wishes-links = Links
 wishes-links-none-yet = Add a link
 wishes-links-count = Links ({ $count })
@@ -183,10 +213,12 @@ wishes-change-title = Change “{ $text }”
 wishes-change-detaches-attached = Once it is no longer a place, this wish will lose the wishes attached to it. They stay on the board:
 wishes-change-detaches-itself = Neither a place nor a wish to classify can be attached to a place: this wish will be detached.
 wishes-change-removes-position = A wish of this type has no position: this one will lose its own.
+wishes-change-removes-timing = Only a time has a period and a duration: this wish will lose its own.
 
 wishes-delete-title = Delete “{ $text }”?
 wishes-delete-warning = This is final: this wish will disappear for the whole group.
 wishes-delete-position = Its position will be deleted too.
+wishes-delete-timing = Its period and duration will be deleted too.
 wishes-delete-links = Its links will be deleted too.
 wishes-delete-opinions = The opinions given on this wish will be deleted too.
 wishes-delete-questions = Its questions and their answers will be deleted too.
@@ -220,6 +252,9 @@ wishes-refused-coordinates-required = Click on the map or paste coordinates, suc
 wishes-refused-coordinates-malformed = These are not coordinates: write the latitude, a comma, then the longitude, in decimal degrees, such as 47.5622, -2.8371.
 wishes-refused-coordinates-out-of-range = These coordinates do not exist: the latitude goes from -90 to 90 and the longitude from -180 to 180, such as 47.5622, -2.8371.
 wishes-refused-cannot-have-position = Only a place, an activity or a lodging has a position: another member may have changed the type of this wish.
+wishes-refused-year-out-of-range = The year is a whole number, from 2000 to 2100.
+wishes-refused-days-out-of-range = The number of days is a whole number, from 1 to 365.
+wishes-refused-cannot-have-timing = Only a time has a period and a duration: another member may have changed the type of this wish.
 wishes-refused-address-required = The address of the link is required.
 wishes-refused-address-too-long = The address of the link is longer than 2,000 characters.
 wishes-refused-address-malformed = This is not the full address of a web page: it starts with https:// or http://, and has no space.

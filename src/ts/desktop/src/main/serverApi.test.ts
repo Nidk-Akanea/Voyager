@@ -101,7 +101,8 @@ describe('handleServerApiRequest', () => {
     'voyager.maps.v1.MapService/SearchPlaces',
     'voyager.trips.v1.WishService/GiveWishPosition',
     'voyager.trips.v1.WishService/RemoveWishPosition',
-  ])('lets the page call %s for the positions and the maps', async (method) => {
+    'voyager.trips.v1.WishService/ChangeWishTiming',
+  ])('lets the page call %s for the details of the wishes and the maps', async (method) => {
     const fetch = vi.fn<ServerApiOptions['fetch']>().mockResolvedValue(new Response(null));
 
     await handleServerApiRequest(call(`/api/development/${method}`), options(fetch));

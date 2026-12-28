@@ -132,6 +132,36 @@ wishes-map-marker = { $text }, { $kind }
 wishes-map-legend = Repères de la carte
 wishes-map-open-wish = Aller à l’envie
 
+wishes-period = Période : { $period }
+wishes-duration = Durée : { $duration }
+wishes-period-with-year = { $part } { $year }
+wishes-season-spring = printemps
+wishes-season-summer = été
+wishes-season-autumn = automne
+wishes-season-winter = hiver
+wishes-duration-weekend = un week-end
+wishes-duration-midweek = un milieu de semaine
+wishes-duration-week = une semaine
+wishes-duration-in-days = un nombre de jours
+wishes-duration-days = { $count ->
+    [one] { $count } jour
+   *[other] { $count } jours
+}
+wishes-timing-none-yet = Donner une période ou une durée
+wishes-timing-change = Changer la période ou la durée
+wishes-timing-title = Période et durée de « { $text } »
+wishes-timing-intro = Quand partir et combien de temps, sans dates précises. L’un ou l’autre suffit, et tout le groupe les verra. Pour proposer deux périodes, notez deux envies : chacun donnera son avis sur chacune.
+wishes-timing-part = Saison ou mois
+wishes-timing-no-part = Aucun
+wishes-timing-seasons = Saisons
+wishes-timing-months = Mois
+wishes-timing-year = Année
+wishes-timing-year-hint = Facultative, de 2000 à 2100.
+wishes-timing-duration = Durée
+wishes-timing-no-duration = Aucune
+wishes-timing-days = Nombre de jours
+wishes-timing-days-hint = De 1 à 365.
+
 wishes-links = Liens
 wishes-links-none-yet = Ajouter un lien
 wishes-links-count = Liens ({ $count })
@@ -183,10 +213,12 @@ wishes-change-title = Modifier « { $text } »
 wishes-change-detaches-attached = En n’étant plus un lieu, cette envie perdra celles qui lui sont rattachées. Elles restent sur le tableau :
 wishes-change-detaches-itself = Ni un lieu ni une envie à classer ne peuvent être rattachés à un lieu : cette envie sera détachée.
 wishes-change-removes-position = Une envie de ce type n’a pas de position : la sienne sera retirée.
+wishes-change-removes-timing = Seule une envie de temps a une période et une durée : les siennes seront retirées.
 
 wishes-delete-title = Supprimer « { $text } » ?
 wishes-delete-warning = C’est définitif : cette envie disparaîtra pour tout le groupe.
 wishes-delete-position = Sa position sera supprimée aussi.
+wishes-delete-timing = Sa période et sa durée seront supprimées aussi.
 wishes-delete-links = Ses liens seront supprimés aussi.
 wishes-delete-opinions = Les avis donnés sur cette envie seront supprimés aussi.
 wishes-delete-questions = Ses questions et leurs réponses seront supprimées aussi.
@@ -220,6 +252,9 @@ wishes-refused-coordinates-required = Cliquez sur la carte ou collez des coordon
 wishes-refused-coordinates-malformed = Ce ne sont pas des coordonnées : écrivez la latitude, une virgule, puis la longitude, en degrés décimaux, comme 47.5622, -2.8371.
 wishes-refused-coordinates-out-of-range = Ces coordonnées n’existent pas : la latitude va de -90 à 90 et la longitude de -180 à 180, comme 47.5622, -2.8371.
 wishes-refused-cannot-have-position = Seuls un lieu, une activité ou un hébergement ont une position : un autre membre a peut-être changé le type de cette envie.
+wishes-refused-year-out-of-range = L’année est un nombre entier, de 2000 à 2100.
+wishes-refused-days-out-of-range = Le nombre de jours est un nombre entier, de 1 à 365.
+wishes-refused-cannot-have-timing = Seule une envie de temps a une période et une durée : un autre membre a peut-être changé le type de celle-ci.
 wishes-refused-address-required = L’adresse du lien est obligatoire.
 wishes-refused-address-too-long = L’adresse du lien dépasse 2 000 caractères.
 wishes-refused-address-malformed = Ce n’est pas l’adresse complète d’une page web : elle commence par https:// ou http://, et ne contient pas d’espace.

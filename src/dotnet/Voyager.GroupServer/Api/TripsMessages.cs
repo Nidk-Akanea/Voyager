@@ -17,11 +17,15 @@ using CoreWishAnswer = Voyager.Core.Trips.WishAnswer;
 using CoreWishConcern = Voyager.Core.Trips.WishConcern;
 using CoreWishConcernKind = Voyager.Core.Trips.WishConcernKind;
 using CoreWishDetails = Voyager.Core.Trips.WishDetails;
+using CoreWishDuration = Voyager.Core.Trips.WishDuration;
+using CoreWishDurationKind = Voyager.Core.Trips.WishDurationKind;
 using CoreWishKind = Voyager.Core.Trips.WishKind;
 using CoreWishLink = Voyager.Core.Trips.WishLink;
 using CoreWishOpinion = Voyager.Core.Trips.WishOpinion;
 using CoreWishOpinionLevel = Voyager.Core.Trips.WishOpinionLevel;
+using CoreWishPeriod = Voyager.Core.Trips.WishPeriod;
 using CoreWishQuestion = Voyager.Core.Trips.WishQuestion;
+using CoreWishSeason = Voyager.Core.Trips.WishSeason;
 using CoreWishStatus = Voyager.Core.Trips.WishStatus;
 using WireAvatarFormat = Voyager.Contracts.Trips.V1.AvatarFormat;
 using WireDate = Google.Type.Date;
@@ -34,11 +38,15 @@ using WireWishAnswer = Voyager.Contracts.Trips.V1.WishAnswer;
 using WireWishConcern = Voyager.Contracts.Trips.V1.WishConcern;
 using WireWishConcernKind = Voyager.Contracts.Trips.V1.WishConcernKind;
 using WireWishDetails = Voyager.Contracts.Trips.V1.WishDetails;
+using WireWishDuration = Voyager.Contracts.Trips.V1.WishDuration;
+using WireWishDurationKind = Voyager.Contracts.Trips.V1.WishDurationKind;
 using WireWishKind = Voyager.Contracts.Trips.V1.WishKind;
 using WireWishLink = Voyager.Contracts.Trips.V1.WishLink;
 using WireWishOpinion = Voyager.Contracts.Trips.V1.WishOpinion;
 using WireWishOpinionLevel = Voyager.Contracts.Trips.V1.WishOpinionLevel;
+using WireWishPeriod = Voyager.Contracts.Trips.V1.WishPeriod;
 using WireWishQuestion = Voyager.Contracts.Trips.V1.WishQuestion;
+using WireWishSeason = Voyager.Contracts.Trips.V1.WishSeason;
 using WireWishStatus = Voyager.Contracts.Trips.V1.WishStatus;
 
 namespace Voyager.GroupServer.Api;
@@ -146,6 +154,23 @@ internal static class TripsMessages
         details is null
             ? new CoreWishDetails(null, null, CoreWishKind.Unclassified)
             : new CoreWishDetails(details.Text, details.Note, ToCore(details.Kind));
+
+    /// <summary>The period and the duration a member chose.</summary>
+    /// <param name="period">The period; null for none.</param>
+    /// <param name="duration">The duration; null for none.</param>
+    /// <returns>Both, for the core to check.</returns>
+    /// <exception cref="Grpc.Core.RpcException">INVALID_ARGUMENT, <c>PERIOD_MALFORMED</c> or <c>DURATION_MALFORMED</c>: a
+    /// season or a kind of duration the server does not know.</exception>
+    public static WishTiming ToCore(WireWishPeriod? period, WireWishDuration? duration) => new(
+        period is null
+            ? null
+            : new CoreWishPeriod(
+                period.HasYear ? period.Year : null,
+                period.HasSeason ? ToCore(period.Season) : null,
+                period.HasMonth ? period.Month : null),
+        duration is null
+            ? null
+            : new CoreWishDuration(ToCore(duration.Kind), duration.HasDays ? duration.Days : null));
 
     /// <summary>The status a member asks for.</summary>
     /// <param name="status">The status of the request.</param>
@@ -260,6 +285,8 @@ internal static class TripsMessages
         Concerns = { wish.Standing.Concerns.Select(concern => ToMessage(concern, caller, displayNameOf)) },
         Links = { wish.Links.All.Select(link => ToMessage(link, caller, displayNameOf)) },
         Position = wish.Position is { } position ? GeoMessages.ToMessage(position) : null,
+        Period = wish.Timing.Period is { } period ? ToMessage(period) : null,
+        Duration = wish.Timing.Duration is { } duration ? ToMessage(duration) : null,
     };
 
     /// <summary>The type of a wish.</summary>
@@ -390,6 +417,25 @@ internal static class TripsMessages
         _ => throw Malformed(TripsErrors.KIND_FIELD),
     };
 
+    // Those a newer app may send too, as for the types.
+    private static CoreWishSeason ToCore(WireWishSeason season) => season switch
+    {
+        WireWishSeason.Spring => CoreWishSeason.Spring,
+        WireWishSeason.Summer => CoreWishSeason.Summer,
+        WireWishSeason.Autumn => CoreWishSeason.Autumn,
+        WireWishSeason.Winter => CoreWishSeason.Winter,
+        _ => throw Malformed(TripsErrors.PERIOD_FIELD),
+    };
+
+    private static CoreWishDurationKind ToCore(WireWishDurationKind kind) => kind switch
+    {
+        WireWishDurationKind.Weekend => CoreWishDurationKind.Weekend,
+        WireWishDurationKind.Midweek => CoreWishDurationKind.Midweek,
+        WireWishDurationKind.Week => CoreWishDurationKind.Week,
+        WireWishDurationKind.Days => CoreWishDurationKind.Days,
+        _ => throw Malformed(TripsErrors.DURATION_FIELD),
+    };
+
     // google.type.Date allows a year, a month or a day of 0 for a partial date: a date of birth is a full one.
     private static LocalDate? ToCore(WireDate? date)
     {
@@ -405,6 +451,56 @@ internal static class TripsMessages
             ? new LocalDate(date.Year, date.Month, date.Day)
             : throw Malformed(TripsErrors.BIRTH_DATE_FIELD);
     }
+
+    private static WireWishPeriod ToMessage(CoreWishPeriod period)
+    {
+        var message = new WireWishPeriod();
+        if (period.Year is { } year)
+        {
+            message.Year = year;
+        }
+
+        if (period.Season is { } season)
+        {
+            message.Season = ToMessage(season);
+        }
+
+        if (period.Month is { } month)
+        {
+            message.Month = month;
+        }
+
+        return message;
+    }
+
+    private static WireWishDuration ToMessage(CoreWishDuration duration)
+    {
+        var message = new WireWishDuration { Kind = ToMessage(duration.Kind) };
+        if (duration.Days is { } days)
+        {
+            message.Days = days;
+        }
+
+        return message;
+    }
+
+    private static WireWishSeason ToMessage(CoreWishSeason season) => season switch
+    {
+        CoreWishSeason.Spring => WireWishSeason.Spring,
+        CoreWishSeason.Summer => WireWishSeason.Summer,
+        CoreWishSeason.Autumn => WireWishSeason.Autumn,
+        CoreWishSeason.Winter => WireWishSeason.Winter,
+        _ => throw new ArgumentOutOfRangeException(nameof(season), season, "A season has no counterpart in the gRPC message."),
+    };
+
+    private static WireWishDurationKind ToMessage(CoreWishDurationKind kind) => kind switch
+    {
+        CoreWishDurationKind.Weekend => WireWishDurationKind.Weekend,
+        CoreWishDurationKind.Midweek => WireWishDurationKind.Midweek,
+        CoreWishDurationKind.Week => WireWishDurationKind.Week,
+        CoreWishDurationKind.Days => WireWishDurationKind.Days,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "A kind of duration has no counterpart in the gRPC message."),
+    };
 
     #endregion Private Methods
 }

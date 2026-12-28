@@ -318,6 +318,14 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("destination_id");
 
+                    b.Property<int?>("DurationDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_days");
+
+                    b.Property<int?>("DurationKind")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_kind");
+
                     b.Property<int>("Kind")
                         .HasColumnType("integer")
                         .HasColumnName("kind");
@@ -335,6 +343,18 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                     b.Property<string>("Note")
                         .HasColumnType("text")
                         .HasColumnName("note");
+
+                    b.Property<int?>("PeriodMonth")
+                        .HasColumnType("integer")
+                        .HasColumnName("period_month");
+
+                    b.Property<int?>("PeriodSeason")
+                        .HasColumnType("integer")
+                        .HasColumnName("period_season");
+
+                    b.Property<int?>("PeriodYear")
+                        .HasColumnType("integer")
+                        .HasColumnName("period_year");
 
                     b.Property<int>("Position")
                         .HasColumnType("integer")
@@ -364,6 +384,10 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                     b.ToTable("wishes", null, t =>
                         {
                             t.HasCheckConstraint("ck_wishes_coordinates", "(latitude IS NULL) = (longitude IS NULL) AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180");
+
+                            t.HasCheckConstraint("ck_wishes_duration", "(duration_days IS NOT NULL) = (duration_kind IS NOT NULL AND duration_kind = 4)");
+
+                            t.HasCheckConstraint("ck_wishes_period", "(period_season IS NULL OR period_month IS NULL) AND period_month BETWEEN 1 AND 12");
                         });
                 });
 

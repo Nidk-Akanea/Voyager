@@ -18,9 +18,11 @@ option csharp_namespace = "Voyager.Contracts.Trips.V1";
 // - INVALID_ARGUMENT for a field that is refused, with its field in the metadata "field": TEXT_REQUIRED, TEXT_TOO_LONG,
 //   NOTE_TOO_LONG, KIND_MALFORMED (a type the server does not know), POSITION_MALFORMED (a place before the first),
 //   COORDINATES_REQUIRED, COORDINATES_TOO_LONG, COORDINATES_MALFORMED (not a pair of numbers), COORDINATES_OUT_OF_RANGE (no
-//   such latitude or longitude), ID_REQUIRED, ID_MALFORMED;
+//   such latitude or longitude), PERIOD_MALFORMED (nothing set, or a season or a month that does not exist),
+//   YEAR_OUT_OF_RANGE, DURATION_MALFORMED (a kind the server does not know, or a number of days missing or not expected),
+//   DAYS_OUT_OF_RANGE, ID_REQUIRED, ID_MALFORMED;
 // - FAILED_PRECONDITION for a change the present types do not allow: NOT_A_DESTINATION, CANNOT_BE_ATTACHED,
-//   CANNOT_HAVE_POSITION;
+//   CANNOT_HAVE_POSITION, CANNOT_HAVE_TIMING;
 // - NOT_FOUND: TRIP_NOT_FOUND, WISH_NOT_FOUND (both also for a trip of a group the caller is not in),
 //   DESTINATION_NOT_FOUND (also for a destination of another trip);
 // - ALREADY_EXISTS: ID_ALREADY_USED, whatever uses the identifier, even in a group the caller is not in.
@@ -40,7 +42,8 @@ service WishService {
   rpc ListWishes(ListWishesRequest) returns (ListWishesResponse);
   // Changes the text, the note and the type of a wish. The last change wins. A destination that becomes something else
   // lets go of its wishes, and an attached wish that becomes a destination or is no longer classed is detached: all of
-  // them go to the end of the main list. A wish whose new type has no position loses its own.
+  // them go to the end of the main list. A wish loses the position, or the period and the duration, that its new
+  // type does not have.
   rpc UpdateWish(UpdateWishRequest) returns (UpdateWishResponse);
   // Moves a wish to another place in its list; the others keep their order.
   rpc MoveWish(MoveWishRequest) returns (MoveWishResponse);
@@ -54,8 +57,11 @@ service WishService {
   rpc GiveWishPosition(GiveWishPositionRequest) returns (GiveWishPositionResponse);
   // Removes the position of a wish. Removing one it does not have changes nothing.
   rpc RemoveWishPosition(RemoveWishPositionRequest) returns (RemoveWishPositionResponse);
-  // Deletes a wish for good, with its position, its links, the opinions of the members, their questions and their answers.
-  // The wishes attached to a deleted destination stay, at the end of the main list.
+  // Changes the period and the duration of a wish, both of them: a time only, whatever its status. The last change wins.
+  // Removing those it does not have changes nothing.
+  rpc ChangeWishTiming(ChangeWishTimingRequest) returns (ChangeWishTimingResponse);
+  // Deletes a wish for good, with its position, its period, its duration, its links, the opinions of the members, their
+  // questions and their answers. The wishes attached to a deleted destination stay, at the end of the main list.
   rpc DeleteWish(DeleteWishRequest) returns (DeleteWishResponse);
 }
 
@@ -107,6 +113,56 @@ enum WishOpinionLevel {
   // Without it, the trip loses its point for the member: 4 points. A member gives three at most in a trip, without those
   // of the rejected wishes: one that comes back may make a fourth.
   WISH_OPINION_LEVEL_MUST_HAVE = 5;
+}
+
+// A season, as a member says it: no month comes from it, since summer is not the same north and south of the equator.
+enum WishSeason {
+  // Never sent by the server, and refused in a request.
+  WISH_SEASON_UNSPECIFIED = 0;
+  // Spring.
+  WISH_SEASON_SPRING = 1;
+  // Summer.
+  WISH_SEASON_SUMMER = 2;
+  // Autumn.
+  WISH_SEASON_AUTUMN = 3;
+  // Winter.
+  WISH_SEASON_WINTER = 4;
+}
+
+// How a duration is said: with a usual word, from which no number of nights comes, or as a number of days.
+enum WishDurationKind {
+  // Never sent by the server, and refused in a request.
+  WISH_DURATION_KIND_UNSPECIFIED = 0;
+  // A weekend.
+  WISH_DURATION_KIND_WEEKEND = 1;
+  // The middle of a week.
+  WISH_DURATION_KIND_MIDWEEK = 2;
+  // A week.
+  WISH_DURATION_KIND_WEEK = 3;
+  // A number of days: WishDuration.days.
+  WISH_DURATION_KIND_DAYS = 4;
+}
+
+// When to leave, in general: a year, a season or a month, the last two with or without a year. At least one is set. Not a
+// google.type.Date, which has no season nor a month alone. Personal data: it says when members may be away.
+message WishPeriod {
+  // Year, from 2000 to 2100. Not set for any year.
+  optional int32 year = 1;
+  // Part of the year. Not set for the whole year.
+  oneof part {
+    // A season.
+    WishSeason season = 2;
+    // A month, from 1 to 12.
+    int32 month = 3;
+  }
+}
+
+// For how long to leave, in general. Personal data: it says how long members may be away.
+message WishDuration {
+  // How it is said.
+  WishDurationKind kind = 1;
+  // Number of days, from 1 to 365. Set for WISH_DURATION_KIND_DAYS, and only for it.
+  optional int32 days = 2;
 }
 
 // The opinion of a member on a wish. Personal data.
@@ -199,6 +255,10 @@ message Wish {
   repeated WishLink links = 17;
   // Where it is (WGS 84), to six decimals; not set when the group did not say. Personal data: it may be the home of someone.
   google.type.LatLng position = 18;
+  // When to leave, for a time; not set when the group did not say.
+  WishPeriod period = 19;
+  // For how long, for a time; not set when the group did not say.
+  WishDuration duration = 20;
 }
 
 // What a member types about a wish. The texts are cleaned of spaces at both ends and of control and bidirectional
@@ -307,6 +367,19 @@ message RemoveWishPositionRequest {
 
 // Response of WishService.RemoveWishPosition. Intentionally empty.
 message RemoveWishPositionResponse {}
+
+// Request of WishService.ChangeWishTiming.
+message ChangeWishTimingRequest {
+  // The wish.
+  string wish_id = 1;
+  // The new period, in place of the former one. Not set to remove it.
+  WishPeriod period = 2;
+  // The new duration, in place of the former one. Not set to remove it.
+  WishDuration duration = 3;
+}
+
+// Response of WishService.ChangeWishTiming. Intentionally empty.
+message ChangeWishTimingResponse {}
 
 // Request of WishService.DeleteWish.
 message DeleteWishRequest {

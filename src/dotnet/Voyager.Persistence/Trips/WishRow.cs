@@ -14,6 +14,12 @@ internal sealed class WishRow
 
     public Guid? DestinationId { get; set; }
 
+    /// <summary>The number of days, for the kind that has one; null for any other.</summary>
+    public int? DurationDays { get; set; }
+
+    /// <summary>How its duration is said; null for none.</summary>
+    public WishDurationKind? DurationKind { get; set; }
+
     public Guid Id { get; set; }
 
     public WishKind Kind { get; set; }
@@ -28,6 +34,15 @@ internal sealed class WishRow
     public string? Note { get; set; }
 
     public List<WishOpinionRow> Opinions { get; } = [];
+
+    /// <summary>The month of its period; null for none, and always null with a season.</summary>
+    public int? PeriodMonth { get; set; }
+
+    /// <summary>The season of its period; null for none.</summary>
+    public WishSeason? PeriodSeason { get; set; }
+
+    /// <summary>The year of its period; null for any. Without a season nor a month either, there is no period.</summary>
+    public int? PeriodYear { get; set; }
 
     /// <summary>Its place in its list, not where it is on the map.</summary>
     public int Position { get; set; }

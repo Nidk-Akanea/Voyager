@@ -6,6 +6,7 @@ import type { Wish } from '@voyager/grpc-client';
 
 import { ConfirmDialog } from './ConfirmDialog';
 import { useDeleteWish } from './wishesApi';
+import { hasTiming } from './wishTiming';
 import { WishTexts } from './WishTexts';
 
 export interface DeleteWishDialogProps {
@@ -32,6 +33,7 @@ export function DeleteWishDialog({ wish, attached, onDeleted, onCancel }: Delete
     >
       <Body1 as="p">{l10n.getString('wishes-delete-warning')}</Body1>
       {wish.position !== undefined && <Body1 as="p">{l10n.getString('wishes-delete-position')}</Body1>}
+      {hasTiming(wish) && <Body1 as="p">{l10n.getString('wishes-delete-timing')}</Body1>}
       {wish.links.length > 0 && <Body1 as="p">{l10n.getString('wishes-delete-links')}</Body1>}
       {wish.opinions.length > 0 && <Body1 as="p">{l10n.getString('wishes-delete-opinions')}</Body1>}
       {wish.questions.length > 0 && <Body1 as="p">{l10n.getString('wishes-delete-questions')}</Body1>}

@@ -186,6 +186,25 @@ public sealed class WishRepositoryConcurrencyTests
     }
 
     [TestMethod]
+    public async Task ChangeTiming_WhileTheTypeChanges_NeverLeavesATimingToAnotherType()
+    {
+        var july = new WishTiming(new WishPeriod(null, null, 7), new WishDuration(WishDurationKind.Week));
+        for (var attempt = 0; attempt < ATTEMPTS; attempt++)
+        {
+            var trip = await NewTripAsync();
+            var summer = await AddAsync(trip, "This summer", WishKind.Time);
+
+            await TestDatabaseSeeding.RunTogetherAsync(
+                () => Wishes.ChangeTimingAsync(summer, july, CancellationToken.None),
+                () => Wishes.UpdateAsync(summer, new WishDetails("This summer", null, WishKind.Theme), CancellationToken.None));
+
+            var wish = (await Wishes.FindAsync(summer, CancellationToken.None))!;
+            wish.Kind.Should().Be(WishKind.Theme);
+            wish.Timing.Should().Be(WishTiming.None, $"attempt {attempt}: only a time has a period and a duration");
+        }
+    }
+
+    [TestMethod]
     public async Task Move_SeveralWishesAtTheSameTime_LosesAndDuplicatesNone()
     {
         for (var attempt = 0; attempt < ATTEMPTS; attempt++)

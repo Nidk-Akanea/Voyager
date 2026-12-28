@@ -97,9 +97,22 @@ internal static class TripsMapping
             Instant.FromDateTimeOffset(row.CreatedAt),
             new WishDetails(row.Text, row.Note, row.Kind),
             row.DestinationId is { } destination ? new WishId(destination) : null,
-            row is { Latitude: { } latitude, Longitude: { } longitude } ? GeoPoint.Restore(latitude, longitude) : null,
-            new WishLinks(row.Links.Select(ToLink)),
+            new WishExtras(
+                row is { Latitude: { } latitude, Longitude: { } longitude } ? GeoPoint.Restore(latitude, longitude) : null,
+                ToTiming(row),
+                new WishLinks(row.Links.Select(ToLink))),
             new WishStanding(row.Status, row.Opinions.Select(ToOpinion), row.Questions.Select(ToQuestion)));
 
     #endregion Public Methods
+
+    #region Private Methods
+
+    private static WishTiming ToTiming(WishRow row) =>
+        new(
+            row is { PeriodYear: null, PeriodSeason: null, PeriodMonth: null }
+                ? null
+                : new WishPeriod(row.PeriodYear, row.PeriodSeason, row.PeriodMonth),
+            row.DurationKind is { } kind ? new WishDuration(kind, row.DurationDays) : null);
+
+    #endregion Private Methods
 }

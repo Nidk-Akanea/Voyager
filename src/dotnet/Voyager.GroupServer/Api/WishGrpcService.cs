@@ -21,11 +21,13 @@ namespace Voyager.GroupServer.Api;
 /// <param name="detachWish">Detaches a wish from its destination.</param>
 /// <param name="giveWishPosition">Gives a wish its position.</param>
 /// <param name="removeWishPosition">Removes the position of a wish.</param>
+/// <param name="changeWishTiming">Changes the period and the duration of a wish.</param>
 /// <param name="deleteWish">Deletes a wish.</param>
 /// <param name="accounts">The accounts the server knows, for the names of the authors and of the members who gave an
 /// opinion.</param>
 /// <param name="logger">
-/// Records the changes, by their identifiers only: the texts and the position of a wish may be personal data.
+/// Records the changes, by their identifiers only: the texts, the position and the period of a wish may be personal
+/// data.
 /// </param>
 public sealed partial class WishGrpcService(
     AddWish addWish,
@@ -36,6 +38,7 @@ public sealed partial class WishGrpcService(
     DetachWish detachWish,
     GiveWishPosition giveWishPosition,
     RemoveWishPosition removeWishPosition,
+    ChangeWishTiming changeWishTiming,
     DeleteWish deleteWish,
     DevelopmentAccounts accounts,
     ILogger<WishGrpcService> logger)
@@ -69,6 +72,20 @@ public sealed partial class WishGrpcService(
         Refusal.ValueOrThrow(await attachWish.ExecuteAsync(command, context.CancellationToken));
         LogWishAttached(logger, command.Id.Value, command.Destination.Value);
         return new AttachWishResponse();
+    }
+
+    /// <inheritdoc />
+    public override async Task<ChangeWishTimingResponse> ChangeWishTiming(
+        ChangeWishTimingRequest request,
+        ServerCallContext context)
+    {
+        var command = new ChangeWishTiming.Command(
+            Caller.Of(context),
+            TripsMessages.Wish(request.WishId),
+            TripsMessages.ToCore(request.Period, request.Duration));
+        Refusal.ValueOrThrow(await changeWishTiming.ExecuteAsync(command, context.CancellationToken));
+        LogTimingChanged(logger, command.Wish.Value);
+        return new ChangeWishTimingResponse();
     }
 
     /// <inheritdoc />
@@ -154,6 +171,9 @@ public sealed partial class WishGrpcService(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Position removed from wish {WishId}")]
     private static partial void LogPositionRemoved(ILogger logger, Guid wishId);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Period and duration of wish {WishId} changed")]
+    private static partial void LogTimingChanged(ILogger logger, Guid wishId);
 
     // A creation sent again is logged again: it answers as the first time.
     [LoggerMessage(Level = LogLevel.Information, Message = "Wish {WishId} added to trip {TripId}")]

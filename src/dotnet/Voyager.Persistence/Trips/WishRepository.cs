@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query;
 
 using Voyager.Core.Shared;
 using Voyager.Core.Trips;
@@ -45,33 +46,20 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
             cancellationToken);
 
     /// <inheritdoc />
-    public async Task<Result<Unit>> ChangePositionAsync(WishId wish, GeoPoint? position, CancellationToken cancellationToken)
-    {
-        // Stays so when the wish is gone: the change below then never runs.
-        var outcome = Result.Failure<Unit>(TripsErrors.WishNotFound);
-        await _table.ChangeAsync(
+    public Task<Result<Unit>> ChangePositionAsync(WishId wish, GeoPoint? position, CancellationToken cancellationToken) =>
+        ChangeExtrasAsync(
             wish,
-            async found =>
-            {
-                if (position is not null && !found.CanHavePosition)
-                {
-                    outcome = Result.Failure<Unit>(TripsErrors.CannotHavePosition);
-                    return false;
-                }
-
-                var latitude = position?.Latitude;
-                var longitude = position?.Longitude;
-                await database.Wishes.Where(row => row.Id == wish.Value).ExecuteUpdateAsync(
-                    changes => changes
-                        .SetProperty(row => row.Latitude, latitude)
-                        .SetProperty(row => row.Longitude, longitude),
-                    cancellationToken);
-                outcome = Result.Success();
-                return true;
-            },
+            found => position is null || found.CanHavePosition ? null : TripsErrors.CannotHavePosition,
+            changes => SetPosition(changes, position),
             cancellationToken);
-        return outcome;
-    }
+
+    /// <inheritdoc />
+    public Task<Result<Unit>> ChangeTimingAsync(WishId wish, WishTiming timing, CancellationToken cancellationToken) =>
+        ChangeExtrasAsync(
+            wish,
+            found => timing == WishTiming.None || found.CanHaveTiming ? null : TripsErrors.CannotHaveTiming,
+            changes => SetTiming(changes, timing),
+            cancellationToken);
 
     /// <inheritdoc />
     public Task DeleteAsync(WishId id, CancellationToken cancellationToken) =>
@@ -165,15 +153,16 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
             async found =>
             {
                 var changed = found.WithDetails(details);
-                var latitude = changed.Position?.Latitude;
-                var longitude = changed.Position?.Longitude;
                 await database.Wishes.Where(row => row.Id == id.Value).ExecuteUpdateAsync(
-                    changes => changes
-                        .SetProperty(row => row.Text, details.Text)
-                        .SetProperty(row => row.Note, details.Note)
-                        .SetProperty(row => row.Kind, details.Kind)
-                        .SetProperty(row => row.Latitude, latitude)
-                        .SetProperty(row => row.Longitude, longitude),
+                    changes =>
+                    {
+                        changes
+                            .SetProperty(row => row.Text, details.Text)
+                            .SetProperty(row => row.Note, details.Note)
+                            .SetProperty(row => row.Kind, details.Kind);
+                        SetPosition(changes, changed.Position);
+                        SetTiming(changes, changed.Timing);
+                    },
                     cancellationToken);
 
                 if (changed.DestinationId is not null && !changed.CanBeAttached)
@@ -193,6 +182,54 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
     #endregion Public Methods
 
     #region Private Methods
+
+    private static void SetPosition(UpdateSettersBuilder<WishRow> changes, GeoPoint? position)
+    {
+        var latitude = position?.Latitude;
+        var longitude = position?.Longitude;
+        changes
+            .SetProperty(row => row.Latitude, latitude)
+            .SetProperty(row => row.Longitude, longitude);
+    }
+
+    private static void SetTiming(UpdateSettersBuilder<WishRow> changes, WishTiming timing)
+    {
+        var (year, season, month) = (timing.Period?.Year, timing.Period?.Season, timing.Period?.Month);
+        var (kind, days) = (timing.Duration?.Kind, timing.Duration?.Days);
+        changes
+            .SetProperty(row => row.PeriodYear, year)
+            .SetProperty(row => row.PeriodSeason, season)
+            .SetProperty(row => row.PeriodMonth, month)
+            .SetProperty(row => row.DurationKind, kind)
+            .SetProperty(row => row.DurationDays, days);
+    }
+
+    // Changes what the group added to a wish, unless its present type refuses it.
+    private async Task<Result<Unit>> ChangeExtrasAsync(
+        WishId wish,
+        Func<Wish, Error?> refuse,
+        Action<UpdateSettersBuilder<WishRow>> set,
+        CancellationToken cancellationToken)
+    {
+        // Stays so when the wish is gone: the change below then never runs.
+        var outcome = Result.Failure<Unit>(TripsErrors.WishNotFound);
+        await _table.ChangeAsync(
+            wish,
+            async found =>
+            {
+                if (refuse(found) is { } error)
+                {
+                    outcome = Result.Failure<Unit>(error);
+                    return false;
+                }
+
+                await database.Wishes.Where(row => row.Id == wish.Value).ExecuteUpdateAsync(set, cancellationToken);
+                outcome = Result.Success();
+                return true;
+            },
+            cancellationToken);
+        return outcome;
+    }
 
     // Those attached to a wish go after the main list, in their order: their places are shifted past its end.
     private async Task DetachAllFromAsync(Wish destination, CancellationToken cancellationToken)

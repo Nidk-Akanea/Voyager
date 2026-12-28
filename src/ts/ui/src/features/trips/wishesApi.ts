@@ -6,8 +6,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   WishDetailsSchema,
   type VoyagerClients,
+  type WishDuration,
   type WishKind,
   type WishOpinionLevel,
+  type WishPeriod,
   type WishStatus,
 } from '@voyager/grpc-client';
 
@@ -98,6 +100,17 @@ export function useChangePosition(tripId: string) {
       coordinates === undefined
         ? wishes.removeWishPosition({ wishId })
         : wishes.giveWishPosition({ wishId, coordinates }),
+  );
+}
+
+/** Changes the period and the duration of a wish, both of them: undefined removes one. The last change wins. */
+export function useChangeTiming(tripId: string) {
+  return useWishChange(
+    tripId,
+    (
+      { wishes },
+      timing: { wishId: string; period: WishPeriod | undefined; duration: WishDuration | undefined },
+    ): Promise<unknown> => wishes.changeWishTiming(timing),
   );
 }
 
