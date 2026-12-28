@@ -95,6 +95,17 @@ describe('handleServerApiRequest', () => {
     },
   );
 
+  it.each(['AddWishLink', 'CorrectWishLink', 'RemoveWishLink'])(
+    'lets the page call %s on the links of the wishes',
+    async (method) => {
+      const fetch = vi.fn<ServerApiOptions['fetch']>().mockResolvedValue(new Response(null));
+
+      await handleServerApiRequest(call(`/api/development/voyager.trips.v1.WishLinkService/${method}`), options(fetch));
+
+      expect(fetch).toHaveBeenCalledOnce();
+    },
+  );
+
   it.each([
     'AskWishQuestion',
     'CorrectWishQuestion',

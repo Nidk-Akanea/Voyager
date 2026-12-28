@@ -1,6 +1,6 @@
 // A wish on the board: its text, its type, whether it is ready to be selected, its note, its destination, who noted it,
 // its score, how many members agree, what they think of it (spec of the board, "Le tableau", rule 3) and what holds them
-// back, and what a member may do with it.
+// back, how many links it has, and what a member may do with it.
 import {
   Badge,
   Body1Strong,
@@ -60,6 +60,7 @@ export interface WishCardProps extends WishMenuItemsProps {
   readonly onDragChange: (dragging: boolean) => void;
   readonly onGiveOpinion: () => void;
   readonly onOpenQuestions: () => void;
+  readonly onOpenLinks: () => void;
   readonly onChange: () => void;
 }
 
@@ -73,6 +74,7 @@ export function WishCard({
   onDragChange,
   onGiveOpinion,
   onOpenQuestions,
+  onOpenLinks,
   onChange,
   onDelete,
 }: WishCardProps) {
@@ -131,6 +133,11 @@ export function WishCard({
             })}
           </Button>
         )}
+        <Button size="small" onClick={onOpenLinks}>
+          {l10n.getString(wish.links.length === 0 ? 'wishes-links-none-yet' : 'wishes-links-count', {
+            count: wish.links.length,
+          })}
+        </Button>
         <Button size="small" id={changeButtonId(wish.wishId)} onClick={onChange}>
           {l10n.getString('trips-change')}
         </Button>

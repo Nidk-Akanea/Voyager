@@ -17,6 +17,7 @@ import {
   type WishDetails,
 } from '@voyager/grpc-client';
 
+import { fakeLinks, linkMessage, type StoredLink } from './fakeLinks';
 import { fakeQuestions, nameOf, questionMessage, type StoredQuestion } from './fakeQuestions';
 import { refusal } from './refusal';
 
@@ -54,6 +55,7 @@ export interface StoredWish {
   opinions: StoredOpinion[];
   /** The open ones first, as the server gives them. */
   questions: StoredQuestion[];
+  links: StoredLink[];
 }
 
 export function opinion(level: WishOpinionLevel, member = '', comment = ''): StoredOpinion {
@@ -75,6 +77,7 @@ export function storedWish(id: string, tripId: string, text: string, values: Par
     status: WishStatus.NEW,
     opinions: [],
     questions: [],
+    links: [],
     ...values,
   };
 }
@@ -105,7 +108,7 @@ function isReadyToSelect(wish: StoredWish, group: FakeGroup): boolean {
 
 // Only the board says how far the group agrees: it gives the group.
 function wishMessage(wish: StoredWish, group?: FakeGroup): Wish {
-  const { id, notedAt, opinions, questions, ...values } = wish;
+  const { id, notedAt, opinions, questions, links, ...values } = wish;
   return create(WishSchema, {
     ...values,
     wishId: id,
@@ -117,6 +120,7 @@ function wishMessage(wish: StoredWish, group?: FakeGroup): Wish {
         create(WishOpinionSchema, { level, comment, givenByMe: member === '', memberName: member || 'Traveler A' }),
       ),
     questions: questions.map(questionMessage),
+    links: links.map(linkMessage),
     concerns: concernsOf(wish),
     ...(group !== undefined && {
       agreement: agreementOf(wish, group),
@@ -152,7 +156,7 @@ function isMustHave(wish: StoredWish): boolean {
 }
 
 /**
- * The calls of the wish service, of the board and of the questions.
+ * The calls of the wish service, of the board, of the questions and of the links.
  * @param wishes What the server holds, from the oldest.
  * @param answer Wraps each call, to give the failure a test asked for.
  * @param groupOf Gives the group of a trip; refuses a trip that does not exist.
@@ -299,5 +303,6 @@ export function fakeWishes(
       return {};
     }),
   };
-  return { service, board, questions: fakeQuestions((id) => find(id), answer) };
+  const findWish = (id: string) => find(id);
+  return { service, board, questions: fakeQuestions(findWish, answer), links: fakeLinks(findWish, answer) };
 }

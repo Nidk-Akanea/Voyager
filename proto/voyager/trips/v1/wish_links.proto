@@ -1,0 +1,91 @@
+syntax = "proto3";
+
+package voyager.trips.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option csharp_namespace = "Voyager.Contracts.Trips.V1";
+
+// The links of the wishes to web pages (spec docs/specs/projet-details-d-une-envie.md). The app reads them on each wish of
+// the board (wish_board.proto, wishes.proto). The server checks, at each call, that the caller is a member of the group of
+// the trip. It never reads the pages.
+//
+// Refusals work as those of trips.proto (google.rpc.ErrorInfo of the domain "voyager", UNAVAILABLE), with these reasons:
+// - INVALID_ARGUMENT for a field that is refused, with its field in the metadata "field": ADDRESS_REQUIRED,
+//   ADDRESS_TOO_LONG, ADDRESS_MALFORMED (not the full address of a web page), ADDRESS_HAS_CREDENTIALS (it holds a user name
+//   or a password), LINK_NAME_TOO_LONG, ID_REQUIRED, ID_MALFORMED;
+// - FAILED_PRECONDITION for a rule that forbids the change for now: TOO_MANY_LINKS;
+// - NOT_FOUND: WISH_NOT_FOUND (also for a wish of a group the caller is not in), LINK_NOT_FOUND;
+// - ALREADY_EXISTS: ID_ALREADY_USED, whatever uses the identifier, even in a group the caller is not in.
+
+// The links of the wishes. Any member of the group adds, corrects and removes them all, whatever the type and the status of
+// the wish. Each link is kept apart: two members who add one at the same time keep both. The app reads the board again
+// after each change.
+service WishLinkService {
+  // Adds a link to a wish, after those already there. The caller is its author. Sent again with the same identifier,
+  // address and name, it works as the first time.
+  rpc AddWishLink(AddWishLinkRequest) returns (AddWishLinkResponse);
+  // Changes the address and the name of a link, which keeps its author and its date. The last change wins.
+  rpc CorrectWishLink(CorrectWishLinkRequest) returns (CorrectWishLinkResponse);
+  // Removes a link.
+  rpc RemoveWishLink(RemoveWishLinkRequest) returns (RemoveWishLinkResponse);
+}
+
+// A link of a wish. Personal data: an address may give access to a private page.
+message WishLink {
+  // Identifier of the link, a UUID.
+  string link_id = 1;
+  // Full address of the page, 2,000 characters at most, which starts with "https://" or "http://".
+  string address = 2;
+  // What the members call the page, 100 characters at most, on one line. Empty when there is none.
+  string name = 3;
+  // Site the address leads to, such as "example.org", in ASCII. The app always shows it, since the name may say anything.
+  string site = 4;
+  // Whether the caller added it.
+  bool added_by_me = 5;
+  // Name of the account of the author, as the members of the group see it. Empty for a former member, which the app says.
+  string author_name = 6;
+  // When it was added, before any correction. Tied to no place: the app shows it in the time zone of the user.
+  google.protobuf.Timestamp added_at = 7;
+}
+
+// Request of WishLinkService.AddWishLink.
+message AddWishLinkRequest {
+  // The wish.
+  string wish_id = 1;
+  // Identifier of the link, a UUID the app made.
+  string link_id = 2;
+  // Address: required, 2,000 characters at most, the full address of a web page.
+  string address = 3;
+  // Name: 100 characters at most. Empty for none.
+  string name = 4;
+}
+
+// Response of WishLinkService.AddWishLink. Intentionally empty.
+message AddWishLinkResponse {}
+
+// Request of WishLinkService.CorrectWishLink.
+message CorrectWishLinkRequest {
+  // The wish.
+  string wish_id = 1;
+  // The link.
+  string link_id = 2;
+  // The new address, with the same rules as when it is added.
+  string address = 3;
+  // The new name. Empty for none.
+  string name = 4;
+}
+
+// Response of WishLinkService.CorrectWishLink. Intentionally empty.
+message CorrectWishLinkResponse {}
+
+// Request of WishLinkService.RemoveWishLink.
+message RemoveWishLinkRequest {
+  // The wish.
+  string wish_id = 1;
+  // The link.
+  string link_id = 2;
+}
+
+// Response of WishLinkService.RemoveWishLink. Intentionally empty.
+message RemoveWishLinkResponse {}

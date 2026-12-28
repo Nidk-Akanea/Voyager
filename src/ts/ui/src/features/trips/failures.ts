@@ -1,5 +1,5 @@
 // What the screens of the trips say when a call fails: the reason the server gave (trips.proto, wishes.proto,
-// wish_board.proto and wish_questions.proto list them), or that the server does not answer.
+// wish_board.proto, wish_questions.proto and wish_links.proto list them), or that the server does not answer.
 import { Code, ConnectError, describeServerProblem, refusalReason } from '@voyager/grpc-client';
 
 /** The message of each reason of these contracts the user can do something about. */
@@ -44,6 +44,13 @@ const REASON_MESSAGES: ReadonlyMap<string, string> = new Map([
   ['NOT_THE_AUTHOR', 'wishes-refused-not-the-author'],
   ['QUESTION_NOT_FOUND', 'wishes-refused-question-not-found'],
   ['ANSWER_NOT_FOUND', 'wishes-refused-answer-not-found'],
+  ['ADDRESS_REQUIRED', 'wishes-refused-address-required'],
+  ['ADDRESS_TOO_LONG', 'wishes-refused-address-too-long'],
+  ['ADDRESS_MALFORMED', 'wishes-refused-address-malformed'],
+  ['ADDRESS_HAS_CREDENTIALS', 'wishes-refused-address-has-credentials'],
+  ['LINK_NAME_TOO_LONG', 'wishes-refused-link-name-too-long'],
+  ['TOO_MANY_LINKS', 'wishes-refused-too-many-links'],
+  ['LINK_NOT_FOUND', 'wishes-refused-link-not-found'],
 ]);
 
 /** The message that says why a call about trips, travelers or wishes failed. */

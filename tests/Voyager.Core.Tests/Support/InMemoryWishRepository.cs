@@ -6,11 +6,11 @@ namespace Voyager.Core.Tests.Support;
 /// <summary>
 /// The wishes of the test, as the port promises: one list for all trips, whose order gives the order of each list (the
 /// main list of a trip, the list of each destination), and changes that keep a wish attached only to a destination.
-/// It keeps the standing of the wishes too: the three ports share their promises.
+/// It keeps the standing of the wishes too: the four ports share their promises.
 /// </summary>
 /// <param name="trips">The trips of the same test: a wish is kept only in one of them.</param>
 internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
-    : IWishRepository, IWishBoardRepository, IWishQuestionRepository
+    : IWishRepository, IWishBoardRepository, IWishQuestionRepository, IWishLinkRepository
 {
     #region Fields
 
@@ -78,6 +78,33 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
         }
 
         ReplaceQuestions(found, Others(found, changed.Value.Id).Append(changed.Value));
+        return Result.Success();
+    }
+
+    public async Task<Result<Unit>> ChangeAsync(
+        WishId wish,
+        Func<WishLinks, Result<WishLinks>> change,
+        CancellationToken cancellationToken)
+    {
+        await OtherMemberAsync();
+        if (Find(wish) is not { } found)
+        {
+            return Result.Failure<Unit>(TripsErrors.WishNotFound);
+        }
+
+        var changed = change(found.Links);
+        if (changed.IsFailure)
+        {
+            return Result.Failure<Unit>(changed.Error);
+        }
+
+        var used = _wishes.Where(other => other.Id != wish).SelectMany(other => other.Links.All).Select(link => link.Id);
+        if (changed.Value.All.Select(link => link.Id).Intersect(used).Any())
+        {
+            return Result.Failure<Unit>(TripsErrors.IdAlreadyUsed);
+        }
+
+        Replace(With(found, found.DestinationId, changed.Value, found.Standing));
         return Result.Success();
     }
 
@@ -215,7 +242,7 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
 
         var before = _wishes[index];
         var after = Wish.Restore(
-            before.Id, before.TripId, before.AuthorId, before.CreatedAt, details, before.DestinationId, before.Standing);
+            before.Id, before.TripId, before.AuthorId, before.CreatedAt, details, before.DestinationId, before.Links, before.Standing);
         _wishes[index] = after;
         if (after.DestinationId is not null && !after.CanBeAttached)
         {
@@ -248,9 +275,9 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
     private static IEnumerable<WishQuestion> Others(Wish wish, WishQuestionId question) =>
         wish.Standing.Questions.Where(other => other.Id != question);
 
-    private static Wish With(Wish wish, WishStanding standing) => With(wish, wish.DestinationId, standing);
+    private static Wish With(Wish wish, WishStanding standing) => With(wish, wish.DestinationId, wish.Links, standing);
 
-    private static Wish With(Wish wish, WishId? destination, WishStanding standing) =>
+    private static Wish With(Wish wish, WishId? destination, WishLinks links, WishStanding standing) =>
         Wish.Restore(
             wish.Id,
             wish.TripId,
@@ -258,6 +285,7 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
             wish.CreatedAt,
             new WishDetails(wish.Text, wish.Note, wish.Kind),
             destination,
+            links,
             standing);
 
     private void DetachAllFrom(WishId destination)
@@ -290,7 +318,7 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
     private void PutLast(Wish wish, WishId? destination)
     {
         _wishes.RemoveAll(other => other.Id == wish.Id);
-        _wishes.Add(With(wish, destination, wish.Standing));
+        _wishes.Add(With(wish, destination, wish.Links, wish.Standing));
     }
 
     private void Replace(Wish wish) => _wishes[_wishes.FindIndex(other => other.Id == wish.Id)] = wish;

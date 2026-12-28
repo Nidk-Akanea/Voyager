@@ -1,5 +1,5 @@
-## Les envies d'un voyage (specs docs/specs/projet-envies.md, docs/specs/projet-tableau-et-avis-des-envies.md et
-## docs/specs/projet-parcours-de-l-ebauche.md).
+## Les envies d'un voyage (specs docs/specs/projet-envies.md, docs/specs/projet-tableau-et-avis-des-envies.md,
+## docs/specs/projet-parcours-de-l-ebauche.md et docs/specs/projet-details-d-une-envie.md).
 
 wishes-title = Envies
 wishes-intro = Ce que le groupe aimerait faire. Quelques mots suffisent : le type et la note peuvent attendre. Tous les membres du groupe voient les envies, peuvent les changer et donner leur avis : ce qui plaît le plus vient en haut de chaque colonne. Une envie se travaille avant d’être retenue ou refusée. Elle est prête à être retenue quand elle a un type, plus aucune réserve et assez de membres d’accord.
@@ -11,7 +11,7 @@ wishes-limit-none = Toutes les envies
 
 wishes-text = Envie
 wishes-note = Note
-wishes-note-hint = Un lien, un prix vu quelque part, une remarque.
+wishes-note-hint = Un prix vu quelque part, une remarque.
 wishes-kind = Type
 wishes-kind-unclassified = À classer
 wishes-kind-time = Temps
@@ -78,7 +78,7 @@ wishes-questions-count = Questions ({ $count })
 wishes-questions-title = Questions sur « { $text } »
 wishes-questions-intro = Tout le groupe lira ce que vous écrivez ici. Une question ouverte est une réserve : elle se lève quand un membre la clôt, en écrivant ce que le groupe en garde.
 wishes-questions-read-only = Cette envie n’est pas « À travailler » : ses questions se lisent seulement. Remettez-la à travailler pour en poser une ou pour y répondre.
-wishes-questions-leave = Fermer
+wishes-items-leave = Fermer
 wishes-unsent = Un texte n’a pas été envoyé. Il sera perdu si vous fermez.
 wishes-unsent-continue = Continuer à écrire
 wishes-unsent-leave = Fermer sans envoyer
@@ -110,6 +110,23 @@ wishes-answer-correct = Corriger ma réponse
 wishes-answer-corrected = Ma réponse, corrigée
 wishes-answer-delete = Supprimer ma réponse
 wishes-answer-delete-warning = Supprimer définitivement votre réponse ?
+
+wishes-links = Liens
+wishes-links-none-yet = Ajouter un lien
+wishes-links-count = Liens ({ $count })
+wishes-links-title = Liens de « { $text } »
+wishes-links-intro = Dix liens au plus. Tout le groupe les verra : n’ajoutez pas l’adresse d’une page privée. Un clic ouvre la page dans votre navigateur.
+wishes-link-new = Nouveau lien
+wishes-link-address = Adresse
+wishes-link-address-hint = L’adresse complète de la page, comme https://example.org.
+wishes-link-name = Nom
+wishes-link-name-hint = Facultatif, comme « Horaires et prix ». 100 caractères au plus.
+wishes-link-add = Ajouter le lien
+wishes-link-site = Site : { $site }
+wishes-link-correct = Corriger le lien
+wishes-link-remove = Retirer le lien
+wishes-link-remove-warning = Retirer ce lien pour tout le groupe ?
+wishes-link-remove-confirm = Retirer
 
 wishes-written-by = { $author }, le { $date }
 wishes-written-by-edited = { $author }, le { $date } (modifiée)
@@ -147,6 +164,7 @@ wishes-change-detaches-itself = Ni un lieu ni une envie à classer ne peuvent ê
 
 wishes-delete-title = Supprimer « { $text } » ?
 wishes-delete-warning = C’est définitif : cette envie disparaîtra pour tout le groupe.
+wishes-delete-links = Ses liens seront supprimés aussi.
 wishes-delete-opinions = Les avis donnés sur cette envie seront supprimés aussi.
 wishes-delete-questions = Ses questions et leurs réponses seront supprimées aussi.
 wishes-delete-detaches-attached = Les envies qui lui sont rattachées restent sur le tableau : elles seront seulement détachées.
@@ -175,3 +193,10 @@ wishes-refused-question-answered = Cette question a déjà une réponse : on ne 
 wishes-refused-not-the-author = Seul son auteur peut corriger ou supprimer ce texte.
 wishes-refused-question-not-found = Cette question n’existe plus : son auteur l’a peut-être supprimée.
 wishes-refused-answer-not-found = Cette réponse n’existe plus.
+wishes-refused-address-required = L’adresse du lien est obligatoire.
+wishes-refused-address-too-long = L’adresse du lien dépasse 2 000 caractères.
+wishes-refused-address-malformed = Ce n’est pas l’adresse complète d’une page web : elle commence par https:// ou http://, et ne contient pas d’espace.
+wishes-refused-address-has-credentials = Cette adresse contient un nom d’utilisateur ou un mot de passe, que tout le groupe verrait. Retirez-le.
+wishes-refused-link-name-too-long = Le nom du lien dépasse 100 caractères.
+wishes-refused-too-many-links = Cette envie a déjà dix liens. Retirez-en un pour en ajouter un autre.
+wishes-refused-link-not-found = Ce lien n’existe plus : un autre membre l’a peut-être retiré.

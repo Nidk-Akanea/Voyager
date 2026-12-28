@@ -9,7 +9,7 @@ public static class TripsErrors
 {
     #region Fields
 
-    /// <summary>The field of the identifier of a traveler, a trip, a wish, a question or an answer.</summary>
+    /// <summary>The field of the identifier of a traveler, a trip, a wish, a question, an answer or a link.</summary>
     public const string ID_FIELD = "id";
 
     /// <summary>The field of the threshold of agreement of a trip.</summary>
@@ -57,6 +57,12 @@ public static class TripsErrors
     /// <summary>The field of what the group keeps of a question it closes.</summary>
     public const string CONCLUSION_FIELD = "conclusion";
 
+    /// <summary>The field of the address of a link.</summary>
+    public const string ADDRESS_FIELD = "address";
+
+    /// <summary>The field of the name of a link.</summary>
+    public const string LINK_NAME_FIELD = "link-name";
+
     /// <summary>The field of the place a wish is moved to in its list.</summary>
     public const string POSITION_FIELD = "position";
 
@@ -83,9 +89,13 @@ public static class TripsErrors
 
     /// <summary>
     /// The value cannot be read: an identifier to create that is not a UUID, a date that is not a full, existing one, a
-    /// type or a status of wish or an opinion that does not exist, a place in a list before the first.
+    /// type or a status of wish or an opinion that does not exist, a place in a list before the first, an address that is not
+    /// the full one of a web page.
     /// </summary>
     public const string MALFORMED = "malformed";
+
+    /// <summary>The address of a link holds a user name or a password, which the whole group would see.</summary>
+    public const string HAS_CREDENTIALS = "has-credentials";
 
     /// <summary>The answer is not there: its author may have deleted it.</summary>
     public static readonly Error AnswerNotFound = new(ErrorKind.NotFound, "answer-not-found");
@@ -103,6 +113,9 @@ public static class TripsErrors
 
     /// <summary>The identifier is already used by something else than what the caller sends again.</summary>
     public static readonly Error IdAlreadyUsed = new(ErrorKind.Conflict, "id-already-used");
+
+    /// <summary>The link is not there: another member may have removed it.</summary>
+    public static readonly Error LinkNotFound = new(ErrorKind.NotFound, "link-not-found");
 
     /// <summary>The wish to attach another to is not a place: only a place holds wishes.</summary>
     public static readonly Error NotADestination = new(ErrorKind.RuleBroken, "not-a-destination");
@@ -155,6 +168,9 @@ public static class TripsErrors
     /// </summary>
     public static readonly Error StatusChangeNotAllowed = new(ErrorKind.RuleBroken, "status-change-not-allowed");
 
+    /// <summary>The wish already has as many links as allowed (<see cref="WishLinks.MAXIMUM_COUNT"/>).</summary>
+    public static readonly Error TooManyLinks = new(ErrorKind.RuleBroken, "too-many-links");
+
     /// <summary>
     /// The caller already has as many must-have wishes in the trip as allowed (<see cref="WishBoard.MAXIMUM_MUST_HAVES"/>).
     /// </summary>
@@ -179,7 +195,8 @@ public static class TripsErrors
     /// <summary>An invalid field.</summary>
     /// <param name="field">The field, one of the <c>_FIELD</c> constants.</param>
     /// <param name="reason">Why, one of <see cref="REQUIRED"/>, <see cref="TOO_LONG"/>, <see cref="NOT_AN_IMAGE"/>,
-    /// <see cref="TOO_LARGE"/>, <see cref="IN_THE_FUTURE"/>, <see cref="OUT_OF_RANGE"/> and <see cref="MALFORMED"/>.</param>
+    /// <see cref="TOO_LARGE"/>, <see cref="IN_THE_FUTURE"/>, <see cref="OUT_OF_RANGE"/>, <see cref="MALFORMED"/> and
+    /// <see cref="HAS_CREDENTIALS"/>.</param>
     /// <returns>The error, whose code is the field and the reason, such as <c>name-required</c>.</returns>
     public static Error Invalid(string field, string reason) => new(ErrorKind.Invalid, $"{field}-{reason}", field);
 

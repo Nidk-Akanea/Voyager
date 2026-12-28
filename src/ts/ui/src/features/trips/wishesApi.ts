@@ -137,8 +137,8 @@ export function useChangeMyOpinion(tripId: string) {
 }
 
 /**
- * Deletes a wish for good, with the opinions and the questions of the members; the wishes attached to a deleted
- * destination stay.
+ * Deletes a wish for good, with its links, the opinions and the questions of the members; the wishes attached to a
+ * deleted destination stay.
  */
 export function useDeleteWish(tripId: string) {
   return useWishChange(tripId, ({ wishes }, wishId: string) => wishes.deleteWish({ wishId }));

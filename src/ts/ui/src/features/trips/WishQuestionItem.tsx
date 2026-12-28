@@ -1,6 +1,6 @@
 // A question of a wish: who asked it, its answers, what the group keeps of it once closed, and what the user may do with
 // it (spec of the draft, "Les questions").
-import { Badge, Body1, Body1Strong, Button, Caption1, makeStyles, tokens } from '@fluentui/react-components';
+import { Badge, Body1, Body1Strong, Button, Caption1, makeStyles } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 
 import type { WishQuestion } from '@voyager/grpc-client';
@@ -14,16 +14,6 @@ import { WishQuestionForm } from './WishQuestionForm';
 import { isDeletion, type QuestionDraft, type QuestionDraftChange } from './wishQuestionsApi';
 
 const useStyles = makeStyles({
-  question: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: tokens.spacingVerticalXS,
-    padding: tokens.spacingHorizontalM,
-    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-    borderRadius: tokens.borderRadiusMedium,
-    // A long link breaks instead of widening the dialog.
-    overflowWrap: 'anywhere',
-  },
   toggle: {
     cursor: 'pointer',
   },
@@ -81,7 +71,7 @@ export function WishQuestionItem({
   );
 
   return (
-    <li className={styles.question} aria-label={question.text} data-question-id={question.questionId} tabIndex={-1}>
+    <li className={shared.framedItem} aria-label={question.text} data-item-id={question.questionId} tabIndex={-1}>
       <div>
         <Body1Strong>{question.text}</Body1Strong>{' '}
         {!question.isOpen && <Badge appearance="tint">{l10n.getString('wishes-question-closed')}</Badge>}

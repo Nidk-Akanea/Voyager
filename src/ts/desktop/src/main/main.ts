@@ -499,7 +499,7 @@ function start(): void {
     }
   });
 
-  lockDownWebContents(isUserInterface);
+  lockDownWebContents(isUserInterface, desktopLog);
   app.on('window-all-closed', () => {
     app.quit();
   });

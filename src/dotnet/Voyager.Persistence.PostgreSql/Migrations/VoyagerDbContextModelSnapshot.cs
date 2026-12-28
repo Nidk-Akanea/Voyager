@@ -178,6 +178,41 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                     b.ToTable("wish_answers", (string)null);
                 });
 
+            modelBuilder.Entity("Voyager.Persistence.Trips.WishLinkRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("address");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("WishId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("wish_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WishId")
+                        .HasDatabaseName("ix_wish_links_wish_id");
+
+                    b.ToTable("wish_links", (string)null);
+                });
+
             modelBuilder.Entity("Voyager.Persistence.Trips.WishOpinionRow", b =>
                 {
                     b.Property<Guid>("WishId")
@@ -322,6 +357,15 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Voyager.Persistence.Trips.WishLinkRow", b =>
+                {
+                    b.HasOne("Voyager.Persistence.Trips.WishRow", null)
+                        .WithMany("Links")
+                        .HasForeignKey("WishId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Voyager.Persistence.Trips.WishOpinionRow", b =>
                 {
                     b.HasOne("Voyager.Persistence.Trips.WishRow", null)
@@ -361,6 +405,8 @@ namespace Voyager.Persistence.PostgreSql.Migrations
 
             modelBuilder.Entity("Voyager.Persistence.Trips.WishRow", b =>
                 {
+                    b.Navigation("Links");
+
                     b.Navigation("Opinions");
 
                     b.Navigation("Questions");

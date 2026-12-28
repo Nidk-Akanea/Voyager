@@ -123,7 +123,8 @@ sequenceDiagram
   raison et « Réessayer ») ou application trop ancienne. Quand le serveur revient, la vue se reconnecte seule.
 
 La fenêtre est verrouillée : `contextIsolation`, `sandbox`, pas de `nodeIntegration`, aucune nouvelle
-fenêtre, aucune navigation hors de l'interface, aucune permission (caméra, position…). Dans
+fenêtre, aucune navigation hors de l'interface, aucune permission (caméra, position…). Une page web
+s'ouvre dans le navigateur de l'utilisateur, après son accord pour chaque nouveau site. Dans
 l'application installée, une Content Security Policy ne laisse en plus la page parler qu'à sa propre origine
 (`voyager://app`).
 
@@ -407,12 +408,21 @@ erDiagram
         text text
         bool is_edited "corrigée par son auteur"
     }
+    wish_links {
+        uuid id PK
+        uuid wish_id FK
+        uuid author_id "pas de clé vers un compte"
+        timestamptz created_at "donné par le cœur"
+        text address "https ou http, vérifiée par le cœur"
+        text name "facultatif"
+    }
     trips ||--o{ trip_travelers : "supprimer le voyage les supprime"
     trips ||--o{ wishes : "supprimer le voyage les supprime"
     wishes |o--o{ wishes : "destination de"
     wishes ||--o{ wish_opinions : "supprimer l'envie les supprime"
     wishes ||--o{ wish_questions : "supprimer l'envie les supprime"
     wish_questions ||--o{ wish_answers : "supprimer la question les supprime"
+    wishes ||--o{ wish_links : "supprimer l'envie les supprime"
     travelers ||--o{ trip_travelers : "supprimer le voyageur les supprime"
 ```
 
@@ -488,6 +498,13 @@ services et son écran.
   confirmer. Le dépôt l'exécute **sous le verrou du voyage**, avec l'envie et le seuil de ce moment ; un changement de
   seuil attend ce verrou. Les membres, eux, sont lus juste avant. Le tableau donne le compte et la réponse : l'écran les
   affiche et demande la confirmation, sans rien calculer.
+- **Les liens d'une envie** ([spec](../specs/projet-details-d-une-envie.md), première tranche) : une envie porte ses liens
+  (`WishLinks`, dix `WishLink` au plus), à part de sa situation : tout membre les change, quel que soit le statut. Le
+  cœur vérifie l'adresse et en tire le site, que l'écran montre toujours. Le quatrième port (`IWishLinkRepository`)
+  exécute la règle **sous le verrou du voyage** et n'écrit que ce qui change ; le service `WishLinkGrpcService` (contrat
+  `wish_links.proto`) ne renvoie rien et ne journalise que des identifiants. Un clic ouvre la page dans le navigateur de
+  l'utilisateur : le processus principal d'Electron revérifie l'adresse et demande son accord pour chaque nouveau site
+  (`externalLinks.ts`, `confirmOpening.ts`).
 - **Rien n'est mis en attente**, même quand le poste est hors réseau : `AppProviders` règle TanStack Query pour que tout
   appel parte et échoue aussitôt (`networkMode: 'always'`), au lieu d'être retenu puis envoyé au retour du réseau.
 

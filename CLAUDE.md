@@ -48,11 +48,13 @@ Détails : [docs/vision.md](docs/vision.md). Vocabulaire : [docs/glossaire.md](d
   ([spec](docs/specs/projet-parcours-de-l-ebauche.md)) est fait, en trois tranches : six types d'envie et
   le passage obligé par « À travailler » (`WishStanding.NextStatusesFrom`), les questions et les réserves
   (`WishQuestion`, `WishConcern`, `IWishQuestionRepository`, `WishQuestionService`, `WishQuestionsDialog`), puis l'accord
-  du groupe (`WishAgreement`, `Trip.AgreementThreshold`, `Wish.DecideStatus`, `SelectWishDialog`).
+  du groupe (`WishAgreement`, `Trip.AgreementThreshold`, `Wish.DecideStatus`, `SelectWishDialog`). Des détails d'une envie
+  ([spec](docs/specs/projet-details-d-une-envie.md)), la tranche des liens est faite (`WishLinks`, `IWishLinkRepository`,
+  `WishLinkService`, `WishLinksDialog`), ouverts dans le navigateur par le processus principal (`externalLinks.ts`).
   Aucune release publiée.
-- **La suite** : les détails d'une envie ([spec](docs/specs/projet-details-d-une-envie.md) validée : liens, position et
-  carte avec HERE, période et durée, note mise en forme), puis la spec du chiffrage ; et décider si l'on retire du serveur
-  ce qui servait au tri à la main des envies (Q68 du [backlog](docs/backlog.md)).
+- **La suite** : les autres tranches des détails d'une envie (position et carte avec HERE, période et durée, note mise en
+  forme), puis la spec du chiffrage ; et décider si l'on retire du serveur ce qui servait au tri à la main des
+  envies (Q68 du [backlog](docs/backlog.md)).
 - **Décisions prises** : ADR 0002 à 0013 et 0015 à 0021 ([index](docs/adr/README.md)) ; l'ADR-0014 est
   proposée, révisée au lot 2c de la bascule.
 

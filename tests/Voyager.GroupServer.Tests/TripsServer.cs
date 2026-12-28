@@ -25,6 +25,7 @@ using CoreWish = Voyager.Core.Trips.Wish;
 using CoreWishAnswer = Voyager.Core.Trips.WishAnswer;
 using CoreWishDetails = Voyager.Core.Trips.WishDetails;
 using CoreWishKind = Voyager.Core.Trips.WishKind;
+using CoreWishLinks = Voyager.Core.Trips.WishLinks;
 using CoreWishOpinion = Voyager.Core.Trips.WishOpinion;
 using CoreWishOpinionLevel = Voyager.Core.Trips.WishOpinionLevel;
 using CoreWishQuestion = Voyager.Core.Trips.WishQuestion;
@@ -79,12 +80,14 @@ internal sealed class TripsServer : IDisposable
                 services.AddSingleton<IWishRepository>(_wishes);
                 services.AddSingleton<IWishBoardRepository>(_wishes);
                 services.AddSingleton<IWishQuestionRepository>(_wishes);
+                services.AddSingleton<IWishLinkRepository>(_wishes);
             });
         _channel = _factory.CreateChannel();
         Travelers = new TravelerService.TravelerServiceClient(_channel);
         Trips = new TripService.TripServiceClient(_channel);
         Wishes = new WishService.WishServiceClient(_channel);
         WishBoard = new WishBoardService.WishBoardServiceClient(_channel);
+        WishLinks = new WishLinkService.WishLinkServiceClient(_channel);
         WishQuestions = new WishQuestionService.WishQuestionServiceClient(_channel);
     }
 
@@ -103,6 +106,9 @@ internal sealed class TripsServer : IDisposable
 
     /// <summary>The client of the board of the wishes.</summary>
     public WishBoardService.WishBoardServiceClient WishBoard { get; }
+
+    /// <summary>The client of the links of the wishes.</summary>
+    public WishLinkService.WishLinkServiceClient WishLinks { get; }
 
     /// <summary>The client of the questions asked on the wishes.</summary>
     public WishQuestionService.WishQuestionServiceClient WishQuestions { get; }
@@ -228,6 +234,7 @@ internal sealed class TripsServer : IDisposable
             Now,
             new CoreWishDetails("Ghent", null, CoreWishKind.Place),
             destinationId: null,
+            CoreWishLinks.None,
             standing);
 
         _trips.Add(trip);

@@ -1,5 +1,5 @@
-## The wishes of a trip (specs docs/specs/projet-envies.md, docs/specs/projet-tableau-et-avis-des-envies.md and
-## docs/specs/projet-parcours-de-l-ebauche.md).
+## The wishes of a trip (specs docs/specs/projet-envies.md, docs/specs/projet-tableau-et-avis-des-envies.md,
+## docs/specs/projet-parcours-de-l-ebauche.md and docs/specs/projet-details-d-une-envie.md).
 
 wishes-title = Wishes
 wishes-intro = What the group would like to do. A few words are enough: the type and the note can wait. Every member of the group sees the wishes, may change them and give their opinion: what the group likes most comes at the top of each column. A wish is worked on before it is selected or rejected. It is ready to be selected once it has a type, no concern left and enough members in agreement.
@@ -11,7 +11,7 @@ wishes-limit-none = All the wishes
 
 wishes-text = Wish
 wishes-note = Note
-wishes-note-hint = A link, a price seen somewhere, a remark.
+wishes-note-hint = A price seen somewhere, a remark.
 wishes-kind = Type
 wishes-kind-unclassified = To classify
 wishes-kind-time = Time
@@ -78,7 +78,7 @@ wishes-questions-count = Questions ({ $count })
 wishes-questions-title = Questions about “{ $text }”
 wishes-questions-intro = The whole group will read what you write here. An open question is a concern: it is settled when a member closes it, by writing what the group keeps of it.
 wishes-questions-read-only = This wish is not “To work on”: its questions can only be read. Move it back there to ask one or to answer.
-wishes-questions-leave = Close
+wishes-items-leave = Close
 wishes-unsent = Something you typed has not been sent. It will be lost if you close.
 wishes-unsent-continue = Keep writing
 wishes-unsent-leave = Close without sending
@@ -110,6 +110,23 @@ wishes-answer-correct = Correct my answer
 wishes-answer-corrected = My answer, corrected
 wishes-answer-delete = Delete my answer
 wishes-answer-delete-warning = Delete your answer for good?
+
+wishes-links = Links
+wishes-links-none-yet = Add a link
+wishes-links-count = Links ({ $count })
+wishes-links-title = Links of “{ $text }”
+wishes-links-intro = Ten links at most. The whole group will see them: do not add the address of a private page. A click opens the page in your browser.
+wishes-link-new = New link
+wishes-link-address = Address
+wishes-link-address-hint = The full address of the page, such as https://example.org.
+wishes-link-name = Name
+wishes-link-name-hint = Optional, such as “Opening hours and prices”. 100 characters at most.
+wishes-link-add = Add the link
+wishes-link-site = Site: { $site }
+wishes-link-correct = Correct the link
+wishes-link-remove = Remove the link
+wishes-link-remove-warning = Remove this link for the whole group?
+wishes-link-remove-confirm = Remove
 
 wishes-written-by = { $author }, on { $date }
 wishes-written-by-edited = { $author }, on { $date } (edited)
@@ -147,6 +164,7 @@ wishes-change-detaches-itself = Neither a place nor a wish to classify can be at
 
 wishes-delete-title = Delete “{ $text }”?
 wishes-delete-warning = This is final: this wish will disappear for the whole group.
+wishes-delete-links = Its links will be deleted too.
 wishes-delete-opinions = The opinions given on this wish will be deleted too.
 wishes-delete-questions = Its questions and their answers will be deleted too.
 wishes-delete-detaches-attached = The wishes attached to it stay on the board: they will only be detached.
@@ -175,3 +193,10 @@ wishes-refused-question-answered = This question already has an answer: it can n
 wishes-refused-not-the-author = Only its author may correct or delete this text.
 wishes-refused-question-not-found = This question no longer exists: its author may have deleted it.
 wishes-refused-answer-not-found = This answer no longer exists.
+wishes-refused-address-required = The address of the link is required.
+wishes-refused-address-too-long = The address of the link is longer than 2,000 characters.
+wishes-refused-address-malformed = This is not the full address of a web page: it starts with https:// or http://, and has no space.
+wishes-refused-address-has-credentials = This address holds a user name or a password, which the whole group would see. Remove it.
+wishes-refused-link-name-too-long = The name of the link is longer than 100 characters.
+wishes-refused-too-many-links = This wish already has ten links. Remove one to add another.
+wishes-refused-link-not-found = This link no longer exists: another member may have removed it.

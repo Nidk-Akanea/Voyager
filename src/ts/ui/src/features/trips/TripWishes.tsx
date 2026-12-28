@@ -1,7 +1,8 @@
 // The wishes of a trip, as a board: a column for each status, ordered by what the members think. Any member notes
-// wishes, changes them, moves them along their path, gives their opinion, asks and answers questions about them, attaches
-// them to a place, their destination, and deletes them (specs docs/specs/projet-envies.md,
-// docs/specs/projet-tableau-et-avis-des-envies.md and docs/specs/projet-parcours-de-l-ebauche.md).
+// wishes, changes them, moves them along their path, gives their opinion, asks and answers questions about them, links
+// them to web pages, attaches them to a place, their destination, and deletes them (specs docs/specs/projet-envies.md,
+// docs/specs/projet-tableau-et-avis-des-envies.md, docs/specs/projet-parcours-de-l-ebauche.md and
+// docs/specs/projet-details-d-une-envie.md).
 import { Body1, Field, makeStyles, Select, Spinner, Title2, tokens } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import { useRef, useState } from 'react';
@@ -21,6 +22,7 @@ import { useTripsStyles } from './styles';
 import { useReturnToWish } from './useReturnToWish';
 import { WishBoardColumn } from './WishBoardColumn';
 import { WishCard } from './WishCard';
+import { WishLinksDialog } from './WishLinksDialog';
 import { WishQuestionsDialog } from './WishQuestionsDialog';
 import { useArrangeWish, useWishBoard, type WishArrangement } from './wishesApi';
 import { mustConfirm, myMustHaves } from './wishStanding';
@@ -66,11 +68,12 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
   const { l10n } = useLocalization();
   const board = useWishBoard(tripId);
   const arrange = useArrangeWish(tripId);
-  // The wishes being changed, judged, asked about, deleted and moved, as they were then. Apart: the others leave alone
-  // what is typed in the form.
+  // The wishes being changed, judged, asked about, linked, deleted and moved, as they were then. Apart: the others leave
+  // alone what is typed in the form.
   const [changing, setChanging] = useState<Wish>();
   const [judging, setJudging] = useState<Wish>();
   const [questioning, setQuestioning] = useState<Wish>();
+  const [linking, setLinking] = useState<Wish>();
   const [deleting, setDeleting] = useState<Deletion>();
   const [confirming, setConfirming] = useState<MoveToConfirm>();
   // Why the last move failed, until something else succeeds. Apart from the mutation, which may still be running then.
@@ -234,6 +237,9 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
                     onOpenQuestions={() => {
                       setQuestioning(wish);
                     }}
+                    onOpenLinks={() => {
+                      setLinking(wish);
+                    }}
                     onChange={() => {
                       startChange(wish);
                     }}
@@ -273,6 +279,17 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
           onClose={() => {
             setQuestioning(undefined);
             returnToWish(questioning.wishId);
+          }}
+        />
+      )}
+      {linking !== undefined && (
+        <WishLinksDialog
+          wish={findWish(linking.wishId) ?? linking}
+          readError={board.error}
+          onReadAgain={() => void board.refetch()}
+          onClose={() => {
+            setLinking(undefined);
+            returnToWish(linking.wishId);
           }}
         />
       )}

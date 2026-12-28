@@ -30,6 +30,7 @@ public sealed class Wish
         Instant createdAt,
         WishDetails details,
         WishId? destinationId,
+        WishLinks links,
         WishStanding standing)
     {
         Id = id;
@@ -40,6 +41,7 @@ public sealed class Wish
         Note = details.Note;
         Kind = details.Kind;
         DestinationId = destinationId;
+        Links = links;
         Standing = standing;
     }
 
@@ -68,6 +70,9 @@ public sealed class Wish
     /// <summary>The type.</summary>
     public WishKind Kind { get; }
 
+    /// <summary>The links to web pages the members added.</summary>
+    public WishLinks Links { get; }
+
     /// <summary>The note; null when there is none.</summary>
     public string? Note { get; }
 
@@ -85,7 +90,8 @@ public sealed class Wish
     #region Public Methods
 
     /// <summary>
-    /// Makes a wish from what a member typed. It is in the main list, attached to nothing, new and without opinions.
+    /// Makes a wish from what a member typed. It is in the main list, attached to nothing, new, without links nor
+    /// opinions.
     /// </summary>
     /// <param name="id">The identifier, created by the caller.</param>
     /// <param name="tripId">The trip.</param>
@@ -105,6 +111,7 @@ public sealed class Wish
                 StoredInstant.From(createdAt),
                 checkedDetails.Value,
                 destinationId: null,
+                WishLinks.None,
                 WishStanding.Initial));
     }
 
@@ -117,6 +124,7 @@ public sealed class Wish
     /// <param name="createdAt">When it was noted.</param>
     /// <param name="details">Its text, note and type.</param>
     /// <param name="destinationId">The destination it is attached to; null for none.</param>
+    /// <param name="links">Its links.</param>
     /// <param name="standing">Its status, the opinions of the members and their questions.</param>
     /// <returns>The wish.</returns>
     public static Wish Restore(
@@ -126,8 +134,9 @@ public sealed class Wish
         Instant createdAt,
         WishDetails details,
         WishId? destinationId,
+        WishLinks links,
         WishStanding standing) =>
-        new(id, tripId, authorId, createdAt, details, destinationId, standing);
+        new(id, tripId, authorId, createdAt, details, destinationId, links, standing);
 
     /// <summary>
     /// Checks what a member typed about a wish.

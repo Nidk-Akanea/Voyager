@@ -84,7 +84,7 @@ internal sealed class TripsWorld
         var details = new WishDetails(text, note, kind);
         var standing = new WishStanding(status, opinions, []);
         var wish = Wish.Restore(
-            WishId.New(), trip.Id, Me, Clock.GetCurrentInstant(), details, destination?.Id, standing);
+            WishId.New(), trip.Id, Me, Clock.GetCurrentInstant(), details, destination?.Id, WishLinks.None, standing);
         Wishes.Add(wish);
         return wish;
     }
