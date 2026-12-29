@@ -165,7 +165,7 @@ describe('TripWishes', () => {
     expect(within(cardOf('Phare')).getByText(/ancien membre.*20 décembre 2026/)).toBeTruthy();
   });
 
-  it('gives a wish a type and a note', async () => {
+  it('gives a wish a type and corrects its text', async () => {
     const server = serverWithWishes(wish('w1', 'Golfe du Morbihan'));
     renderTrips(server, <TripWishes tripId={TRIP_ID} />);
 
@@ -173,14 +173,13 @@ describe('TripWishes', () => {
     const form = await screen.findByRole('form');
     expect(document.activeElement).toBe(within(form).getByRole('textbox', { name: /Envie/ }));
     await userEvent.selectOptions(within(form).getByRole('combobox', { name: 'Type' }), 'Lieu');
-    await userEvent.type(within(form).getByRole('textbox', { name: 'Note' }), 'Plutôt en juillet');
+    await userEvent.type(within(form).getByRole('textbox', { name: /Envie/ }), ', plutôt en juillet');
     await userEvent.click(within(form).getByRole('button', { name: 'Enregistrer' }));
 
     await expect.poll(() => screen.queryByRole('form')).toBeNull();
-    expect(within(cardOf('Golfe du Morbihan')).getByText('Lieu')).toBeTruthy();
-    expect(within(cardOf('Golfe du Morbihan')).getByText('Plutôt en juillet')).toBeTruthy();
+    expect(within(cardOf('Golfe du Morbihan, plutôt en juillet')).getByText('Lieu')).toBeTruthy();
     // Back where the member was on the board.
-    expect(document.activeElement).toBe(changeButton('Golfe du Morbihan'));
+    expect(document.activeElement).toBe(changeButton('Golfe du Morbihan, plutôt en juillet'));
   });
 
   it('says why a wish is refused, and keeps what was typed', async () => {
@@ -426,20 +425,20 @@ describe('TripWishes', () => {
     renderTrips(serverWithWishes(gulf(), kayak()), <TripWishes tripId={TRIP_ID} />);
 
     await press('Golfe du Morbihan', 'Modifier');
-    const note = within(await screen.findByRole('form')).getByRole<HTMLTextAreaElement>('textbox', { name: 'Note' });
-    await userEvent.type(note, 'Plutôt en juillet');
+    const text = within(await screen.findByRole('form')).getByRole<HTMLInputElement>('textbox', { name: /^Envie/ });
+    await userEvent.type(text, ' en juillet');
 
     await choose('Kayak', 'Supprimer');
     await userEvent.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Annuler', hidden: true }),
     );
     await expect.poll(() => screen.queryByRole('alertdialog')).toBeNull();
-    expect(note.isConnected).toBe(true);
+    expect(text.isConnected).toBe(true);
 
     // The open form takes the focus instead of giving way to another.
     await press('Kayak', 'Modifier');
-    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: /^Envie/ }));
-    expect(note.value).toBe('Plutôt en juillet');
+    expect(document.activeElement).toBe(text);
+    expect(text.value).toBe('Golfe du Morbihan en juillet');
   });
 
   it('deletes a destination after a warning that names what it detaches', async () => {

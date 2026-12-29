@@ -40,7 +40,7 @@ public sealed class WishGrpcServiceTests
         {
             WishId = id,
             TripId = trip.TripId,
-            Details = Wished("Tram 28", WishKind.Activity, "Early\nin the morning"),
+            Details = Wished("Tram 28", WishKind.Activity),
         });
 
         response.Wish.Should().Be(new Wish
@@ -48,7 +48,6 @@ public sealed class WishGrpcServiceTests
             WishId = id,
             TripId = trip.TripId,
             Text = "Tram 28",
-            Note = "Early\nin the morning",
             Kind = WishKind.Activity,
             NotedByMe = true,
             AuthorName = DevelopmentIdentity.DISPLAY_NAME,
@@ -104,7 +103,7 @@ public sealed class WishGrpcServiceTests
 
     [TestMethod]
     [DataRow("", 0, WishKind.Theme, "TEXT_REQUIRED", "text", DisplayName = "no text")]
-    [DataRow("Lisbon", 1001, WishKind.Theme, "NOTE_TOO_LONG", "note", DisplayName = "a note too long")]
+    [DataRow("Lisbon", 1, WishKind.Theme, "NOTE_MALFORMED", "note", DisplayName = "a note, which has its own call")]
     [DataRow("Lisbon", 0, (WishKind)42, "KIND_MALFORMED", "kind", DisplayName = "a type the server does not know")]
     public async Task AddWish_InvalidDetails_IsRefusedOnTheField(string text, int noteLength, WishKind kind, string reason, string field)
     {
@@ -182,9 +181,9 @@ public sealed class WishGrpcServiceTests
         var wish = await AddAsync(server, trip, "Lisbon");
 
         var response = await server.Wishes.UpdateWishAsync(
-            new UpdateWishRequest { WishId = wish.WishId, Details = Wished("Lisboa", WishKind.Destination, "In July") });
+            new UpdateWishRequest { WishId = wish.WishId, Details = Wished("Lisboa", WishKind.Destination) });
 
-        response.Wish.Should().Be(new Wish(wish) { Text = "Lisboa", Kind = WishKind.Destination, Note = "In July" });
+        response.Wish.Should().Be(new Wish(wish) { Text = "Lisboa", Kind = WishKind.Destination });
         (await ListAsync(server, trip.TripId)).Should().Equal(response.Wish);
     }
 

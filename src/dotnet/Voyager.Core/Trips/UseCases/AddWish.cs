@@ -63,7 +63,7 @@ public sealed class AddWish(IWishRepository wishes, ITripRepository trips, IGrou
     /// <param name="Caller">The member, who becomes the author.</param>
     /// <param name="Id">The identifier of the wish, created by the caller.</param>
     /// <param name="Trip">The trip.</param>
-    /// <param name="Details">The text, the note and the type.</param>
+    /// <param name="Details">The text and the type.</param>
     public sealed record Command(UserId Caller, WishId Id, TripId Trip, WishDetails Details);
 
     #endregion Types

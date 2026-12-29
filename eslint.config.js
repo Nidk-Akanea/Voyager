@@ -79,6 +79,17 @@ export default tseslint.config(
     },
   },
   {
+    // The editor is an input tool behind our own texts (ADR-0022, decision 5).
+    files: ['src/ts/**/*.{ts,tsx}'],
+    ignores: ['src/ts/ui/src/components/formattedText/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ group: ['@tiptap/*'], message: 'Only components/formattedText knows Tiptap (ADR-0022).' }] },
+      ],
+    },
+  },
+  {
     files: ['**/*.tsx'],
     extends: [reactHooks.configs.flat['recommended-latest']],
   },

@@ -95,9 +95,10 @@ internal static class TripsMapping
             new TripId(row.TripId),
             new UserId(row.AuthorId),
             Instant.FromDateTimeOffset(row.CreatedAt),
-            new WishDetails(row.Text, row.Note, row.Kind),
+            new WishDetails(row.Text, row.Kind),
             row.DestinationId is { } destination ? new WishId(destination) : null,
             new WishExtras(
+                new WishNote(FormattedTextJson.Read(row.Note), row.NoteVersion),
                 row is { Latitude: { } latitude, Longitude: { } longitude } ? GeoPoint.Restore(latitude, longitude) : null,
                 ToTiming(row),
                 new WishLinks(row.Links.Select(ToLink))),

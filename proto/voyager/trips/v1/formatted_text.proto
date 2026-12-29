@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package voyager.trips.v1;
+
+option csharp_namespace = "Voyager.Contracts.Trips.V1";
+
+// A text with bold, italics and lists, which can say nothing else: no link, image nor color (ADR-0022). It belongs to no
+// editor: the app converts what its editor holds.
+
+// What a block of a formatted text is.
+enum FormattedBlockKind {
+  // Never sent by the server, and refused in a request.
+  FORMATTED_BLOCK_KIND_UNSPECIFIED = 0;
+  // A paragraph.
+  FORMATTED_BLOCK_KIND_PARAGRAPH = 1;
+  // A line of a bulleted list. The bulleted lines that follow each other make one list.
+  FORMATTED_BLOCK_KIND_BULLET_ITEM = 2;
+  // A line of a numbered list. The numbered lines that follow each other make one list, counted from 1.
+  FORMATTED_BLOCK_KIND_NUMBERED_ITEM = 3;
+}
+
+// A piece of a block that is written the same way from end to end.
+message FormattedRun {
+  // Characters, on one line.
+  string text = 1;
+  // Whether it is in bold.
+  bool bold = 2;
+  // Whether it is in italics.
+  bool italic = 3;
+}
+
+// A paragraph, or a line of a list. A list has one level.
+message FormattedBlock {
+  // What it is.
+  FormattedBlockKind kind = 1;
+  // Its pieces, in order. None for an empty line.
+  repeated FormattedRun runs = 2;
+}
+
+// A formatted text. May hold personal data.
+message FormattedText {
+  // The blocks, in order.
+  repeated FormattedBlock blocks = 1;
+}

@@ -26,6 +26,7 @@ import { WishLinksDialog } from './WishLinksDialog';
 import { WishQuestionsDialog } from './WishQuestionsDialog';
 import { WishesMap } from './WishesMap';
 import { useArrangeWish, useWishBoard, type WishArrangement } from './wishesApi';
+import { WishNoteDialog } from './WishNoteDialog';
 import { WishPositionDialog } from './WishPositionDialog';
 import { mustConfirm, myMustHaves } from './wishStanding';
 import { hasTiming } from './wishTiming';
@@ -72,11 +73,12 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
   const { l10n } = useLocalization();
   const board = useWishBoard(tripId);
   const arrange = useArrangeWish(tripId);
-  // The wishes being changed, judged, asked about, placed, timed, linked, deleted and moved, as they were then. Apart: the
-  // others leave alone what is typed in the form.
+  // The wishes being changed, judged, asked about, annotated, placed, timed, linked, deleted and moved, as they were
+  // then. Apart: the others leave alone what is typed in the form.
   const [changing, setChanging] = useState<Wish>();
   const [judging, setJudging] = useState<Wish>();
   const [questioning, setQuestioning] = useState<Wish>();
+  const [annotating, setAnnotating] = useState<Wish>();
   const [placing, setPlacing] = useState<Wish>();
   const [timing, setTiming] = useState<Wish>();
   const [linking, setLinking] = useState<Wish>();
@@ -247,6 +249,9 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
                     onOpenQuestions={() => {
                       setQuestioning(wish);
                     }}
+                    onOpenNote={() => {
+                      setAnnotating(wish);
+                    }}
                     onOpenPosition={() => {
                       setPlacing(wish);
                     }}
@@ -305,6 +310,17 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
           onClose={() => {
             setQuestioning(undefined);
             returnToWish(questioning.wishId);
+          }}
+        />
+      )}
+      {annotating !== undefined && (
+        <WishNoteDialog
+          wish={findWish(annotating.wishId) ?? annotating}
+          readError={board.error}
+          onReadAgain={() => void board.refetch()}
+          onClose={() => {
+            setAnnotating(undefined);
+            returnToWish(annotating.wishId);
           }}
         />
       )}

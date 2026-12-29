@@ -18,7 +18,22 @@ internal static class CleanText
     /// <param name="text">What the user typed; null counts as nothing.</param>
     /// <param name="keepLineBreaks">Whether a line break stays (a description) or goes with the other control characters.</param>
     /// <returns>The cleaned text, empty when nothing is left.</returns>
-    public static string Clean(string? text, bool keepLineBreaks = false)
+    public static string Clean(string? text, bool keepLineBreaks = false) => Strip(text, keepLineBreaks).Trim();
+
+    /// <summary>
+    /// The length of a text as its reader counts it: a letter with its accent, or an emoji, is one character.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <returns>How many characters it has.</returns>
+    public static int Length(string text) => new StringInfo(text).LengthInTextElements;
+
+    /// <summary>
+    /// Cleans a piece of a text, whose spaces at both ends separate it from the others: they stay.
+    /// </summary>
+    /// <param name="text">What the user typed; null counts as nothing.</param>
+    /// <param name="keepLineBreaks">Whether a line break stays or goes with the other control characters.</param>
+    /// <returns>The cleaned text, empty when nothing is left.</returns>
+    public static string Strip(string? text, bool keepLineBreaks = false)
     {
         if (string.IsNullOrEmpty(text))
         {
@@ -57,15 +72,8 @@ internal static class CleanText
             builder.Append(character);
         }
 
-        return builder.ToString().Trim();
+        return builder.ToString();
     }
-
-    /// <summary>
-    /// The length of a text as its reader counts it: a letter with its accent, or an emoji, is one character.
-    /// </summary>
-    /// <param name="text">The text.</param>
-    /// <returns>How many characters it has.</returns>
-    public static int Length(string text) => new StringInfo(text).LengthInTextElements;
 
     #endregion Public Methods
 

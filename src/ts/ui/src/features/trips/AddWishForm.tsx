@@ -24,7 +24,7 @@ export function AddWishForm({ tripId, onAdded }: { readonly tripId: string; read
       return;
     }
     add.mutate(
-      { id: wishId.id, value: { text, note: '', kind: WishKind.UNSPECIFIED } },
+      { id: wishId.id, value: { text, kind: WishKind.UNSPECIFIED } },
       {
         onSuccess: () => {
           setText('');

@@ -1,10 +1,13 @@
 // The wish services of the fake group server: they order, attach and refuse as the real ones do (wishes.proto and
 // wish_board.proto), for the few rules the screens show.
-import { create } from '@bufbuild/protobuf';
+import { create, equals } from '@bufbuild/protobuf';
 import { timestampFromDate } from '@bufbuild/protobuf/wkt';
 
 import {
   Code,
+  FormattedBlockKind,
+  FormattedRunSchema,
+  FormattedTextSchema,
   WishColumnSchema,
   WishConcernKind,
   WishConcernSchema,
@@ -14,6 +17,7 @@ import {
   WishOpinionSchema,
   WishSchema,
   WishStatus,
+  type FormattedText,
   type Wish,
   type WishDetails,
   type WishDuration,
@@ -26,6 +30,7 @@ import { fakeQuestions, nameOf, questionMessage, type StoredQuestion } from './f
 import { refusal } from './refusal';
 
 const MAXIMUM_TEXT_LENGTH = 200;
+const MAXIMUM_NOTE_LENGTH = 5000;
 const MAXIMUM_MUST_HAVES = 3;
 // The columns, and where their wishes can go.
 const NEXT_STATUSES: ReadonlyMap<WishStatus, readonly WishStatus[]> = new Map([
@@ -47,7 +52,8 @@ export interface StoredWish {
   id: string;
   tripId: string;
   text: string;
-  note: string;
+  note?: FormattedText;
+  noteVersion: number;
   kind: WishKind;
   /** Empty for a wish attached to none. */
   destinationId: string;
@@ -75,7 +81,7 @@ export function storedWish(id: string, tripId: string, text: string, values: Par
     id,
     tripId,
     text,
-    note: '',
+    noteVersion: 0,
     kind: WishKind.UNSPECIFIED,
     destinationId: '',
     notedByMe: true,
@@ -87,6 +93,20 @@ export function storedWish(id: string, tripId: string, text: string, values: Par
     links: [],
     ...values,
   };
+}
+
+/** A note of one paragraph for each line, without formatting. */
+export function noteOf(...lines: readonly string[]): FormattedText {
+  return create(FormattedTextSchema, {
+    blocks: lines.map((text) => ({
+      kind: FormattedBlockKind.PARAGRAPH,
+      runs: text === '' ? [] : [create(FormattedRunSchema, { text })],
+    })),
+  });
+}
+
+function plainTextOf(note: FormattedText | undefined): string {
+  return (note?.blocks ?? []).map(({ runs }) => runs.map(({ text }) => text).join('')).join('\n');
 }
 
 function canHavePosition({ kind }: StoredWish): boolean {
@@ -135,11 +155,13 @@ function isReadyToSelect(wish: StoredWish, group: FakeGroup): boolean {
 
 // Only the board says how far the group agrees: it gives the group.
 function wishMessage(wish: StoredWish, group?: FakeGroup): Wish {
-  const { id, notedAt, opinions, questions, links, ...values } = wish;
+  const { id, notedAt, note, opinions, questions, links, ...values } = wish;
   return create(WishSchema, {
     ...values,
     wishId: id,
     notedAt: timestampFromDate(notedAt),
+    note: plainTextOf(note),
+    formattedNote: note,
     score: scoreOf(wish),
     opinions: [...opinions]
       .sort((one, other) => other.level - one.level)
@@ -208,7 +230,7 @@ export function fakeWishes(
     if (text.length > MAXIMUM_TEXT_LENGTH) {
       throw refusal(Code.InvalidArgument, 'TEXT_TOO_LONG');
     }
-    return { text, note: details?.note.trim() ?? '', kind: details?.kind ?? WishKind.UNSPECIFIED };
+    return { text, kind: details?.kind ?? WishKind.UNSPECIFIED };
   };
   const detachAllFrom = (destination: StoredWish) => {
     for (const attached of wishes.filter((wish) => wish.destinationId === destination.id)) {
@@ -222,7 +244,7 @@ export function fakeWishes(
       const values = valuesOf(request.details);
       const existing = wishes.find((candidate) => candidate.id === request.wishId);
       if (existing !== undefined) {
-        if (existing.text !== values.text || existing.note !== values.note || existing.kind !== values.kind) {
+        if (existing.text !== values.text || existing.kind !== values.kind) {
           throw refusal(Code.AlreadyExists, 'ID_ALREADY_USED');
         }
         return { wish: wishMessage(existing) };
@@ -248,6 +270,22 @@ export function fakeWishes(
         wish.duration = undefined;
       }
       return { wish: wishMessage(wish) };
+    }),
+    changeWishNote: answer((request: { wishId: string; note?: FormattedText; readVersion: number }) => {
+      const wish = find(request.wishId);
+      const text = plainTextOf(request.note);
+      if (text.length > MAXIMUM_NOTE_LENGTH) {
+        throw refusal(Code.InvalidArgument, 'NOTE_TOO_LONG');
+      }
+      const note = text.trim() === '' ? undefined : request.note;
+      if (!equals(FormattedTextSchema, note ?? noteOf(), wish.note ?? noteOf())) {
+        if (request.readVersion !== wish.noteVersion) {
+          throw refusal(Code.Aborted, 'NOTE_CHANGED');
+        }
+        wish.note = note;
+        wish.noteVersion += 1;
+      }
+      return {};
     }),
     attachWish: answer((request: { wishId: string; destinationId: string }) => {
       const wish = find(request.wishId);

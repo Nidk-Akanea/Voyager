@@ -10,8 +10,6 @@ wishes-limit = Montrer
 wishes-limit-none = Toutes les envies
 
 wishes-text = Envie
-wishes-note = Note
-wishes-note-hint = Un prix vu quelque part, une remarque.
 wishes-kind = Type
 wishes-kind-unclassified = À classer
 wishes-kind-time = Temps
@@ -162,6 +160,18 @@ wishes-timing-no-duration = Aucune
 wishes-timing-days = Nombre de jours
 wishes-timing-days-hint = De 1 à 365.
 
+wishes-note = Note
+wishes-note-hint = Un prix vu quelque part, une remarque, une liste. 5 000 caractères au plus.
+wishes-note-none-yet = Écrire une note
+wishes-note-read = Lire la note
+wishes-note-title = Note de « { $text } »
+wishes-note-intro = Tout le groupe la verra, et chaque membre peut la changer.
+wishes-note-theirs = La note de l’autre membre
+wishes-note-changed-meanwhile = Un autre membre a changé la note pendant que vous écriviez. Voici la sienne ; la vôtre est gardée plus bas. Pour réunir les deux, recopiez dans la vôtre ce qui lui manque.
+wishes-note-removed-meanwhile = Un autre membre a effacé la note pendant que vous écriviez. La vôtre est gardée plus bas.
+wishes-note-save-mine = Enregistrer la mienne à la place
+wishes-note-keep-theirs = Abandonner la mienne
+
 wishes-links = Liens
 wishes-links-none-yet = Ajouter un lien
 wishes-links-count = Liens ({ $count })
@@ -217,6 +227,7 @@ wishes-change-removes-timing = Seule une envie de temps a une période et une du
 
 wishes-delete-title = Supprimer « { $text } » ?
 wishes-delete-warning = C’est définitif : cette envie disparaîtra pour tout le groupe.
+wishes-delete-note = Sa note sera supprimée aussi.
 wishes-delete-position = Sa position sera supprimée aussi.
 wishes-delete-timing = Sa période et sa durée seront supprimées aussi.
 wishes-delete-links = Ses liens seront supprimés aussi.
@@ -226,7 +237,8 @@ wishes-delete-detaches-attached = Les envies qui lui sont rattachées restent su
 
 wishes-refused-text-required = Le texte de l’envie est obligatoire.
 wishes-refused-text-too-long = Le texte de l’envie dépasse 200 caractères.
-wishes-refused-note-too-long = La note dépasse 1 000 caractères.
+wishes-refused-note-too-long = La note dépasse 5 000 caractères.
+wishes-refused-note-changed = Un autre membre a changé la note pendant que vous écriviez. Rien n’est enregistré, et la vôtre est toujours là.
 wishes-refused-not-a-destination = Une envie ne peut être rattachée qu’à un lieu, et l’envie choisie n’en est plus un.
 wishes-refused-cannot-be-attached = Ni un lieu ni une envie à classer ne peuvent être rattachés à un lieu.
 wishes-refused-wish-not-found = Cette envie n’existe plus.

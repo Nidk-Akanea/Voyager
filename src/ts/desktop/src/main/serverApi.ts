@@ -78,6 +78,7 @@ export const ALLOWED_METHODS: ReadonlySet<string> = new Set([
     'DetachWish',
     'GiveWishPosition',
     'RemoveWishPosition',
+    'ChangeWishNote',
     'ChangeWishTiming',
     'DeleteWish',
   ]),

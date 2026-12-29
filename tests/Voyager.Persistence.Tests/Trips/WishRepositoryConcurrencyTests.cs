@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using NodaTime;
 
 using Voyager.Core.Shared;
+using Voyager.Core.Tests.Support;
 using Voyager.Core.Trips;
 using Voyager.Persistence.Tests.Support;
 
@@ -98,7 +99,7 @@ public sealed class WishRepositoryConcurrencyTests
             await TestDatabaseSeeding.RunTogetherAsync(
                 () => Wishes.AttachAsync(tram, lisbon, CancellationToken.None),
                 () => Wishes.MoveAsync(tram, 0, CancellationToken.None),
-                () => Wishes.UpdateAsync(lisbon, new WishDetails("Lisbon", null, WishKind.Theme), CancellationToken.None),
+                () => Wishes.UpdateAsync(lisbon, new WishDetails("Lisbon", WishKind.Theme), CancellationToken.None),
                 () => Wishes.DeleteAsync(fado, CancellationToken.None),
                 () => _database.Trips.DeleteAsync(trip, CancellationToken.None));
 
@@ -160,7 +161,7 @@ public sealed class WishRepositoryConcurrencyTests
                 () => Wishes.AttachAsync(fado, lisbon, CancellationToken.None),
                 () => deleted
                     ? Wishes.DeleteAsync(lisbon, CancellationToken.None)
-                    : Wishes.UpdateAsync(lisbon, new WishDetails("Lisbon", null, WishKind.Theme), CancellationToken.None));
+                    : Wishes.UpdateAsync(lisbon, new WishDetails("Lisbon", WishKind.Theme), CancellationToken.None));
 
             var wishes = await ShouldBeWholeAsync(trip, deleted ? 2 : 3);
             wishes.Should().OnlyContain(wish => wish.DestinationId == null, $"attempt {attempt}: there is no destination left");
@@ -178,10 +179,30 @@ public sealed class WishRepositoryConcurrencyTests
 
             await TestDatabaseSeeding.RunTogetherAsync(
                 () => Wishes.AttachAsync(sintra, lisbon, CancellationToken.None),
-                () => Wishes.UpdateAsync(sintra, new WishDetails("Sintra", null, WishKind.Place), CancellationToken.None));
+                () => Wishes.UpdateAsync(sintra, new WishDetails("Sintra", WishKind.Place), CancellationToken.None));
 
             await ShouldBeWholeAsync(trip, 2);
             (await Wishes.FindAsync(sintra, CancellationToken.None))!.Kind.Should().Be(WishKind.Place);
+        }
+    }
+
+    [TestMethod]
+    public async Task ChangeNote_TwoMembersAtTheSameTime_KeepsTheFirstAndTellsTheSecond()
+    {
+        FormattedText[] texts = [Paragraph("Mine"), Paragraph("Theirs")];
+        for (var attempt = 0; attempt < ATTEMPTS; attempt++)
+        {
+            var kayak = await AddAsync(await NewTripAsync(), "Kayak", WishKind.Activity);
+            var results = new Result<Unit>[texts.Length];
+
+            await TestDatabaseSeeding.RunTogetherAsync(
+                async () => results[0] = await Wishes.ChangeNoteAsync(kayak, texts[0], 0, CancellationToken.None),
+                async () => results[1] = await Wishes.ChangeNoteAsync(kayak, texts[1], 0, CancellationToken.None));
+
+            var first = results[0].IsSuccess ? 0 : 1;
+            results[first].ShouldSucceed();
+            results[1 - first].ShouldFailWith(TripsErrors.NoteChanged);
+            (await Wishes.FindAsync(kayak, CancellationToken.None))!.Note.Should().Be(new WishNote(texts[first], 1), $"attempt {attempt}");
         }
     }
 
@@ -196,7 +217,7 @@ public sealed class WishRepositoryConcurrencyTests
 
             await TestDatabaseSeeding.RunTogetherAsync(
                 () => Wishes.ChangeTimingAsync(summer, july, CancellationToken.None),
-                () => Wishes.UpdateAsync(summer, new WishDetails("This summer", null, WishKind.Theme), CancellationToken.None));
+                () => Wishes.UpdateAsync(summer, new WishDetails("This summer", WishKind.Theme), CancellationToken.None));
 
             var wish = (await Wishes.FindAsync(summer, CancellationToken.None))!;
             wish.Kind.Should().Be(WishKind.Theme);
@@ -246,6 +267,9 @@ public sealed class WishRepositoryConcurrencyTests
         (await waiting).Should().BeTrue();
     }
 
+    private static FormattedText Paragraph(string text) =>
+        FormattedText.Clean([new(FormattedBlockKind.Paragraph, [new(text)])])!;
+
     private static async Task<WishId> AddAsync(TripId trip, string text, WishKind kind)
     {
         var wish = NewWish(trip, text, kind);
@@ -256,7 +280,7 @@ public sealed class WishRepositoryConcurrencyTests
     private static async Task<TripId> NewTripAsync() => (await _database.SeedAsync(new TripBuilder().Build())).Id;
 
     private static Wish NewWish(TripId trip, string text, WishKind kind, WishId? id = null) =>
-        Wish.Create(id ?? WishId.New(), trip, UserId.New(), Instant.FromUtc(2026, 12, 23, 9, 0), new WishDetails(text, null, kind)).Value;
+        Wish.Create(id ?? WishId.New(), trip, UserId.New(), Instant.FromUtc(2026, 12, 23, 9, 0), new WishDetails(text, kind)).Value;
 
     // Every wish is there, attached only as the port allows, and no two have the same place in a list.
     private static async Task<IReadOnlyList<Wish>> ShouldBeWholeAsync(TripId trip, int count)

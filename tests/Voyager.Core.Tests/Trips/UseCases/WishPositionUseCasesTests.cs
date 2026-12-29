@@ -168,7 +168,7 @@ public sealed class WishPositionUseCasesTests
             .ExecuteAsync(new(caller, wish.Id), CancellationToken.None);
 
     private Task UpdateAsync(Wish wish, WishKind kind) =>
-        _world.Wishes.UpdateAsync(wish.Id, new WishDetails("Gulf", null, kind), CancellationToken.None);
+        _world.Wishes.UpdateAsync(wish.Id, new WishDetails("Gulf", kind), CancellationToken.None);
 
     #endregion Private Methods
 }

@@ -13,6 +13,13 @@ internal sealed class PerCallWishRepository(TestDatabase database) : IWishReposi
     public Task<Result<Unit>> ChangePositionAsync(WishId wish, GeoPoint? position, CancellationToken cancellationToken) =>
         CallAsync(wishes => wishes.ChangePositionAsync(wish, position, cancellationToken));
 
+    public Task<Result<Unit>> ChangeNoteAsync(
+        WishId wish,
+        FormattedText? text,
+        int readVersion,
+        CancellationToken cancellationToken) =>
+        CallAsync(wishes => wishes.ChangeNoteAsync(wish, text, readVersion, cancellationToken));
+
     public Task<Result<Unit>> ChangeTimingAsync(WishId wish, WishTiming timing, CancellationToken cancellationToken) =>
         CallAsync(wishes => wishes.ChangeTimingAsync(wish, timing, cancellationToken));
 

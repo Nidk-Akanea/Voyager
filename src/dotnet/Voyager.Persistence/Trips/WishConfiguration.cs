@@ -46,7 +46,8 @@ internal sealed class WishConfiguration : IEntityTypeConfiguration<WishRow>
         builder.Property(row => row.AuthorId).HasColumnName("author_id");
         builder.Property(row => row.CreatedAt).HasColumnName("created_at");
         builder.Property(row => row.Text).HasColumnName("text");
-        builder.Property(row => row.Note).HasColumnName("note");
+        builder.Property(row => row.Note).HasColumnName("formatted_note").HasColumnType("jsonb");
+        builder.Property(row => row.NoteVersion).HasColumnName("note_version");
         builder.Property(row => row.Kind).HasColumnName("kind");
         builder.Property(row => row.Status).HasColumnName("status");
         builder.Property(row => row.DestinationId).HasColumnName("destination_id");

@@ -11,12 +11,19 @@ internal static class TextField
 
     // A text is counted in characters as its reader sees them, and a single one may be made of many code units (a letter
     // with thousands of combining marks): past this many units for each character allowed, the text is too long all the
-    // same, so that no text weighs more than a few kilobytes.
+    // same, so that the weight of a text has a limit too.
     private const int MAXIMUM_UNITS_PER_CHARACTER = 16;
 
     #endregion Fields
 
     #region Public Methods
+
+    /// <summary>Whether a text is too long, or weighs too much.</summary>
+    /// <param name="cleaned">The cleaned text.</param>
+    /// <param name="maximumLength">The most characters allowed.</param>
+    /// <returns>True when it must be refused.</returns>
+    public static bool IsTooLong(string cleaned, int maximumLength) =>
+        cleaned.Length > maximumLength * MAXIMUM_UNITS_PER_CHARACTER || CleanText.Length(cleaned) > maximumLength;
 
     /// <summary>
     /// Checks a text.
@@ -37,7 +44,7 @@ internal static class TextField
                 : Result.Success<string?>(null);
         }
 
-        return cleaned.Length > maximumLength * MAXIMUM_UNITS_PER_CHARACTER || CleanText.Length(cleaned) > maximumLength
+        return IsTooLong(cleaned, maximumLength)
             ? Result.Failure<string?>(TripsErrors.Invalid(field, TripsErrors.TOO_LONG))
             : Result.Success<string?>(cleaned);
     }

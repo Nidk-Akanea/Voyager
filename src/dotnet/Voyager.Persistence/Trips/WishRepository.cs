@@ -46,19 +46,38 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
             cancellationToken);
 
     /// <inheritdoc />
+    public Task<Result<Unit>> ChangeNoteAsync(
+        WishId wish,
+        FormattedText? text,
+        int readVersion,
+        CancellationToken cancellationToken) =>
+        ChangeExtrasAsync(
+            wish,
+            found =>
+            {
+                var changed = found.Note.Change(text, readVersion);
+                return changed.IsFailure
+                    ? Result.Failure<WishExtras>(changed.Error)
+                    : Result.Success(found.Extras with { Note = changed.Value });
+            },
+            cancellationToken);
+
+    /// <inheritdoc />
     public Task<Result<Unit>> ChangePositionAsync(WishId wish, GeoPoint? position, CancellationToken cancellationToken) =>
         ChangeExtrasAsync(
             wish,
-            found => position is null || found.CanHavePosition ? null : TripsErrors.CannotHavePosition,
-            changes => SetPosition(changes, position),
+            found => position is null || found.CanHavePosition
+                ? Result.Success(found.Extras with { Position = position })
+                : Result.Failure<WishExtras>(TripsErrors.CannotHavePosition),
             cancellationToken);
 
     /// <inheritdoc />
     public Task<Result<Unit>> ChangeTimingAsync(WishId wish, WishTiming timing, CancellationToken cancellationToken) =>
         ChangeExtrasAsync(
             wish,
-            found => timing == WishTiming.None || found.CanHaveTiming ? null : TripsErrors.CannotHaveTiming,
-            changes => SetTiming(changes, timing),
+            found => timing == WishTiming.None || found.CanHaveTiming
+                ? Result.Success(found.Extras with { Timing = timing })
+                : Result.Failure<WishExtras>(TripsErrors.CannotHaveTiming),
             cancellationToken);
 
     /// <inheritdoc />
@@ -137,8 +156,8 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
         var position = await NextPositionAsync(wish.TripId, destination: null, cancellationToken);
         var added = await database.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO wishes (id, trip_id, author_id, created_at, text, note, kind, status, position)
-            VALUES ({wish.Id.Value}, {wish.TripId.Value}, {wish.AuthorId.Value}, {wish.CreatedAt.ToDateTimeOffset()}, {wish.Text}, {wish.Note}, {(int)wish.Kind}, {(int)wish.Standing.Status}, {position})
+            INSERT INTO wishes (id, trip_id, author_id, created_at, text, kind, status, position, note_version)
+            VALUES ({wish.Id.Value}, {wish.TripId.Value}, {wish.AuthorId.Value}, {wish.CreatedAt.ToDateTimeOffset()}, {wish.Text}, {(int)wish.Kind}, {(int)wish.Standing.Status}, {position}, {wish.Note.Version})
             ON CONFLICT (id) DO NOTHING
             """,
             cancellationToken);
@@ -158,10 +177,8 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
                     {
                         changes
                             .SetProperty(row => row.Text, details.Text)
-                            .SetProperty(row => row.Note, details.Note)
                             .SetProperty(row => row.Kind, details.Kind);
-                        SetPosition(changes, changed.Position);
-                        SetTiming(changes, changed.Timing);
+                        SetExtras(changes, changed.Extras);
                     },
                     cancellationToken);
 
@@ -183,20 +200,18 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
 
     #region Private Methods
 
-    private static void SetPosition(UpdateSettersBuilder<WishRow> changes, GeoPoint? position)
+    // All but the links, which have their own table.
+    private static void SetExtras(UpdateSettersBuilder<WishRow> changes, WishExtras extras)
     {
-        var latitude = position?.Latitude;
-        var longitude = position?.Longitude;
+        var (note, version) = (FormattedTextJson.Write(extras.Note.Text), extras.Note.Version);
+        var (latitude, longitude) = (extras.Position?.Latitude, extras.Position?.Longitude);
+        var (year, season, month) = (extras.Timing.Period?.Year, extras.Timing.Period?.Season, extras.Timing.Period?.Month);
+        var (kind, days) = (extras.Timing.Duration?.Kind, extras.Timing.Duration?.Days);
         changes
+            .SetProperty(row => row.Note, note)
+            .SetProperty(row => row.NoteVersion, version)
             .SetProperty(row => row.Latitude, latitude)
-            .SetProperty(row => row.Longitude, longitude);
-    }
-
-    private static void SetTiming(UpdateSettersBuilder<WishRow> changes, WishTiming timing)
-    {
-        var (year, season, month) = (timing.Period?.Year, timing.Period?.Season, timing.Period?.Month);
-        var (kind, days) = (timing.Duration?.Kind, timing.Duration?.Days);
-        changes
+            .SetProperty(row => row.Longitude, longitude)
             .SetProperty(row => row.PeriodYear, year)
             .SetProperty(row => row.PeriodSeason, season)
             .SetProperty(row => row.PeriodMonth, month)
@@ -204,11 +219,11 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
             .SetProperty(row => row.DurationDays, days);
     }
 
-    // Changes what the group added to a wish, unless its present type refuses it.
+    // Changes what the group added to a wish, or says why not. Writing it all back erases nothing: the wish was read under
+    // the lock of its trip, which makes the other changes wait.
     private async Task<Result<Unit>> ChangeExtrasAsync(
         WishId wish,
-        Func<Wish, Error?> refuse,
-        Action<UpdateSettersBuilder<WishRow>> set,
+        Func<Wish, Result<WishExtras>> change,
         CancellationToken cancellationToken)
     {
         // Stays so when the wish is gone: the change below then never runs.
@@ -217,13 +232,15 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
             wish,
             async found =>
             {
-                if (refuse(found) is { } error)
+                var changed = change(found);
+                if (changed.IsFailure)
                 {
-                    outcome = Result.Failure<Unit>(error);
+                    outcome = Result.Failure<Unit>(changed.Error);
                     return false;
                 }
 
-                await database.Wishes.Where(row => row.Id == wish.Value).ExecuteUpdateAsync(set, cancellationToken);
+                await database.Wishes.Where(row => row.Id == wish.Value)
+                    .ExecuteUpdateAsync(changes => SetExtras(changes, changed.Value), cancellationToken);
                 outcome = Result.Success();
                 return true;
             },

@@ -24,7 +24,7 @@ public sealed class AddWishTests
         var trip = _world.AddTripOfMyGroup();
         var id = WishId.New();
 
-        var result = await Execute(_world.MemberB, id, trip.Id, new WishDetails("Golfe du Morbihan", null, WishKind.Unclassified));
+        var result = await Execute(_world.MemberB, id, trip.Id, new WishDetails("Golfe du Morbihan", WishKind.Unclassified));
 
         var wish = result.ShouldSucceed();
         wish.Id.Should().Be(id);
@@ -41,7 +41,7 @@ public sealed class AddWishTests
         var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Place);
         _world.AddWish(trip, "Tram 28", WishKind.Activity, lisbon);
 
-        await Execute(_world.Me, WishId.New(), trip.Id, new WishDetails("Kayak", null, WishKind.Activity));
+        await Execute(_world.Me, WishId.New(), trip.Id, new WishDetails("Kayak", WishKind.Activity));
 
         _world.ShownWishes(trip).Should().Equal("Lisbon", "Tram 28", "Kayak");
     }
@@ -51,7 +51,7 @@ public sealed class AddWishTests
     {
         var trip = _world.AddTripOfMyGroup();
 
-        var result = await Execute(_world.Me, WishId.New(), trip.Id, new WishDetails("  ", null, WishKind.Theme));
+        var result = await Execute(_world.Me, WishId.New(), trip.Id, new WishDetails("  ", WishKind.Theme));
 
         result.ShouldFailWith(TripsErrors.Invalid(TripsErrors.TEXT_FIELD, TripsErrors.REQUIRED));
         _world.Wishes.All.Should().BeEmpty();
@@ -62,7 +62,7 @@ public sealed class AddWishTests
     {
         var trip = _world.AddTripOfMyGroup();
 
-        var result = await Execute(_world.Me, new WishId(Guid.Empty), trip.Id, new WishDetails("Kayak", null, WishKind.Activity));
+        var result = await Execute(_world.Me, new WishId(Guid.Empty), trip.Id, new WishDetails("Kayak", WishKind.Activity));
 
         result.ShouldFailWith(TripsErrors.Invalid(TripsErrors.ID_FIELD, TripsErrors.REQUIRED));
     }
@@ -72,7 +72,7 @@ public sealed class AddWishTests
     {
         var trip = _world.AddTripOfMyGroup();
 
-        var result = await Execute(_world.MemberC, WishId.New(), trip.Id, new WishDetails("Kayak", null, WishKind.Activity));
+        var result = await Execute(_world.MemberC, WishId.New(), trip.Id, new WishDetails("Kayak", WishKind.Activity));
 
         result.ShouldFailWith(TripsErrors.TripNotFound);
         _world.Wishes.All.Should().BeEmpty();
@@ -83,7 +83,7 @@ public sealed class AddWishTests
     {
         var trip = _world.AddTripOfMyGroup();
         var id = WishId.New();
-        var details = new WishDetails("Kayak", "Rather in July", WishKind.Activity);
+        var details = new WishDetails("Kayak", WishKind.Activity);
         await Execute(_world.Me, id, trip.Id, details);
 
         var again = await Execute(_world.Me, id, trip.Id, details with { Text = " Kayak " });
@@ -97,9 +97,9 @@ public sealed class AddWishTests
     {
         var trip = _world.AddTripOfMyGroup();
         var id = WishId.New();
-        await Execute(_world.Me, id, trip.Id, new WishDetails("Kayak", null, WishKind.Activity));
+        await Execute(_world.Me, id, trip.Id, new WishDetails("Kayak", WishKind.Activity));
 
-        var other = await Execute(_world.Me, id, trip.Id, new WishDetails("Surf", null, WishKind.Activity));
+        var other = await Execute(_world.Me, id, trip.Id, new WishDetails("Surf", WishKind.Activity));
 
         other.ShouldFailWith(TripsErrors.IdAlreadyUsed);
         _world.Wishes.Find(id)!.Text.Should().Be("Kayak");
@@ -110,7 +110,7 @@ public sealed class AddWishTests
     {
         var trip = _world.AddTripOfMyGroup();
         var id = WishId.New();
-        var details = new WishDetails("Kayak", null, WishKind.Activity);
+        var details = new WishDetails("Kayak", WishKind.Activity);
         await Execute(_world.Me, id, trip.Id, details);
 
         var other = await Execute(_world.MemberB, id, trip.Id, details);
@@ -129,7 +129,7 @@ public sealed class AddWishTests
         var addWish = new AddWish(_world.Wishes, trips, _world.Groups, _world.Clock);
 
         var result = await addWish.ExecuteAsync(
-            new AddWish.Command(_world.Me, WishId.New(), trip.Id, new WishDetails("Kayak", null, WishKind.Activity)),
+            new AddWish.Command(_world.Me, WishId.New(), trip.Id, new WishDetails("Kayak", WishKind.Activity)),
             CancellationToken.None);
 
         result.ShouldFailWith(TripsErrors.TripNotFound);

@@ -10,8 +10,6 @@ wishes-limit = Show
 wishes-limit-none = All the wishes
 
 wishes-text = Wish
-wishes-note = Note
-wishes-note-hint = A price seen somewhere, a remark.
 wishes-kind = Type
 wishes-kind-unclassified = To classify
 wishes-kind-time = Time
@@ -162,6 +160,18 @@ wishes-timing-no-duration = None
 wishes-timing-days = Number of days
 wishes-timing-days-hint = From 1 to 365.
 
+wishes-note = Note
+wishes-note-hint = A price seen somewhere, a remark, a list. 5,000 characters at most.
+wishes-note-none-yet = Write a note
+wishes-note-read = Read the note
+wishes-note-title = Note of “{ $text }”
+wishes-note-intro = The whole group will see it, and every member may change it.
+wishes-note-theirs = The note of the other member
+wishes-note-changed-meanwhile = Another member changed the note while you were writing. Here is theirs; yours is kept below. To bring both together, copy into yours what it lacks.
+wishes-note-removed-meanwhile = Another member removed the note while you were writing. Yours is kept below.
+wishes-note-save-mine = Save mine instead
+wishes-note-keep-theirs = Give up mine
+
 wishes-links = Links
 wishes-links-none-yet = Add a link
 wishes-links-count = Links ({ $count })
@@ -217,6 +227,7 @@ wishes-change-removes-timing = Only a time has a period and a duration: this wis
 
 wishes-delete-title = Delete “{ $text }”?
 wishes-delete-warning = This is final: this wish will disappear for the whole group.
+wishes-delete-note = Its note will be deleted too.
 wishes-delete-position = Its position will be deleted too.
 wishes-delete-timing = Its period and duration will be deleted too.
 wishes-delete-links = Its links will be deleted too.
@@ -226,7 +237,8 @@ wishes-delete-detaches-attached = The wishes attached to it stay on the board: t
 
 wishes-refused-text-required = The text of the wish is required.
 wishes-refused-text-too-long = The text of the wish is longer than 200 characters.
-wishes-refused-note-too-long = The note is longer than 1,000 characters.
+wishes-refused-note-too-long = The note is longer than 5,000 characters.
+wishes-refused-note-changed = Another member changed the note while you were writing. Nothing is saved, and yours is still here.
 wishes-refused-not-a-destination = A wish can only be attached to a place, and the chosen wish is no longer one.
 wishes-refused-cannot-be-attached = Neither a place nor a wish to classify can be attached to a place.
 wishes-refused-wish-not-found = This wish no longer exists.

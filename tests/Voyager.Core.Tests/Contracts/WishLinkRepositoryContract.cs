@@ -95,7 +95,7 @@ public abstract class WishLinkRepositoryContract
         await SaveAsync(kayak, link);
 
         await Wishes.AttachAsync(kayak, lisbon, CancellationToken.None);
-        await Wishes.UpdateAsync(kayak, new WishDetails("Canoe", null, WishKind.Unclassified), CancellationToken.None);
+        await Wishes.UpdateAsync(kayak, new WishDetails("Canoe", WishKind.Unclassified), CancellationToken.None);
         await Board.ChangeStatusAsync(kayak, WishStatus.ToWorkOn, confirmed: false, CancellationToken.None);
         await Board.GiveOpinionAsync(kayak, WishOpinion.Restore(_me, WishOpinionLevel.LoveIt, null), CancellationToken.None);
 
@@ -121,7 +121,7 @@ public abstract class WishLinkRepositoryContract
 
     private async Task<WishId> AddAsync(TripId trip, WishKind kind = WishKind.Activity, WishId? id = null)
     {
-        var wish = Wish.Create(id ?? WishId.New(), trip, _me, _now, new WishDetails("Kayak", null, kind)).Value;
+        var wish = Wish.Create(id ?? WishId.New(), trip, _me, _now, new WishDetails("Kayak", kind)).Value;
         (await Wishes.TryAddAsync(wish, CancellationToken.None)).Should().BeTrue("the wish is made to be kept");
         return wish.Id;
     }

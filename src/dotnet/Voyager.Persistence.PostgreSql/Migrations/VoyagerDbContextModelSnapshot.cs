@@ -341,8 +341,12 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                         .HasColumnName("longitude");
 
                     b.Property<string>("Note")
-                        .HasColumnType("text")
-                        .HasColumnName("note");
+                        .HasColumnType("jsonb")
+                        .HasColumnName("formatted_note");
+
+                    b.Property<int>("NoteVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("note_version");
 
                     b.Property<int?>("PeriodMonth")
                         .HasColumnType("integer")

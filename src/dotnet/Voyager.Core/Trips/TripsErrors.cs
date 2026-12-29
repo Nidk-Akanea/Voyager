@@ -106,7 +106,7 @@ public static class TripsErrors
     /// The value cannot be read: an identifier to create that is not a UUID, a date that is not a full, existing one, a
     /// type or a status of wish or an opinion that does not exist, a place in a list before the first, an address that is not
     /// the full one of a web page, coordinates that are not a pair of numbers, a period or a duration that says nothing,
-    /// says too much or does not exist.
+    /// says too much or does not exist, a note with a block of a kind that does not exist.
     /// </summary>
     public const string MALFORMED = "malformed";
 
@@ -143,6 +143,11 @@ public static class TripsErrors
 
     /// <summary>The wish to attach another to is not a place: only a place holds wishes.</summary>
     public static readonly Error NotADestination = new(ErrorKind.RuleBroken, "not-a-destination");
+
+    /// <summary>
+    /// Another member changed the note since the caller read it (<see cref="WishNote.Change"/>): nothing was written.
+    /// </summary>
+    public static readonly Error NoteChanged = new(ErrorKind.Outdated, "note-changed");
 
     /// <summary>The caller is not a member of the group.</summary>
     public static readonly Error NotAMember = new(ErrorKind.NotAllowed, "not-a-member");

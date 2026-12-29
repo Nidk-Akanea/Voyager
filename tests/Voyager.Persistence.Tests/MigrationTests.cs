@@ -2,6 +2,7 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Voyager.Core.Shared;
 using Voyager.Core.Trips;
 using Voyager.Persistence.Tests.Support;
 
@@ -90,6 +91,39 @@ public sealed class MigrationTests
         await context.Database.MigrateAsync();
 
         (await database.Trips.FindAsync(trip.Id, CancellationToken.None))!.AgreementThreshold.Should().Be(60);
+    }
+
+    [TestMethod]
+    public async Task Migrate_NoteWrittenBeforeTheFormatting_ReadsTheSameAndGoesBack()
+    {
+        const string note = "Prix : 2 * 15, voir *ici*\n\n  - \"kayak\" \\ 1. \U0001F6F6\n**fin**";
+        await using var database = await TestDatabase.CreateAsync();
+        await using var context = database.CreateContext();
+        var trip = await database.SeedAsync(new TripBuilder().Build());
+        var (kayak, sailing) = (WishId.New(), WishId.New());
+
+        // Back to the tables before the formatting. Plain SQL, since the repository already writes the new columns.
+        await context.Database.MigrateAsync("WishTiming");
+        foreach (var (id, text) in new[] { (kayak, note), (sailing, (string?)null) })
+        {
+            await context.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO wishes (id, trip_id, author_id, created_at, text, note, kind, status, position)
+                VALUES ({id.Value}, {trip.Id.Value}, {trip.CreatorId.Value}, now(), 'Kayak', {text}, {(int)WishKind.Activity}, 0, 0)
+                """);
+        }
+
+        await context.Database.MigrateAsync();
+
+        var kept = (await database.Wishes.FindAsync(kayak, CancellationToken.None))!.Note;
+        kept.Version.Should().Be(0);
+        kept.Text!.ToPlainText().Should().Be(note);
+        kept.Text.Blocks.Should().OnlyContain(block => block.Kind == FormattedBlockKind.Paragraph);
+        kept.Text.Blocks.SelectMany(block => block.Runs).Should().OnlyContain(run => !run.IsBold && !run.IsItalic);
+        (await database.Wishes.FindAsync(sailing, CancellationToken.None))!.Note.Should().Be(WishNote.None);
+
+        await context.Database.MigrateAsync("WishTiming");
+        (await database.ColumnAsync("SELECT note FROM wishes WHERE note IS NOT NULL")).Should().Equal(note);
     }
 
     [TestMethod]
