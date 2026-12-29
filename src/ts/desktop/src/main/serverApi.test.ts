@@ -111,6 +111,20 @@ describe('handleServerApiRequest', () => {
     expect(fetch).toHaveBeenCalledOnce();
   });
 
+  it.each(['AddWishImage', 'CaptionWishImage', 'RemoveWishImage', 'GetWishImage'])(
+    'lets the page call %s on the images of the wishes',
+    async (method) => {
+      const fetch = vi.fn<ServerApiOptions['fetch']>().mockResolvedValue(new Response(null));
+
+      await handleServerApiRequest(
+        call(`/api/development/voyager.trips.v1.WishImageService/${method}`),
+        options(fetch),
+      );
+
+      expect(fetch).toHaveBeenCalledOnce();
+    },
+  );
+
   it.each(['AddWishLink', 'CorrectWishLink', 'RemoveWishLink'])(
     'lets the page call %s on the links of the wishes',
     async (method) => {
@@ -140,6 +154,22 @@ describe('handleServerApiRequest', () => {
     );
 
     expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['voyager.trips.v1.WishImageService/AddWishImage', 120_000],
+    ['voyager.trips.v1.WishImageService/GetWishImage', 120_000],
+    ['voyager.trips.v1.WishImageService/RemoveWishImage', 30_000],
+  ])('gives %s %i ms to answer', async (method, expected) => {
+    const fetch = vi.fn<ServerApiOptions['fetch']>().mockResolvedValue(new Response());
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    try {
+      await handleServerApiRequest(call(`/api/development/${method}`), options(fetch));
+
+      expect(timeout).toHaveBeenCalledExactlyOnceWith(expected);
+    } finally {
+      timeout.mockRestore();
+    }
   });
 
   it('refuses a call that is not a POST', async () => {

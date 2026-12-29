@@ -10,6 +10,7 @@ import {
   TravelerService,
   TripService,
   WishBoardService,
+  WishImageService,
   WishLinkService,
   WishQuestionService,
   WishService,
@@ -93,6 +94,7 @@ export const ALLOWED_METHODS: ReadonlySet<string> = new Set([
     'CloseWishQuestion',
     'ReopenWishQuestion',
   ]),
+  ...methodsOf(WishImageService, ['AddWishImage', 'CaptionWishImage', 'RemoveWishImage', 'GetWishImage']),
   ...methodsOf(WishLinkService, ['AddWishLink', 'CorrectWishLink', 'RemoveWishLink']),
 ]);
 
@@ -101,6 +103,9 @@ const FORWARDED_REQUEST_HEADERS = ['content-type', 'x-grpc-web', 'grpc-timeout',
 // What a client of another origin (the Vite page, in development) may read of the answer.
 const EXPOSED_RESPONSE_HEADERS = 'grpc-status, grpc-message, grpc-status-details-bin';
 const FORWARD_TIMEOUT_MS = 30_000;
+// An image weighs up to 2 MB: a slow connection takes longer to carry it (ADR-0023).
+const FILE_TIMEOUT_MS = 120_000;
+const FILE_METHODS: ReadonlySet<string> = new Set(methodsOf(WishImageService, ['AddWishImage', 'GetWishImage']));
 // What the page sent is written to the log only when it is a server or a method the app knows: anything else would let a
 // module of a plugin write lines of its own there.
 const UNKNOWN = 'unknown';
@@ -219,6 +224,7 @@ export async function handleServerApiRequest(request: Request, options: ServerAp
   headers.set('x-voyager-app', options.app.name);
   headers.set('x-voyager-app-version', options.app.version);
 
+  const timeoutMs = FILE_METHODS.has(call.method) ? FILE_TIMEOUT_MS : FORWARD_TIMEOUT_MS;
   let answer: Response;
   try {
     answer = await options.fetch(`${server.url}/${call.method}`, {
@@ -229,7 +235,7 @@ export async function handleServerApiRequest(request: Request, options: ServerAp
       redirect: 'error',
       credentials: 'omit',
       // The page gave up (it left the screen): so does the call; and none waits forever.
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(FORWARD_TIMEOUT_MS)]),
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(timeoutMs)]),
     });
   } catch {
     // The cause names the address of the server: it stays out of the page and of the log.

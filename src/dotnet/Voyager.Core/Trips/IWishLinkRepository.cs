@@ -6,7 +6,7 @@ namespace Voyager.Core.Trips;
 /// Where the links of the wishes are kept. <see cref="IWishRepository"/> gives them back with each wish.
 /// </summary>
 /// <remarks>
-/// The same promises as <see cref="IWishBoardRepository"/>: the changes of the wishes of one trip, those of the four
+/// The same promises as <see cref="IWishBoardRepository"/>: the changes of the wishes of one trip, those of the five
 /// ports together, are applied one after the other. Two members who each add a link at the same time keep both. Deleting a
 /// wish deletes its links.
 /// </remarks>

@@ -29,7 +29,7 @@ public sealed class GetWishBoardTests
 
         var board = (await Execute(_world.MemberB, trip.Id)).ShouldSucceed();
 
-        board.Select(column => string.Join(", ", column.Wishes.Select(shown => shown.Wish.Text)))
+        board.Columns.Select(column => string.Join(", ", column.Wishes.Select(shown => shown.Wish.Text)))
             .Should().Equal("Kayak, Sailing", string.Empty, "Lighthouse", string.Empty);
     }
 
@@ -59,6 +59,19 @@ public sealed class GetWishBoardTests
     }
 
     [TestMethod]
+    public async Task ExecuteAsync_ImagesOnTwoTrips_WeighsThoseOfTheTripOnly()
+    {
+        var files = WebPBuilder.Files();
+        var image = WishImage.Create(WishImageId.New(), _world.Me, _world.Clock.GetCurrentInstant(), files).Value;
+        var extras = WishExtras.None with { Images = new WishImages([image]) };
+        var trip = _world.AddTripOfMyGroup();
+        _world.AddWish(trip, "Kayak", extras: extras);
+        _world.AddWish(_world.AddTripOfMyGroup(), "Elsewhere", extras: extras);
+
+        (await Execute(_world.Me, trip.Id)).ShouldSucceed().FileVolume.UsedBytes.Should().Be(files.ByteCount);
+    }
+
+    [TestMethod]
     public async Task ExecuteAsync_MemberOfAnotherGroup_ReceivesTripNotFound()
     {
         var trip = _world.AddTripOfMyGroup();
@@ -80,13 +93,13 @@ public sealed class GetWishBoardTests
             status: WishStatus.ToWorkOn,
             opinions: WishOpinion.Restore(member, WishOpinionLevel.LoveIt, comment: null));
 
-    private Task<Result<IReadOnlyList<WishColumn>>> Execute(UserId caller, TripId trip) =>
+    private Task<Result<WishBoardView>> Execute(UserId caller, TripId trip) =>
         new GetWishBoard(_world.Wishes, _world.Trips, _world.Groups)
             .ExecuteAsync(new GetWishBoard.Command(caller, trip), CancellationToken.None);
 
     // The only wish of the trip.
     private async Task<BoardWish> ShownAsync(Trip trip) =>
-        (await Execute(_world.Me, trip.Id)).ShouldSucceed().SelectMany(column => column.Wishes).Single();
+        (await Execute(_world.Me, trip.Id)).ShouldSucceed().Columns.SelectMany(column => column.Wishes).Single();
 
     #endregion Private Methods
 }

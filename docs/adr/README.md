@@ -30,3 +30,4 @@ plus modifié ; s'il devient caduc, un nouvel ADR le **remplace**.
 | [0020](0020-plugins-sur-le-serveur.md)                           | Les plugins sur le serveur                               | Acceptée           | 2026-11-04 |
 | [0021](0021-cartographie-avec-here.md)                           | Cartographie : HERE, derrière le serveur du groupe       | Acceptée           | 2026-12-28 |
 | [0022](0022-note-mise-en-forme.md)                               | Note mise en forme : un format à nous, écrit avec Tiptap | Acceptée           | 2026-12-28 |
+| [0023](0023-stockage-des-fichiers.md)                            | Images et pièces jointes : dans la base du serveur       | Acceptée           | 2026-12-29 |

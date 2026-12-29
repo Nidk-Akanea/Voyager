@@ -91,7 +91,7 @@ export function WishPositionDialog({ wish, others, readError, onReadAgain, onClo
       onReadAgain={onReadAgain}
       pending={change.isPending}
       hasUnsent={() => coordinates.trim() !== saved}
-      onCancelRemoval={removing ? stopRemoving : undefined}
+      onStepBack={removing ? stopRemoving : undefined}
       closeButton={closeButton}
       onStay={() => {
         returnTo({ element: field.current });

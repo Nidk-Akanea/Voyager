@@ -78,6 +78,11 @@ internal static class TripsStartup
         services.AddScoped<CorrectWishLink>();
         services.AddScoped<RemoveWishLink>();
 
+        services.AddScoped<AddWishImage>();
+        services.AddScoped<CaptionWishImage>();
+        services.AddScoped<RemoveWishImage>();
+        services.AddScoped<GetWishImage>();
+
         return services;
     }
 
@@ -98,6 +103,7 @@ internal static class TripsStartup
             app.MapGrpcService<WishBoardGrpcService>().RequireAuthorization();
             app.MapGrpcService<WishQuestionGrpcService>().RequireAuthorization();
             app.MapGrpcService<WishLinkGrpcService>().RequireAuthorization();
+            app.MapGrpcService<WishImageGrpcService>().RequireAuthorization();
         }
 
         return app;

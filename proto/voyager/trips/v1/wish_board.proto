@@ -6,9 +6,9 @@ import "voyager/trips/v1/wishes.proto";
 
 option csharp_namespace = "Voyager.Contracts.Trips.V1";
 
-// The board of the wishes of a trip (specs docs/specs/projet-tableau-et-avis-des-envies.md and
-// docs/specs/projet-parcours-de-l-ebauche.md): where the group stands about each wish, and what its members think of
-// it. The server checks, at each call, that the caller is a member of the group of the trip.
+// The board of the wishes of a trip (specs docs/specs/projet-tableau-et-avis-des-envies.md,
+// docs/specs/projet-parcours-de-l-ebauche.md and docs/specs/projet-images-et-pieces-jointes.md): where the group stands
+// about each wish, what its members think of it, and the room the files of the trip take. The server checks, at each call, that the caller is a member of the group of the trip.
 //
 // Refusals work as those of trips.proto (google.rpc.ErrorInfo of the domain "voyager", UNAVAILABLE), with these reasons:
 // - INVALID_ARGUMENT for a field that is refused, with its field in the metadata "field": STATUS_MALFORMED and
@@ -51,6 +51,16 @@ message WishColumn {
   repeated WishStatus next_statuses = 3;
 }
 
+// What the files of a trip weigh: the images of its wishes, for now.
+message TripFileVolume {
+  // Weight of the files, in bytes.
+  int64 used_bytes = 1;
+  // The most they may weigh, in bytes. Past it, WishImageService refuses an addition as NO_ROOM_LEFT.
+  int64 maximum_bytes = 2;
+  // Whether little room is left, which the app says where files are added.
+  bool is_nearly_full = 3;
+}
+
 // Request of WishBoardService.GetWishBoard.
 message GetWishBoardRequest {
   // The trip.
@@ -61,6 +71,8 @@ message GetWishBoardRequest {
 message GetWishBoardResponse {
   // The columns, in the order they are shown.
   repeated WishColumn columns = 1;
+  // What the files of all the wishes of the trip weigh together.
+  TripFileVolume file_volume = 2;
 }
 
 // Request of WishBoardService.ChangeWishStatus.

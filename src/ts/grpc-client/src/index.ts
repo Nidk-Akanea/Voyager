@@ -7,6 +7,7 @@ import type { MapService } from './gen/voyager/maps/v1/maps_pb.js';
 import type { PluginHostService } from './gen/voyager/pluginhost/v1/pluginhost_pb.js';
 import type { TravelerService, TripService } from './gen/voyager/trips/v1/trips_pb.js';
 import type { WishBoardService } from './gen/voyager/trips/v1/wish_board_pb.js';
+import type { WishImageService } from './gen/voyager/trips/v1/wish_images_pb.js';
 import type { WishLinkService } from './gen/voyager/trips/v1/wish_links_pb.js';
 import type { WishQuestionService } from './gen/voyager/trips/v1/wish_questions_pb.js';
 import type { WishService } from './gen/voyager/trips/v1/wishes_pb.js';
@@ -18,6 +19,7 @@ export * from './gen/voyager/pluginhost/v1/pluginhost_pb.js';
 export * from './gen/voyager/trips/v1/formatted_text_pb.js';
 export * from './gen/voyager/trips/v1/trips_pb.js';
 export * from './gen/voyager/trips/v1/wish_board_pb.js';
+export * from './gen/voyager/trips/v1/wish_images_pb.js';
 export * from './gen/voyager/trips/v1/wish_links_pb.js';
 export * from './gen/voyager/trips/v1/wish_questions_pb.js';
 export * from './gen/voyager/trips/v1/wishes_pb.js';
@@ -46,6 +48,7 @@ export interface VoyagerClients {
   readonly trips: Client<typeof TripService>;
   readonly wishes: Client<typeof WishService>;
   readonly wishBoard: Client<typeof WishBoardService>;
+  readonly wishImages: Client<typeof WishImageService>;
   readonly wishLinks: Client<typeof WishLinkService>;
   readonly wishQuestions: Client<typeof WishQuestionService>;
 }

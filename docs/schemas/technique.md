@@ -2,8 +2,9 @@
 
 > Issu des ADR [0002](../adr/0002-architecture-modulaire-par-contrats-et-plugins.md),
 > [0003](../adr/0003-choix-de-la-stack.md), [0018](../adr/0018-client-serveur-et-copie-de-voyage.md),
-> [0019](../adr/0019-authentification-et-invitations.md), [0020](../adr/0020-plugins-sur-le-serveur.md) et
-> [0021](../adr/0021-cartographie-avec-here.md), et de la [bascule vers le client-serveur](../specs/plateforme-bascule-client-serveur.md).
+> [0019](../adr/0019-authentification-et-invitations.md), [0020](../adr/0020-plugins-sur-le-serveur.md),
+> [0021](../adr/0021-cartographie-avec-here.md), [0022](../adr/0022-note-mise-en-forme.md) et
+> [0023](../adr/0023-stockage-des-fichiers.md), et de la [bascule vers le client-serveur](../specs/plateforme-bascule-client-serveur.md).
 
 ## Vue d'ensemble
 
@@ -424,6 +425,22 @@ erDiagram
         text address "https ou http, vérifiée par le cœur"
         text name "facultatif"
     }
+    wish_images {
+        uuid id PK
+        uuid wish_id FK
+        uuid author_id "pas de clé vers un compte"
+        timestamptz created_at "donné par le cœur"
+        text caption "facultative"
+        int width "en pixels"
+        int height "en pixels"
+        int byte_count "poids de ses deux fichiers"
+        text fingerprint "SHA-256 de ses deux fichiers"
+    }
+    wish_image_files {
+        uuid image_id PK, FK
+        int size PK "WishImageSize : grande ou vignette"
+        bytea content "WebP, jamais lu avec les envies"
+    }
     map_usage {
         text month PK "en UTC, comme 2026-12"
         int use PK "MapUse : images ou recherches"
@@ -436,6 +453,8 @@ erDiagram
     wishes ||--o{ wish_questions : "supprimer l'envie les supprime"
     wish_questions ||--o{ wish_answers : "supprimer la question les supprime"
     wishes ||--o{ wish_links : "supprimer l'envie les supprime"
+    wishes ||--o{ wish_images : "supprimer l'envie les supprime"
+    wish_images ||--o{ wish_image_files : "supprimer l'image les supprime"
     travelers ||--o{ trip_travelers : "supprimer le voyageur les supprime"
 ```
 
@@ -531,6 +550,16 @@ services et son écran.
   en forme (`FormattedText`) que le cœur nettoie et borne, gardé en entier dans une colonne `jsonb`. `ChangeWishNote` dit quelle version l'appelant a
   lue : si un autre membre l'a changée depuis, rien n'est écrit et l'écran montre les deux textes. L'écran l'affiche avec
   ses propres composants ; Tiptap ne sert qu'à la saisie, et seulement une fois l'éditeur ouvert.
+- **Les images d'une envie** ([spec](../specs/projet-images-et-pieces-jointes.md), première tranche ;
+  [ADR-0023](../adr/0023-stockage-des-fichiers.md)) : une envie porte ce qu'on sait de ses images (`WishImages`, dix
+  `WishImage` au plus) ; leurs fichiers (`WishImageFiles` : la grande et la vignette) sont dans une table à part, que seul
+  `GetWishImage` lit. L'écran réduit l'image et la redessine en WebP (`prepareImage.ts`), ce qui en retire la date et le
+  lieu. Le serveur ne la dessine jamais : `WebPFile` lit sa structure et refuse toute partie qui ne sert pas à la dessiner.
+  Le cinquième port (`IWishImageRepository`) compte les images et pèse les fichiers du voyage (`TripFileVolume`, 500 Mo)
+  **sous le verrou du voyage**. Une même image envoyée deux fois se reconnaît à son empreinte. L'écran garde les images lues
+  en mémoire, jamais sur le poste, et les envoie l'une après l'autre (`useImageUploads.ts`) ; le processus principal laisse
+  deux minutes à ces appels, au lieu de trente secondes. Essayé dans Electron, sous la même politique de sécurité : une photo
+  de téléphone de 12 mégapixels part redressée, sans information cachée, et pèse environ 100 Ko.
 - **Rien n'est mis en attente**, même quand le poste est hors réseau : `AppProviders` règle TanStack Query pour que tout
   appel parte et échoue aussitôt (`networkMode: 'always'`), au lieu d'être retenu puis envoyé au retour du réseau.
 

@@ -1,8 +1,9 @@
 // The wishes of a trip, as a board: a column for each status, ordered by what the members think. Any member notes
 // wishes, changes them, moves them along their path, gives their opinion, asks and answers questions about them, puts
-// them on the map, says when and for how long, links them to web pages, attaches them to a place, their destination, and
-// deletes them (specs docs/specs/projet-envies.md, docs/specs/projet-tableau-et-avis-des-envies.md,
-// docs/specs/projet-parcours-de-l-ebauche.md and docs/specs/projet-details-d-une-envie.md).
+// them on the map, says when and for how long, links them to web pages, adds images, attaches them to a place, their
+// destination, and deletes them (specs docs/specs/projet-envies.md, docs/specs/projet-tableau-et-avis-des-envies.md,
+// docs/specs/projet-parcours-de-l-ebauche.md, docs/specs/projet-details-d-une-envie.md and
+// docs/specs/projet-images-et-pieces-jointes.md).
 import { Body1, Field, makeStyles, Select, Spinner, Title2, tokens } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import { useRef, useState } from 'react';
@@ -22,6 +23,7 @@ import { useTripsStyles } from './styles';
 import { useReturnToWish } from './useReturnToWish';
 import { WishBoardColumn } from './WishBoardColumn';
 import { WishCard } from './WishCard';
+import { WishImagesDialog } from './WishImagesDialog';
 import { WishLinksDialog } from './WishLinksDialog';
 import { WishQuestionsDialog } from './WishQuestionsDialog';
 import { WishesMap } from './WishesMap';
@@ -73,8 +75,8 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
   const { l10n } = useLocalization();
   const board = useWishBoard(tripId);
   const arrange = useArrangeWish(tripId);
-  // The wishes being changed, judged, asked about, annotated, placed, timed, linked, deleted and moved, as they were
-  // then. Apart: the others leave alone what is typed in the form.
+  // The wishes being changed, judged, asked about, annotated, placed, timed, linked, illustrated, deleted and moved, as
+  // they were then. Apart: the others leave alone what is typed in the form.
   const [changing, setChanging] = useState<Wish>();
   const [judging, setJudging] = useState<Wish>();
   const [questioning, setQuestioning] = useState<Wish>();
@@ -82,6 +84,7 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
   const [placing, setPlacing] = useState<Wish>();
   const [timing, setTiming] = useState<Wish>();
   const [linking, setLinking] = useState<Wish>();
+  const [illustrating, setIllustrating] = useState<Wish>();
   const [deleting, setDeleting] = useState<Deletion>();
   const [confirming, setConfirming] = useState<MoveToConfirm>();
   // Why the last move failed, until something else succeeds. Apart from the mutation, which may still be running then.
@@ -93,7 +96,7 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
   const draggedTo = useRef<readonly WishStatus[]>([]);
   const returnToWish = useReturnToWish();
 
-  const columns = board.data ?? [];
+  const columns = board.data?.columns ?? [];
   const all = columns.flatMap((column) => column.wishes);
   const destinations = all.filter((wish) => wish.kind === WishKind.DESTINATION);
   const findWish = (wishId: string) => all.find((wish) => wish.wishId === wishId);
@@ -261,6 +264,9 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
                     onOpenLinks={() => {
                       setLinking(wish);
                     }}
+                    onOpenImages={() => {
+                      setIllustrating(wish);
+                    }}
                     onChange={() => {
                       startChange(wish);
                     }}
@@ -360,6 +366,18 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
           onClose={() => {
             setLinking(undefined);
             returnToWish(linking.wishId);
+          }}
+        />
+      )}
+      {illustrating !== undefined && (
+        <WishImagesDialog
+          wish={findWish(illustrating.wishId) ?? illustrating}
+          fileVolume={board.data?.fileVolume}
+          readError={board.error}
+          onReadAgain={() => void board.refetch()}
+          onClose={() => {
+            setIllustrating(undefined);
+            returnToWish(illustrating.wishId);
           }}
         />
       )}

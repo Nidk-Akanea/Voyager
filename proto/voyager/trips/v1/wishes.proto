@@ -5,6 +5,7 @@ package voyager.trips.v1;
 import "google/protobuf/timestamp.proto";
 import "google/type/latlng.proto";
 import "voyager/trips/v1/formatted_text.proto";
+import "voyager/trips/v1/wish_images.proto";
 import "voyager/trips/v1/wish_links.proto";
 import "voyager/trips/v1/wish_questions.proto";
 
@@ -12,8 +13,8 @@ option csharp_namespace = "Voyager.Contracts.Trips.V1";
 
 // The wishes of a trip (spec docs/specs/projet-envies.md): what the group would like to do, noted then refined. Their
 // status and the opinions of the members come from their board (wish_board.proto), their questions from
-// wish_questions.proto, their links from wish_links.proto. The server runs the rules of the core and checks, at each
-// call, that the caller is a member of the group of the trip.
+// wish_questions.proto, their links from wish_links.proto, their images from wish_images.proto. The server runs the
+// rules of the core and checks, at each call, that the caller is a member of the group of the trip.
 //
 // Refusals work as those of trips.proto (google.rpc.ErrorInfo of the domain "voyager", UNAVAILABLE), with these reasons:
 // - INVALID_ARGUMENT for a field that is refused, with its field in the metadata "field": TEXT_REQUIRED, TEXT_TOO_LONG,
@@ -271,6 +272,8 @@ message Wish {
   FormattedText formatted_note = 21;
   // How many times the note changed: ChangeWishNote sends it back.
   int32 note_version = 22;
+  // Images, 10 at most, in the order they were added, without their content. WishImageService changes them.
+  repeated WishImage images = 23;
 }
 
 // What a member types about a wish. The text is cleaned of spaces at both ends and of control and bidirectional

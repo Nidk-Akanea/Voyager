@@ -22,6 +22,8 @@ internal sealed class WishRow
 
     public Guid Id { get; set; }
 
+    public List<WishImageRow> Images { get; } = [];
+
     public WishKind Kind { get; set; }
 
     /// <summary>The latitude of its position; null, with the longitude, for none.</summary>

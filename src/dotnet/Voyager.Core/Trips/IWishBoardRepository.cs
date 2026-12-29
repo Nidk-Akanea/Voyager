@@ -7,7 +7,7 @@ namespace Voyager.Core.Trips;
 /// the questions, and <see cref="IWishRepository"/> what the wishes say; it gives them back with their whole standing.
 /// </summary>
 /// <remarks>
-/// The same promises as <see cref="IWishRepository"/>: the changes of the wishes of one trip, those of the four ports
+/// The same promises as <see cref="IWishRepository"/>: the changes of the wishes of one trip, those of the five ports
 /// together, are applied one after the other. Two opinions sent at the same time cannot both pass a limit that only
 /// leaves room for one. A change of standing touches nothing else, and no other change touches the standing. Deleting a
 /// wish deletes its opinions.

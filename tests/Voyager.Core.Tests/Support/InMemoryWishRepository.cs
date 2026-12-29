@@ -6,14 +6,15 @@ namespace Voyager.Core.Tests.Support;
 /// <summary>
 /// The wishes of the test, as the port promises: one list for all trips, whose order gives the order of each list (the
 /// main list of a trip, the list of each destination), and changes that keep a wish attached only to a destination.
-/// It keeps the standing of the wishes too: the four ports share their promises.
+/// It keeps the standing of the wishes too: the five ports share their promises.
 /// </summary>
 /// <param name="trips">The trips of the same test: a wish is kept only in one of them.</param>
 internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
-    : IWishRepository, IWishBoardRepository, IWishQuestionRepository, IWishLinkRepository
+    : IWishRepository, IWishBoardRepository, IWishQuestionRepository, IWishLinkRepository, IWishImageRepository
 {
     #region Fields
 
+    private readonly Dictionary<WishImageId, WishImageFiles> _files = [];
     private readonly List<Wish> _wishes = [];
 
     #endregion Fields
@@ -32,6 +33,38 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
     #region Public Methods
 
     public void Add(Wish wish) => _wishes.Add(wish);
+
+    public async Task<Result<Unit>> AddAsync(
+        WishId wish,
+        WishImage image,
+        WishImageFiles files,
+        CancellationToken cancellationToken)
+    {
+        await OtherMemberAsync();
+        if (Find(wish) is not { } found)
+        {
+            return Result.Failure<Unit>(TripsErrors.WishNotFound);
+        }
+
+        var volume = TripFileVolume.Of(_wishes.Where(other => other.TripId == found.TripId));
+        var added = found.Images.Add(image, volume);
+        if (added.IsFailure)
+        {
+            return Result.Failure<Unit>(added.Error);
+        }
+
+        if (added.Value != found.Images)
+        {
+            if (!_files.TryAdd(image.Id, files))
+            {
+                return Result.Failure<Unit>(TripsErrors.IdAlreadyUsed);
+            }
+
+            Replace(found.WithExtras(found.Extras with { Images = added.Value }));
+        }
+
+        return Result.Success();
+    }
 
     public async Task<bool> AttachAsync(WishId wish, WishId destination, CancellationToken cancellationToken)
     {
@@ -108,6 +141,28 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
         return Result.Success();
     }
 
+    public async Task<Result<Unit>> ChangeAsync(
+        WishId wish,
+        Func<WishImages, Result<WishImages>> change,
+        CancellationToken cancellationToken)
+    {
+        await OtherMemberAsync();
+        if (Find(wish) is not { } found)
+        {
+            return Result.Failure<Unit>(TripsErrors.WishNotFound);
+        }
+
+        var changed = change(found.Images);
+        if (changed.IsFailure)
+        {
+            return Result.Failure<Unit>(changed.Error);
+        }
+
+        Replace(found.WithExtras(found.Extras with { Images = changed.Value }));
+        ForgetFilesOfGoneImages();
+        return Result.Success();
+    }
+
     public async Task<Result<Unit>> ChangeStatusAsync(
         WishId wish,
         Func<Wish, int, Result<WishStatus>> decide,
@@ -156,12 +211,17 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
         {
             _wishes.Remove(wish);
             DetachAllFrom(id);
+            ForgetFilesOfGoneImages();
         }
 
         return Task.CompletedTask;
     }
 
-    public void DeleteTrip(TripId trip) => _wishes.RemoveAll(wish => wish.TripId == trip);
+    public void DeleteTrip(TripId trip)
+    {
+        _wishes.RemoveAll(wish => wish.TripId == trip);
+        ForgetFilesOfGoneImages();
+    }
 
     public Task<Result<Unit>> ChangeNoteAsync(
         WishId wish,
@@ -248,6 +308,16 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
         _wishes.Insert(index, found);
         return true;
     }
+
+    public Task<ReadOnlyMemory<byte>?> ReadAsync(
+        WishId wish,
+        WishImageId image,
+        WishImageSize size,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(
+            Find(wish)?.Images.All.Any(other => other.Id == image) == true && _files.TryGetValue(image, out var files)
+                ? (size == WishImageSize.Thumbnail ? files.Thumbnail : files.Full).Content
+                : (ReadOnlyMemory<byte>?)null);
 
     public Task<bool> TryAddAsync(Wish wish, CancellationToken cancellationToken)
     {
@@ -341,6 +411,15 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
         foreach (var attached in _wishes.Where(wish => wish.DestinationId == destination).ToList())
         {
             PutLast(attached, destination: null);
+        }
+    }
+
+    private void ForgetFilesOfGoneImages()
+    {
+        var kept = _wishes.SelectMany(wish => wish.Images.All).Select(image => image.Id).ToHashSet();
+        foreach (var gone in _files.Keys.Where(id => !kept.Contains(id)).ToList())
+        {
+            _files.Remove(gone);
         }
     }
 

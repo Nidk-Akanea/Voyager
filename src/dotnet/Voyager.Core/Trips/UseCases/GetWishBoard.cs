@@ -4,7 +4,7 @@ namespace Voyager.Core.Trips.UseCases;
 
 /// <summary>
 /// Shows the wishes of a trip as a board, to a member of its group: a column for each status, in each the wishes the
-/// members want the most first, each with how far the group agrees on it.
+/// members want the most first, each with how far the group agrees on it; and how much room its files take.
 /// </summary>
 /// <param name="wishes">Where the wishes are kept.</param>
 /// <param name="trips">Where the trips are kept.</param>
@@ -16,19 +16,21 @@ public sealed class GetWishBoard(IWishRepository wishes, ITripRepository trips, 
     /// <summary>Reads the board.</summary>
     /// <param name="command">Which trip.</param>
     /// <param name="cancellationToken">Stops the work.</param>
-    /// <returns>Every column, even empty, in the order shown; or <see cref="TripsErrors.TripNotFound"/>.</returns>
-    public async Task<Result<IReadOnlyList<WishColumn>>> ExecuteAsync(Command command, CancellationToken cancellationToken)
+    /// <returns>The board; or <see cref="TripsErrors.TripNotFound"/>.</returns>
+    public async Task<Result<WishBoardView>> ExecuteAsync(Command command, CancellationToken cancellationToken)
     {
         var access = await TripAccess.FindVisibleAsync(trips, groups, command.Caller, command.Trip, cancellationToken);
         if (access.IsFailure)
         {
-            return Result.Failure<IReadOnlyList<WishColumn>>(access.Error);
+            return Result.Failure<WishBoardView>(access.Error);
         }
 
         var trip = access.Value;
         var members = await groups.ListMembersAsync(trip.GroupId, cancellationToken);
         var ofTrip = await wishes.ListByTripAsync(trip.Id, cancellationToken);
-        return Result.Success(WishBoard.Arrange(ofTrip, members, trip.AgreementThreshold));
+        return Result.Success(new WishBoardView(
+            WishBoard.Arrange(ofTrip, members, trip.AgreementThreshold),
+            TripFileVolume.Of(ofTrip)));
     }
 
     #endregion Public Methods

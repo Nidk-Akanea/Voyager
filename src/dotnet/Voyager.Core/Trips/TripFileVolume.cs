@@ -1,0 +1,41 @@
+namespace Voyager.Core.Trips;
+
+/// <summary>
+/// What the files of a trip weigh together: the images of its wishes, for now. They are in the database of the server, whose
+/// size has to stay bounded (ADR-0023).
+/// </summary>
+/// <param name="UsedBytes">Their weight.</param>
+public readonly record struct TripFileVolume(long UsedBytes)
+{
+    #region Fields
+
+    /// <summary>The most the files of a trip may weigh: 500 MiB.</summary>
+    public const long MAXIMUM_BYTES = 500L * 1024 * 1024;
+
+    /// <summary>From where the members are told that little room is left: 400 MiB.</summary>
+    public const long WARNING_BYTES = 400L * 1024 * 1024;
+
+    #endregion Fields
+
+    #region Properties
+
+    /// <summary>Whether little room is left.</summary>
+    public bool IsNearlyFull => UsedBytes >= WARNING_BYTES;
+
+    #endregion Properties
+
+    #region Public Methods
+
+    /// <summary>Weighs the files of a trip.</summary>
+    /// <param name="wishes">All its wishes, whatever their status.</param>
+    /// <returns>What they weigh.</returns>
+    public static TripFileVolume Of(IEnumerable<Wish> wishes) =>
+        new(wishes.SelectMany(wish => wish.Images.All).Sum(image => (long)image.ByteCount));
+
+    /// <summary>Whether a file may still be added.</summary>
+    /// <param name="bytes">What it weighs.</param>
+    /// <returns>True when the trip has room for it.</returns>
+    public bool HasRoomFor(long bytes) => UsedBytes + bytes <= MAXIMUM_BYTES;
+
+    #endregion Public Methods
+}

@@ -1,5 +1,5 @@
 // What the screens of the trips say when a call fails: the reason the server gave (trips.proto, wishes.proto,
-// wish_board.proto, wish_questions.proto and wish_links.proto list them), or that the server does not answer.
+// wish_board.proto, wish_questions.proto, wish_links.proto and wish_images.proto list them), or that the server does not answer.
 import { Code, ConnectError, describeServerProblem, refusalReason } from '@voyager/grpc-client';
 
 /** The message of each reason of these contracts the user can do something about. */
@@ -60,6 +60,10 @@ const REASON_MESSAGES: ReadonlyMap<string, string> = new Map([
   ['LINK_NAME_TOO_LONG', 'wishes-refused-link-name-too-long'],
   ['TOO_MANY_LINKS', 'wishes-refused-too-many-links'],
   ['LINK_NOT_FOUND', 'wishes-refused-link-not-found'],
+  ['CAPTION_TOO_LONG', 'wishes-refused-caption-too-long'],
+  ['TOO_MANY_IMAGES', 'wishes-refused-too-many-images'],
+  ['NO_ROOM_LEFT', 'wishes-refused-no-room-left'],
+  ['IMAGE_NOT_FOUND', 'wishes-refused-image-not-found'],
 ]);
 
 /** The message that says why a call about trips, travelers or wishes failed. */
@@ -69,7 +73,8 @@ export function failureMessageId(error: unknown): string {
   if (message !== undefined) {
     return message;
   }
-  // A request over the size the server reads: only an avatar can make one (trips.proto).
+  // A request over the size the server reads: only an avatar can make one (trips.proto), since the app reduces the images
+  // of the wishes.
   if (ConnectError.from(error).code === Code.ResourceExhausted) {
     return 'trips-refused-avatar-too-large';
   }
@@ -107,6 +112,11 @@ export function isStatusChangeNotAllowed(error: unknown): boolean {
 /** Whether the server refused a must-have because the user already has three in the trip. */
 export function isTooManyMustHaves(error: unknown): boolean {
   return refusalReason(error) === 'TOO_MANY_MUST_HAVES';
+}
+
+/** Whether the image is not there, or no longer is. */
+export function isImageNotFound(error: unknown): boolean {
+  return refusalReason(error) === 'IMAGE_NOT_FOUND';
 }
 
 /** Whether another member changed the note since the user read it. */

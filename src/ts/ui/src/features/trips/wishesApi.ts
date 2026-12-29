@@ -37,11 +37,12 @@ export type WishArrangement =
   | { readonly kind: 'attach'; readonly wishId: string; readonly destinationId: string }
   | { readonly kind: 'detach'; readonly wishId: string };
 
-function wishesKey(tripId: string) {
+/** What the screens read about the wishes of a trip. */
+export function wishesKey(tripId: string) {
   return ['wishes', tripId] as const;
 }
 
-/** The columns of the board of a trip, with their wishes, in the order they are shown. */
+/** The board of a trip: its columns, with their wishes, in the order they are shown, and what their files weigh. */
 export function useWishBoard(tripId: string) {
   const { clients } = useAppContext();
   const queryClient = useQueryClient();
@@ -49,7 +50,7 @@ export function useWishBoard(tripId: string) {
     queryKey: wishesKey(tripId),
     queryFn: async ({ signal }) => {
       try {
-        return (await clients.wishBoard.getWishBoard({ tripId }, { signal })).columns;
+        return await clients.wishBoard.getWishBoard({ tripId }, { signal });
       } catch (error) {
         // Deleted by another member: the screen of the trip reads it again, and says so.
         if (isTripNotFound(error)) {
