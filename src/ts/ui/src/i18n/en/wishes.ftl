@@ -200,7 +200,7 @@ wishes-images-title = Images of “{ $text }”
 wishes-images-intro = Ten images at most. The whole group will see them: add no identity document and no bank document.
 wishes-images-nearly-full = Little room is left: the images of this trip take { $used } MB out of { $maximum } MB. Once it is full, no more can be added.
 wishes-images-add = Add images
-wishes-images-add-hint = JPEG, PNG or WebP files, 50 MB each at most. You can also paste a copied image (Ctrl + V). Each image is reduced before it is sent, without the date nor the place of the photo. Voyager does not keep the original: keep it yourself.
+wishes-images-add-hint = JPEG, PNG or WebP files, 50 MB each at most. You can also paste a copied image (Ctrl + V). Each image is reduced before it is sent, without the date or the place of the photo. Voyager does not keep the original: keep it yourself.
 wishes-images-uploads = Images being added
 wishes-image-pasted = Pasted image
 wishes-image-waiting = Waiting
@@ -227,7 +227,7 @@ wishes-image-remove-confirm = Remove
 wishes-image-refused-too-heavy = This file is larger than 50 MB.
 wishes-image-refused-heic = This photo is in the HEIC format of the iPhone, which Voyager cannot read. To get it as a JPEG: on the iPhone, choose Settings, Camera, Formats, “Most Compatible” before you take it; or open it on your computer and save it as a JPEG.
 wishes-image-refused-not-accepted = This file is not a JPEG, PNG or WebP image.
-wishes-image-refused-unreadable = This image cannot be read: it is damaged, or its dimensions are beyond measure.
+wishes-image-refused-unreadable = This image cannot be read: it is damaged, or its dimensions are far too large.
 
 wishes-written-by = { $author }, on { $date }
 wishes-written-by-edited = { $author }, on { $date } (edited)

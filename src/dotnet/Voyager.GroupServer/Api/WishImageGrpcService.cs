@@ -39,7 +39,7 @@ public sealed partial class WishImageGrpcService(
             request.Image.Memory,
             request.Thumbnail.Memory);
         Refusal.ValueOrThrow(await addWishImage.ExecuteAsync(command, context.CancellationToken));
-        LogAdded(logger, command.Id.Value, command.Wish.Value, command.Image.Length);
+        LogAdded(logger, command.Id.Value, command.Wish.Value, command.Image.Length + command.Thumbnail.Length);
         return new AddWishImageResponse();
     }
 
@@ -90,7 +90,9 @@ public sealed partial class WishImageGrpcService(
 
     #region Private Methods
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Image {ImageId} of {ByteCount} bytes added to wish {WishId}")]
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Image {ImageId} added to wish {WishId}, {ByteCount} bytes with its thumbnail")]
     private static partial void LogAdded(ILogger logger, Guid imageId, Guid wishId, int byteCount);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Caption of image {ImageId} changed on wish {WishId}")]

@@ -53,10 +53,10 @@ export function WishImagesDialog({ wish, fileVolume, readError, onReadAgain, onC
   const unsent = useRef(false);
   const { list, closeButton, returnTo } = useReturnToItem(wish.images);
 
-  const shown = wish.images.find(({ imageId }) => imageId === opened?.imageId) ?? opened;
+  const present = wish.images.find(({ imageId }) => imageId === opened?.imageId);
+  const shown = present ?? opened;
   // While the user removes it, it is no surprise.
-  const isGone =
-    shown !== undefined && !change.isPending && !wish.images.some(({ imageId }) => imageId === shown.imageId);
+  const isGone = shown !== undefined && present === undefined && !change.isPending;
   const stopDraft = () => {
     unsent.current = false;
     setDraft(undefined);

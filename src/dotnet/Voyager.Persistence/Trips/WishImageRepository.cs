@@ -89,6 +89,8 @@ public sealed class WishImageRepository(VoyagerDbContext database) : IWishImageR
             .Where(file => database.WishImages.Any(row => row.Id == file.ImageId && row.WishId == wish.Value))
             .Select(file => file.Content)
             .SingleOrDefaultAsync(cancellationToken);
+
+        // Without the cast, no file would become an empty one: a null array converts to an empty memory.
         return content is null ? null : (ReadOnlyMemory<byte>?)content;
     }
 

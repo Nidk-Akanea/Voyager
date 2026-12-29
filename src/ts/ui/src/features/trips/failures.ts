@@ -1,5 +1,6 @@
 // What the screens of the trips say when a call fails: the reason the server gave (trips.proto, wishes.proto,
-// wish_board.proto, wish_questions.proto, wish_links.proto and wish_images.proto list them), or that the server does not answer.
+// wish_board.proto, wish_questions.proto, wish_links.proto and wish_images.proto list them), or that the server does not
+// answer.
 import { Code, ConnectError, describeServerProblem, refusalReason } from '@voyager/grpc-client';
 
 /** The message of each reason of these contracts the user can do something about. */

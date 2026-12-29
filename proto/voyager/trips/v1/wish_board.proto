@@ -8,7 +8,8 @@ option csharp_namespace = "Voyager.Contracts.Trips.V1";
 
 // The board of the wishes of a trip (specs docs/specs/projet-tableau-et-avis-des-envies.md,
 // docs/specs/projet-parcours-de-l-ebauche.md and docs/specs/projet-images-et-pieces-jointes.md): where the group stands
-// about each wish, what its members think of it, and the room the files of the trip take. The server checks, at each call, that the caller is a member of the group of the trip.
+// about each wish, what its members think of it, and the room the files of the trip take. The server checks, at each
+// call, that the caller is a member of the group of the trip.
 //
 // Refusals work as those of trips.proto (google.rpc.ErrorInfo of the domain "voyager", UNAVAILABLE), with these reasons:
 // - INVALID_ARGUMENT for a field that is refused, with its field in the metadata "field": STATUS_MALFORMED and

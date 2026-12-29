@@ -6,6 +6,9 @@ export interface ImageDimensions {
   readonly height: number;
 }
 
+// The first bytes of a JPEG file, before its first part, and of a PNG file.
+const JPEG_SIGNATURE = 0xffd8;
+const PNG_SIGNATURE = 0x89504e47;
 // Far enough for the dimensions of a PNG or a WebP file.
 const HEADER_BYTES = 30;
 // A photo has a few dozen parts before its dimensions. Past that, the file is no photo.
@@ -18,13 +21,13 @@ const isJpegFrame = (marker: number) => marker >= 0xc0 && marker <= 0xcf && ![0x
 /** The dimensions of the file; undefined when it does not say them where it should. */
 export async function readImageDimensions(file: Blob): Promise<ImageDimensions | undefined> {
   const header = await read(file, 0, HEADER_BYTES);
-  if (header.byteLength >= 2 && header.getUint16(0) === 0xffd8) {
+  if (header.byteLength >= 2 && header.getUint16(0) === JPEG_SIGNATURE) {
     return readJpeg(file);
   }
   if (header.byteLength < HEADER_BYTES) {
     return undefined;
   }
-  return header.getUint32(0) === 0x89504e47
+  return header.getUint32(0) === PNG_SIGNATURE
     ? { width: header.getUint32(16), height: header.getUint32(20) }
     : readWebP(header);
 }

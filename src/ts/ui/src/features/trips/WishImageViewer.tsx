@@ -5,7 +5,6 @@ import {
   Button,
   Caption1,
   makeStyles,
-  mergeClasses,
   MessageBar,
   MessageBarBody,
   Spinner,
@@ -173,7 +172,7 @@ export function WishImageViewer({
         </>
       )}
       {(draft === undefined || isGone) && (
-        <div className={mergeClasses(shared.row)}>
+        <div className={shared.row}>
           <Button size="small" onClick={onBack}>
             {l10n.getString('wishes-image-back')}
           </Button>

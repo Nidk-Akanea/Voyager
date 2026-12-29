@@ -38,7 +38,7 @@ interface Work {
   readonly file: Blob;
   /** Kept after a failure: the same image is sent again. */
   prepared?: PreparedImage;
-  abort: AbortController;
+  readonly abort: AbortController;
 }
 
 /** Everything still on its way is given up when the screen goes. */

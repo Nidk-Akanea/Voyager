@@ -132,10 +132,13 @@ public readonly record struct WebPFile(WebPFileKind Kind, int Width, int Height)
         return ((int)(bits & SIDE_MASK) + 1, (int)((bits >> 14) & SIDE_MASK) + 1);
     }
 
-    // Three bytes that describe the frame, a signature of three, then 14 bits for each side.
+    // Three bytes that describe the frame, whose first bit is 0 for an image that needs no other one, a signature of three,
+    // then 14 bits for each side.
     private static (int Width, int Height)? ReadLossy(ReadOnlySpan<byte> part)
     {
-        if (part.Length < LOSSY_HEADER_BYTES || (part[0] & 1) != 0 || !part[3..6].SequenceEqual((ReadOnlySpan<byte>)[0x9D, 0x01, 0x2A]))
+        if (part.Length < LOSSY_HEADER_BYTES
+            || (part[0] & 1) != 0
+            || !part[3..6].SequenceEqual((ReadOnlySpan<byte>)[0x9D, 0x01, 0x2A]))
         {
             return null;
         }
