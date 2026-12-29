@@ -65,7 +65,7 @@ export function WishLinksDialog({ wish, readError, onReadAgain, onClose }: WishL
       onReadAgain={onReadAgain}
       pending={change.isPending}
       hasUnsent={() => unsent.current.link || unsent.current.draft}
-      onCancelRemoval={
+      onStepBack={
         draft?.kind === 'remove'
           ? () => {
               cancelDraft(draft.link.linkId);

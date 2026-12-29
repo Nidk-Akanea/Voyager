@@ -68,7 +68,7 @@ export function WishQuestionsDialog({ wish, readError, onReadAgain, onClose }: W
       onReadAgain={onReadAgain}
       pending={change.isPending}
       hasUnsent={() => unsent.current.question || unsent.current.draft}
-      onCancelRemoval={
+      onStepBack={
         draft !== undefined && isDeletion(draft)
           ? () => {
               cancelDraft(draft.question.questionId);

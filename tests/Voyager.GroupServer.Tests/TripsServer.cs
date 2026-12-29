@@ -80,12 +80,14 @@ internal sealed class TripsServer : IDisposable
                 services.AddSingleton<IWishBoardRepository>(_wishes);
                 services.AddSingleton<IWishQuestionRepository>(_wishes);
                 services.AddSingleton<IWishLinkRepository>(_wishes);
+                services.AddSingleton<IWishImageRepository>(_wishes);
             });
         _channel = _factory.CreateChannel();
         Travelers = new TravelerService.TravelerServiceClient(_channel);
         Trips = new TripService.TripServiceClient(_channel);
         Wishes = new WishService.WishServiceClient(_channel);
         WishBoard = new WishBoardService.WishBoardServiceClient(_channel);
+        WishImages = new WishImageService.WishImageServiceClient(_channel);
         WishLinks = new WishLinkService.WishLinkServiceClient(_channel);
         WishQuestions = new WishQuestionService.WishQuestionServiceClient(_channel);
     }
@@ -105,6 +107,9 @@ internal sealed class TripsServer : IDisposable
 
     /// <summary>The client of the board of the wishes.</summary>
     public WishBoardService.WishBoardServiceClient WishBoard { get; }
+
+    /// <summary>The client of the images of the wishes.</summary>
+    public WishImageService.WishImageServiceClient WishImages { get; }
 
     /// <summary>The client of the links of the wishes.</summary>
     public WishLinkService.WishLinkServiceClient WishLinks { get; }

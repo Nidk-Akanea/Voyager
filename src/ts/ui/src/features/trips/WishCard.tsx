@@ -63,6 +63,7 @@ export interface WishCardProps extends WishMenuItemsProps {
   readonly onOpenPosition: () => void;
   readonly onOpenTiming: () => void;
   readonly onOpenLinks: () => void;
+  readonly onOpenImages: () => void;
   readonly onChange: () => void;
 }
 
@@ -80,6 +81,7 @@ export function WishCard({
   onOpenPosition,
   onOpenTiming,
   onOpenLinks,
+  onOpenImages,
   onChange,
   onDelete,
 }: WishCardProps) {
@@ -155,6 +157,12 @@ export function WishCard({
         <Button size="small" onClick={onOpenLinks}>
           {l10n.getString(wish.links.length === 0 ? 'wishes-links-none-yet' : 'wishes-links-count', {
             count: wish.links.length,
+          })}
+        </Button>
+        {/* How many, without showing any: the board stays easy to read. */}
+        <Button size="small" onClick={onOpenImages}>
+          {l10n.getString(wish.images.length === 0 ? 'wishes-images-none-yet' : 'wishes-images-count', {
+            count: wish.images.length,
           })}
         </Button>
         <Button size="small" id={changeButtonId(wish.wishId)} onClick={onChange}>

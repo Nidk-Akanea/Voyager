@@ -13,6 +13,7 @@
   <ItemGroup>
     <Compile Include="..\Voyager.Core.Tests\Contracts\*.cs" LinkBase="Contracts" />
     <Compile Include="..\Voyager.Core.Tests\Support\ResultAssertions.cs" LinkBase="Contracts" />
+    <Compile Include="..\Voyager.Core.Tests\Support\WebPBuilder.cs" LinkBase="Contracts" />
   </ItemGroup>
 
 </Project>

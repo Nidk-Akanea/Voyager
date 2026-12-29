@@ -66,7 +66,7 @@ public sealed class Wish
     /// <summary>The destination the wish is attached to, a wish of the type place; null when it is in the main list.</summary>
     public WishId? DestinationId { get; }
 
-    /// <summary>What the group added to it: its position, its period and duration, its links.</summary>
+    /// <summary>What the group added to it: its note, its position, its period and duration, its links, its images.</summary>
     public WishExtras Extras { get; }
 
     /// <summary>The identifier of the wish.</summary>
@@ -74,6 +74,9 @@ public sealed class Wish
 
     /// <summary>The type.</summary>
     public WishKind Kind { get; }
+
+    /// <summary>What is known of the images the members added; their files are kept apart.</summary>
+    public WishImages Images => Extras.Images;
 
     /// <summary>The links to web pages the members added.</summary>
     public WishLinks Links => Extras.Links;
@@ -245,7 +248,7 @@ public sealed class Wish
     }
 
     /// <summary>Changes what the group added to the wish.</summary>
-    /// <param name="extras">The new note, position, period, duration and links, which its type allows.</param>
+    /// <param name="extras">The new note, position, period, duration, links and images, which its type allows.</param>
     /// <returns>The wish, changed.</returns>
     public Wish WithExtras(WishExtras extras) =>
         Restore(Id, TripId, AuthorId, CreatedAt, new WishDetails(Text, Kind), DestinationId, extras, Standing);

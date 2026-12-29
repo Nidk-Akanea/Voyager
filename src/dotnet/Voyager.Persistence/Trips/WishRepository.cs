@@ -200,7 +200,7 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
 
     #region Private Methods
 
-    // All but the links, which have their own table.
+    // All but the links and the images, which have their own tables.
     private static void SetExtras(UpdateSettersBuilder<WishRow> changes, WishExtras extras)
     {
         var (note, version) = (FormattedTextJson.Write(extras.Note.Text), extras.Note.Version);

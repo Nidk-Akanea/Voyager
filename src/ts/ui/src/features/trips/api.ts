@@ -8,6 +8,7 @@ import { AvatarFormat, TravelerDetailsSchema, type Traveler, type TravelerDetail
 
 import { useAppContext } from '../../app/appContext';
 import { fromInputValue } from './calendarDate';
+import { dataUrl } from './dataUrl';
 
 /**
  * The largest avatar the server accepts. Must match Avatar.MAXIMUM_BYTES in src/dotnet/Voyager.Core/Trips/Avatar.cs:
@@ -119,7 +120,8 @@ export function useAvatar(traveler: Traveler) {
     refetchOnWindowFocus: false,
     queryFn: async ({ signal }) => {
       const avatar = await clients.travelers.getTravelerAvatar({ travelerId: traveler.travelerId }, { signal });
-      return dataUrl(avatar.content, avatar.format);
+      const mediaType = MEDIA_TYPES.get(avatar.format);
+      return mediaType === undefined ? undefined : dataUrl(avatar.content, mediaType);
     },
   });
 }
@@ -129,21 +131,6 @@ const MEDIA_TYPES: ReadonlyMap<AvatarFormat, string> = new Map([
   [AvatarFormat.JPEG, 'image/jpeg'],
   [AvatarFormat.WEBP, 'image/webp'],
 ]);
-// Bytes turned into characters at a time: enough to go fast, few enough for the arguments of a call.
-const ENCODING_CHUNK = 0x8000;
-
-// A data: address, which the page allows for images (src/ts/desktop/src/main/contentSecurityPolicy.ts).
-function dataUrl(content: Uint8Array, format: AvatarFormat): string | undefined {
-  const mediaType = MEDIA_TYPES.get(format);
-  if (mediaType === undefined) {
-    return undefined;
-  }
-  let binary = '';
-  for (let start = 0; start < content.length; start += ENCODING_CHUNK) {
-    binary += String.fromCharCode(...content.subarray(start, start + ENCODING_CHUNK));
-  }
-  return `data:${mediaType};base64,${btoa(binary)}`;
-}
 
 /** The trips a traveler of the user is in, for the warning before deleting it. */
 export function useTripsOfTraveler(travelerId: string) {

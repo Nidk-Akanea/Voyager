@@ -7,9 +7,10 @@ using Voyager.Core.Trips;
 namespace Voyager.Persistence.Trips;
 
 /// <summary>
-/// What the repositories of the wishes share: reading them with their links and their standing, and changing them one
-/// change after the other. Each change is a transaction that locks the trip first: the changes of the wishes of one trip
-/// wait for each other, whichever repository makes them, and each one sees what the previous one wrote.
+/// What the repositories of the wishes share: reading them with their links, their images and their standing, and
+/// changing them one change after the other. Each change is a transaction that locks the trip first: the changes of the
+/// wishes of one trip wait for each other, whichever repository makes them, and each one sees what the previous one
+/// wrote.
 /// </summary>
 /// <param name="database">The database of the request.</param>
 internal sealed class WishTable(VoyagerDbContext database)
@@ -49,7 +50,7 @@ internal sealed class WishTable(VoyagerDbContext database)
         return true;
     }
 
-    /// <summary>Finds a wish, with its links and its standing.</summary>
+    /// <summary>Finds a wish, with its links, its images and its standing.</summary>
     /// <param name="id">The wish.</param>
     /// <param name="cancellationToken">Stops the reading.</param>
     /// <returns>The wish, or null when there is none.</returns>
@@ -59,7 +60,7 @@ internal sealed class WishTable(VoyagerDbContext database)
         return rows is [var row] ? TripsMapping.ToWish(row) : null;
     }
 
-    /// <summary>Lists the wishes of a trip, with their links and their standing.</summary>
+    /// <summary>Lists the wishes of a trip, with their links, their images and their standing.</summary>
     /// <param name="trip">The trip.</param>
     /// <param name="cancellationToken">Stops the reading.</param>
     /// <returns>The wishes, each list in its order.</returns>
@@ -106,6 +107,7 @@ internal sealed class WishTable(VoyagerDbContext database)
             .AsNoTracking()
             .AsSplitQuery()
             .Include(row => row.Links)
+            .Include(row => row.Images)
             .Include(row => row.Opinions)
             .Include(row => row.Questions)
             .ThenInclude(question => question.Answers);

@@ -10,13 +10,14 @@ namespace Voyager.Core.Trips;
 /// <param name="Position">Where it is; null when the group did not say, or when its type has no position.</param>
 /// <param name="Timing">When and for how long; <see cref="WishTiming.None"/> for a type that has none.</param>
 /// <param name="Links">The links to web pages.</param>
+/// <param name="Images">What is known of the images, without their files.</param>
 /// <remarks>Personal data: the text of a record would write the position.</remarks>
-public sealed record WishExtras(WishNote Note, GeoPoint? Position, WishTiming Timing, WishLinks Links)
+public sealed record WishExtras(WishNote Note, GeoPoint? Position, WishTiming Timing, WishLinks Links, WishImages Images)
 {
     #region Fields
 
     /// <summary>What a new wish has: nothing.</summary>
-    public static readonly WishExtras None = new(WishNote.None, null, WishTiming.None, WishLinks.None);
+    public static readonly WishExtras None = new(WishNote.None, null, WishTiming.None, WishLinks.None, WishImages.None);
 
     #endregion Fields
 

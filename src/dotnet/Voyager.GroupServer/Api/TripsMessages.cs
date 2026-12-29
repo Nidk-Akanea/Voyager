@@ -19,6 +19,8 @@ using CoreWishConcernKind = Voyager.Core.Trips.WishConcernKind;
 using CoreWishDetails = Voyager.Core.Trips.WishDetails;
 using CoreWishDuration = Voyager.Core.Trips.WishDuration;
 using CoreWishDurationKind = Voyager.Core.Trips.WishDurationKind;
+using CoreWishImage = Voyager.Core.Trips.WishImage;
+using CoreWishImageSize = Voyager.Core.Trips.WishImageSize;
 using CoreWishKind = Voyager.Core.Trips.WishKind;
 using CoreWishLink = Voyager.Core.Trips.WishLink;
 using CoreWishOpinion = Voyager.Core.Trips.WishOpinion;
@@ -40,6 +42,8 @@ using WireWishConcernKind = Voyager.Contracts.Trips.V1.WishConcernKind;
 using WireWishDetails = Voyager.Contracts.Trips.V1.WishDetails;
 using WireWishDuration = Voyager.Contracts.Trips.V1.WishDuration;
 using WireWishDurationKind = Voyager.Contracts.Trips.V1.WishDurationKind;
+using WireWishImage = Voyager.Contracts.Trips.V1.WishImage;
+using WireWishImageSize = Voyager.Contracts.Trips.V1.WishImageSize;
 using WireWishKind = Voyager.Contracts.Trips.V1.WishKind;
 using WireWishLink = Voyager.Contracts.Trips.V1.WishLink;
 using WireWishOpinion = Voyager.Contracts.Trips.V1.WishOpinion;
@@ -66,7 +70,7 @@ internal static class TripsMessages
 
     #region Public Methods
 
-    /// <summary>The identifier of a traveler, a trip, a wish, a question, an answer or a link to create.</summary>
+    /// <summary>The identifier of a traveler, a trip, a wish, a question, an answer, a link or an image to create.</summary>
     /// <param name="text">The identifier the app made.</param>
     /// <returns>The UUID; empty for an empty text, which the core refuses as required.</returns>
     /// <exception cref="Grpc.Core.RpcException">INVALID_ARGUMENT, <c>ID_MALFORMED</c>: not a UUID.</exception>
@@ -122,6 +126,13 @@ internal static class TripsMessages
     /// <exception cref="Grpc.Core.RpcException">NOT_FOUND, <c>LINK_NOT_FOUND</c>: not a UUID, so no link.</exception>
     public static WishLinkId Link(string text) =>
         Guid.TryParseExact(text, UUID_FORMAT, out var id) ? new WishLinkId(id) : throw Refusal.From(TripsErrors.LinkNotFound);
+
+    /// <summary>An image the request names.</summary>
+    /// <param name="text">The identifier.</param>
+    /// <returns>The image.</returns>
+    /// <exception cref="Grpc.Core.RpcException">NOT_FOUND, <c>IMAGE_NOT_FOUND</c>: not a UUID, so no image.</exception>
+    public static WishImageId Image(string text) =>
+        Guid.TryParseExact(text, UUID_FORMAT, out var id) ? new WishImageId(id) : throw Refusal.From(TripsErrors.ImageNotFound);
 
     /// <summary>A traveler the request names.</summary>
     /// <param name="text">The identifier.</param>
@@ -204,6 +215,18 @@ internal static class TripsMessages
         WireWishOpinionLevel.LoveIt => CoreWishOpinionLevel.LoveIt,
         WireWishOpinionLevel.MustHave => CoreWishOpinionLevel.MustHave,
         _ => throw Malformed(TripsErrors.OPINION_FIELD),
+    };
+
+    /// <summary>The version of an image the app asks for.</summary>
+    /// <param name="size">The version of the request.</param>
+    /// <returns>The version.</returns>
+    /// <exception cref="Grpc.Core.RpcException">INVALID_ARGUMENT, <c>SIZE_MALFORMED</c>: none, or one the server does
+    /// not know.</exception>
+    public static CoreWishImageSize ToCore(WireWishImageSize size) => size switch
+    {
+        WireWishImageSize.Full => CoreWishImageSize.Full,
+        WireWishImageSize.Thumbnail => CoreWishImageSize.Thumbnail,
+        _ => throw Malformed(TripsErrors.SIZE_FIELD),
     };
 
     /// <summary>The avatar a creation gives.</summary>
@@ -291,6 +314,7 @@ internal static class TripsMessages
         Questions = { wish.Standing.Questions.Select(question => ToMessage(question, caller, displayNameOf)) },
         Concerns = { wish.Standing.Concerns.Select(concern => ToMessage(concern, caller, displayNameOf)) },
         Links = { wish.Links.All.Select(link => ToMessage(link, caller, displayNameOf)) },
+        Images = { wish.Images.All.Select(image => ToMessage(image, caller, displayNameOf)) },
         Position = wish.Position is { } position ? GeoMessages.ToMessage(position) : null,
         Period = wish.Timing.Period is { } period ? ToMessage(period) : null,
         Duration = wish.Timing.Duration is { } duration ? ToMessage(duration) : null,
@@ -395,6 +419,17 @@ internal static class TripsMessages
         AddedByMe = link.AuthorId == caller,
         AuthorName = displayNameOf(link.AuthorId),
         AddedAt = Timestamp.FromDateTimeOffset(link.CreatedAt.ToDateTimeOffset()),
+    };
+
+    private static WireWishImage ToMessage(CoreWishImage image, UserId caller, Func<UserId, string> displayNameOf) => new()
+    {
+        ImageId = ToText(image.Id.Value),
+        Caption = image.Caption ?? string.Empty,
+        Width = image.Width,
+        Height = image.Height,
+        AddedByMe = image.AuthorId == caller,
+        AuthorName = displayNameOf(image.AuthorId),
+        AddedAt = Timestamp.FromDateTimeOffset(image.CreatedAt.ToDateTimeOffset()),
     };
 
     private static WireWishConcern ToMessage(CoreWishConcern concern, UserId caller, Func<UserId, string> displayNameOf) => new()

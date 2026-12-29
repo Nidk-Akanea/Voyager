@@ -15,6 +15,7 @@ import {
   type Traveler,
   type TravelerDetails,
   type Trip,
+  type TripFileVolume,
   type VoyagerClients,
 } from '@voyager/grpc-client';
 
@@ -56,6 +57,8 @@ export interface FakeTripsServer {
   readonly trips: StoredTrip[];
   /** How many members the group has. */
   memberCount: number;
+  /** What the files of any trip weigh; nothing said unless the test does. */
+  fileVolume?: TripFileVolume;
   /** From the oldest. */
   readonly wishes: StoredWish[];
   readonly maps: FakeMaps;
@@ -164,10 +167,11 @@ export function fakeTripsServer(): FakeTripsServer {
     return travelerMessage(traveler);
   };
 
-  const wishes = fakeWishes(server.wishes, answer, (tripId) => ({
+  const groupOf = (tripId: string) => ({
     members: server.memberCount,
     threshold: thresholdOf(findTrip(tripId)),
-  }));
+  });
+  const wishes = fakeWishes(server.wishes, answer, groupOf, () => server.fileVolume);
   const clients = {
     accounts: {
       getMyAccount: answer(() =>
@@ -294,6 +298,7 @@ export function fakeTripsServer(): FakeTripsServer {
     maps: server.maps.service,
     wishes: wishes.service,
     wishBoard: wishes.board,
+    wishImages: wishes.images,
     wishLinks: wishes.links,
     wishQuestions: wishes.questions,
     diagnostics: { getServiceInfo: () => new Promise(() => undefined) },

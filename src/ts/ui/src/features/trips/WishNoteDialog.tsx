@@ -78,7 +78,7 @@ export function WishNoteDialog({ wish, readError, onReadAgain, onClose }: WishNo
       onReadAgain={onReadAgain}
       pending={change.isPending}
       hasUnsent={() => writing !== undefined && !isSameText(writing.text, writing.start)}
-      onCancelRemoval={undefined}
+      onStepBack={undefined}
       closeButton={closeButton}
       onStay={(hadFocus) => {
         (hadFocus instanceof HTMLElement ? hadFocus : closeButton.current)?.focus();

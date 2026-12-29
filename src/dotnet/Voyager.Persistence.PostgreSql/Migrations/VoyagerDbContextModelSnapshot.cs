@@ -199,6 +199,73 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                     b.ToTable("wish_answers", (string)null);
                 });
 
+            modelBuilder.Entity("Voyager.Persistence.Trips.WishImageFileRow", b =>
+                {
+                    b.Property<Guid>("ImageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("image_id");
+
+                    b.Property<int>("Size")
+                        .HasColumnType("integer")
+                        .HasColumnName("size");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("content");
+
+                    b.HasKey("ImageId", "Size");
+
+                    b.ToTable("wish_image_files", (string)null);
+                });
+
+            modelBuilder.Entity("Voyager.Persistence.Trips.WishImageRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_id");
+
+                    b.Property<int>("ByteCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("byte_count");
+
+                    b.Property<string>("Caption")
+                        .HasColumnType("text")
+                        .HasColumnName("caption");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("fingerprint");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("integer")
+                        .HasColumnName("height");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("integer")
+                        .HasColumnName("width");
+
+                    b.Property<Guid>("WishId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("wish_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WishId")
+                        .HasDatabaseName("ix_wish_images_wish_id");
+
+                    b.ToTable("wish_images", (string)null);
+                });
+
             modelBuilder.Entity("Voyager.Persistence.Trips.WishLinkRow", b =>
                 {
                     b.Property<Guid>("Id")
@@ -419,6 +486,24 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Voyager.Persistence.Trips.WishImageFileRow", b =>
+                {
+                    b.HasOne("Voyager.Persistence.Trips.WishImageRow", null)
+                        .WithMany()
+                        .HasForeignKey("ImageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Voyager.Persistence.Trips.WishImageRow", b =>
+                {
+                    b.HasOne("Voyager.Persistence.Trips.WishRow", null)
+                        .WithMany("Images")
+                        .HasForeignKey("WishId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Voyager.Persistence.Trips.WishLinkRow", b =>
                 {
                     b.HasOne("Voyager.Persistence.Trips.WishRow", null)
@@ -467,6 +552,8 @@ namespace Voyager.Persistence.PostgreSql.Migrations
 
             modelBuilder.Entity("Voyager.Persistence.Trips.WishRow", b =>
                 {
+                    b.Navigation("Images");
+
                     b.Navigation("Links");
 
                     b.Navigation("Opinions");

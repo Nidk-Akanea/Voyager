@@ -4,6 +4,8 @@
 - **Épic** : E1 — Projet de voyage et idéation
 - **Date** : 2026-12-28
 - **Complète** : [les envies du voyage](projet-envies.md) et [le parcours de l'ébauche](projet-parcours-de-l-ebauche.md)
+- **Complétée par** : [les images et les pièces jointes d'une envie](projet-images-et-pieces-jointes.md), pour ce que dit la
+  carte de l'envie
 
 ## Objectif
 

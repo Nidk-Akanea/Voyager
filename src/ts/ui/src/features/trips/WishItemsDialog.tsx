@@ -1,5 +1,5 @@
-// The dialog of what the members add to a wish, such as its questions and its links. It closes only when the user asks
-// for it, and never loses in silence what they typed.
+// The dialog of what the members add to a wish, such as its questions, its links and its images. It closes only when the
+// user asks for it, and never loses in silence what they typed.
 import {
   Body1,
   Button,
@@ -16,9 +16,12 @@ import { useLocalization } from '@fluent/react';
 import { useRef, useState, type ReactNode, type Ref } from 'react';
 
 import { LoadFailure } from './LoadFailure';
-import { UnsentWarning } from './UnsentWarning';
+import { UnsentWarning, type UnsentKind } from './UnsentWarning';
 
 const useStyles = makeStyles({
+  wide: {
+    maxWidth: 'min(1200px, 95vw)',
+  },
   content: {
     display: 'flex',
     flexDirection: 'column',
@@ -36,13 +39,27 @@ export interface WishItemsDialogProps {
   readonly pending: boolean;
   /** Whether something is typed that was not sent; asked when the user leaves. */
   readonly hasUnsent: () => boolean;
-  /** Gives up the removal the user is asked about; undefined when they are asked about none. */
-  readonly onCancelRemoval: (() => void) | undefined;
+  /** Whether files the user chose are being added: leaving gives them up. */
+  readonly hasFilesOnTheirWay?: boolean;
+  /** Takes most of the window, to show an image large. */
+  readonly wide?: boolean;
+  /**
+   * What the Escape key does before it closes the dialog, such as giving up the removal the user is asked about; undefined
+   * for nothing.
+   */
+  readonly onStepBack: (() => void) | undefined;
   readonly closeButton: Ref<HTMLButtonElement>;
   /** The user stays after all: what had the focus must get it back. */
   readonly onStay: (hadFocus: Element | null) => void;
   readonly onClose: () => void;
   readonly children: ReactNode;
+}
+
+function unsentKind(hasText: boolean, hasFiles: boolean): UnsentKind | undefined {
+  if (hasText) {
+    return hasFiles ? 'text-and-files' : 'text';
+  }
+  return hasFiles ? 'files' : undefined;
 }
 
 export function WishItemsDialog({
@@ -52,7 +69,9 @@ export function WishItemsDialog({
   onReadAgain,
   pending,
   hasUnsent,
-  onCancelRemoval,
+  hasFilesOnTheirWay = false,
+  wide = false,
+  onStepBack,
   closeButton,
   onStay,
   onClose,
@@ -60,31 +79,32 @@ export function WishItemsDialog({
 }: WishItemsDialogProps) {
   const styles = useStyles();
   const { l10n } = useLocalization();
-  // The user asked to leave with something typed that was not sent; and what had the focus then.
-  const [leaving, setLeaving] = useState(false);
+  // The user asked to leave with something that was not sent; and what had the focus then.
+  const [leaving, setLeaving] = useState<UnsentKind>();
   const hadFocus = useRef<Element>(null);
 
   const stay = () => {
-    setLeaving(false);
+    setLeaving(undefined);
     onStay(hadFocus.current);
   };
   const leave = () => {
     if (pending) {
       return;
     }
-    if (hasUnsent()) {
-      hadFocus.current = document.activeElement;
-      setLeaving(true);
-    } else {
+    const unsent = unsentKind(hasUnsent(), hasFilesOnTheirWay);
+    if (unsent === undefined) {
       onClose();
+    } else {
+      hadFocus.current = document.activeElement;
+      setLeaving(unsent);
     }
   };
-  // The Escape key first gives up what is asked: whether to leave, then whether to remove.
+  // The Escape key first gives up what is asked, whether to leave, then what the dialog says.
   const onEscape = () => {
-    if (leaving) {
+    if (leaving !== undefined) {
       stay();
-    } else if (onCancelRemoval !== undefined && !pending) {
-      onCancelRemoval();
+    } else if (onStepBack !== undefined && !pending) {
+      onStepBack();
     } else {
       leave();
     }
@@ -100,7 +120,7 @@ export function WishItemsDialog({
         }
       }}
     >
-      <DialogSurface>
+      <DialogSurface className={wide ? styles.wide : undefined}>
         <DialogBody>
           <DialogTitle>{title}</DialogTitle>
           <DialogContent className={styles.content}>
@@ -109,8 +129,8 @@ export function WishItemsDialog({
             {children}
           </DialogContent>
           <DialogActions>
-            {leaving ? (
-              <UnsentWarning onContinue={stay} onLeave={onClose} />
+            {leaving !== undefined ? (
+              <UnsentWarning kind={leaving} onContinue={stay} onLeave={onClose} />
             ) : (
               <Button ref={closeButton} disabledFocusable={pending} onClick={leave}>
                 {l10n.getString('wishes-items-leave')}

@@ -18,6 +18,7 @@ import {
   WishSchema,
   WishStatus,
   type FormattedText,
+  type TripFileVolume,
   type Wish,
   type WishDetails,
   type WishDuration,
@@ -25,6 +26,7 @@ import {
 } from '@voyager/grpc-client';
 
 import type { MapPoint } from '../../maps/mapPoint';
+import { fakeImages, imageMessage, type StoredImage } from './fakeImages';
 import { fakeLinks, linkMessage, type StoredLink } from './fakeLinks';
 import { fakeQuestions, nameOf, questionMessage, type StoredQuestion } from './fakeQuestions';
 import { refusal } from './refusal';
@@ -66,6 +68,7 @@ export interface StoredWish {
   /** The open ones first, as the server gives them. */
   questions: StoredQuestion[];
   links: StoredLink[];
+  images: StoredImage[];
   position?: MapPoint;
   period?: WishPeriod;
   duration?: WishDuration;
@@ -91,6 +94,7 @@ export function storedWish(id: string, tripId: string, text: string, values: Par
     opinions: [],
     questions: [],
     links: [],
+    images: [],
     ...values,
   };
 }
@@ -155,7 +159,7 @@ function isReadyToSelect(wish: StoredWish, group: FakeGroup): boolean {
 
 // Only the board says how far the group agrees: it gives the group.
 function wishMessage(wish: StoredWish, group?: FakeGroup): Wish {
-  const { id, notedAt, note, opinions, questions, links, ...values } = wish;
+  const { id, notedAt, note, opinions, questions, links, images, ...values } = wish;
   return create(WishSchema, {
     ...values,
     wishId: id,
@@ -170,6 +174,7 @@ function wishMessage(wish: StoredWish, group?: FakeGroup): Wish {
       ),
     questions: questions.map(questionMessage),
     links: links.map(linkMessage),
+    images: images.map(imageMessage),
     concerns: concernsOf(wish),
     ...(group !== undefined && {
       agreement: agreementOf(wish, group),
@@ -205,15 +210,17 @@ function isMustHave(wish: StoredWish): boolean {
 }
 
 /**
- * The calls of the wish service, of the board, of the questions and of the links.
+ * The calls of the wish service, of the board, of the questions, of the links and of the images.
  * @param wishes What the server holds, from the oldest.
  * @param answer Wraps each call, to give the failure a test asked for.
  * @param groupOf Gives the group of a trip; refuses a trip that does not exist.
+ * @param fileVolume Gives what the files of any trip weigh.
  */
 export function fakeWishes(
   wishes: StoredWish[],
   answer: <A, T>(handle: (request: A) => T) => (request: A) => Promise<T>,
   groupOf: (tripId: string) => FakeGroup,
+  fileVolume: () => TripFileVolume | undefined,
 ) {
   const find = (id: string, reason = 'WISH_NOT_FOUND') => {
     const wish = wishes.find((candidate) => candidate.id === id);
@@ -345,6 +352,7 @@ export function fakeWishes(
       const group = groupOf(request.tripId);
       const ofTrip = wishes.filter((wish) => wish.tripId === request.tripId);
       return {
+        fileVolume: fileVolume(),
         columns: [...NEXT_STATUSES].map(([status, nextStatuses]) =>
           create(WishColumnSchema, {
             status,
@@ -406,5 +414,11 @@ export function fakeWishes(
     }),
   };
   const findWish = (id: string) => find(id);
-  return { service, board, questions: fakeQuestions(findWish, answer), links: fakeLinks(findWish, answer) };
+  return {
+    service,
+    board,
+    questions: fakeQuestions(findWish, answer),
+    links: fakeLinks(findWish, answer),
+    images: fakeImages(findWish, answer),
+  };
 }
