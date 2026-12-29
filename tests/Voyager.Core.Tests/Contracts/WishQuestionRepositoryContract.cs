@@ -111,7 +111,7 @@ public abstract class WishQuestionRepositoryContract
         var question = Question("Far?").Answer(Answer(_me, "One hour")).Value;
         await SaveAsync(kayak, question);
 
-        await Wishes.UpdateAsync(kayak, new WishDetails("Canoe", null, WishKind.Theme), CancellationToken.None);
+        await Wishes.UpdateAsync(kayak, new WishDetails("Canoe", WishKind.Theme), CancellationToken.None);
         await Wishes.AttachAsync(kayak, lisbon, CancellationToken.None);
         await Board.ChangeStatusAsync(kayak, WishStatus.ToWorkOn, confirmed: false, CancellationToken.None);
         await Board.GiveOpinionAsync(kayak, WishOpinion.Restore(_me, WishOpinionLevel.LoveIt, null), CancellationToken.None);
@@ -202,7 +202,7 @@ public abstract class WishQuestionRepositoryContract
 
     private async Task<WishId> AddAsync(TripId trip, WishKind kind = WishKind.Activity, WishId? id = null)
     {
-        var wish = Wish.Create(id ?? WishId.New(), trip, _me, _now, new WishDetails("Kayak", null, kind)).Value;
+        var wish = Wish.Create(id ?? WishId.New(), trip, _me, _now, new WishDetails("Kayak", kind)).Value;
         (await Wishes.TryAddAsync(wish, CancellationToken.None)).Should().BeTrue("the wish is made to be kept");
         return wish.Id;
     }

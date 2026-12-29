@@ -67,7 +67,7 @@ public sealed class AttachWishTests
         var trip = _world.AddTripOfMyGroup();
         var tram = _world.AddWish(trip, "Tram 28", WishKind.Activity);
         var noted = await new AddWish(_world.Wishes, _world.Trips, _world.Groups, _world.Clock).ExecuteAsync(
-            new AddWish.Command(_world.MemberB, WishId.New(), trip.Id, new WishDetails("Lisbon", null, WishKind.Place)),
+            new AddWish.Command(_world.MemberB, WishId.New(), trip.Id, new WishDetails("Lisbon", WishKind.Place)),
             CancellationToken.None);
 
         (await Attach(_world.Me, tram.Id, noted.ShouldSucceed().Id)).IsSuccess.Should().BeTrue();
@@ -129,7 +129,7 @@ public sealed class AttachWishTests
         var lisbon = _world.AddWish(trip, "Lisbon", WishKind.Place);
         var tram = _world.AddWish(trip, "Tram 28", WishKind.Activity);
         _world.Wishes.BeforeNextChange = () =>
-            _world.Wishes.UpdateAsync(lisbon.Id, new WishDetails("Lisbon", null, WishKind.Theme), CancellationToken.None);
+            _world.Wishes.UpdateAsync(lisbon.Id, new WishDetails("Lisbon", WishKind.Theme), CancellationToken.None);
 
         (await Attach(_world.Me, tram.Id, lisbon.Id)).ShouldFailWith(TripsErrors.NotADestination);
         _world.Wishes.Find(tram.Id)!.DestinationId.Should().BeNull();

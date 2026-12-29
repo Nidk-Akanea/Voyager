@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Code, WishKind, WishStatus } from '@voyager/grpc-client';
 
 import { fakeTripsServer, refusal } from './testing/fakeTripsServer';
-import { storedWish, type StoredWish } from './testing/fakeWishes';
+import { noteOf, type StoredWish, storedWish } from './testing/fakeWishes';
 import { renderTrips } from './testing/renderTrips';
 import { said } from './testing/said';
 import { TripWishes } from './TripWishes';
@@ -31,7 +31,7 @@ const village = () =>
 const kayak = () =>
   wish('w-kayak', 'Kayak', {
     kind: WishKind.ACTIVITY,
-    note: 'Le matin',
+    note: noteOf('Le matin'),
     position: { latitude: 0, longitude: 0 },
   });
 

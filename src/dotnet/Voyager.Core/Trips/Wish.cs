@@ -16,9 +16,6 @@ public sealed class Wish
     /// <summary>The most characters of a text.</summary>
     public const int MAXIMUM_TEXT_LENGTH = 200;
 
-    /// <summary>The most characters of a note.</summary>
-    public const int MAXIMUM_NOTE_LENGTH = 1000;
-
     #endregion Fields
 
     #region Private Constructors
@@ -38,7 +35,6 @@ public sealed class Wish
         AuthorId = authorId;
         CreatedAt = createdAt;
         Text = details.Text!;
-        Note = details.Note;
         Kind = details.Kind;
         DestinationId = destinationId;
         Extras = extras;
@@ -82,8 +78,8 @@ public sealed class Wish
     /// <summary>The links to web pages the members added.</summary>
     public WishLinks Links => Extras.Links;
 
-    /// <summary>The note; null when there is none.</summary>
-    public string? Note { get; }
+    /// <summary>The note, which has no text when no one wrote one or when it was removed.</summary>
+    public WishNote Note => Extras.Note;
 
     /// <summary>
     /// Where it is; null when the group did not say, or when it may not have one. It is its own: not the one of its
@@ -140,7 +136,7 @@ public sealed class Wish
     /// <param name="tripId">The trip.</param>
     /// <param name="authorId">The author.</param>
     /// <param name="createdAt">When it was noted.</param>
-    /// <param name="details">Its text, note and type.</param>
+    /// <param name="details">Its text and its type.</param>
     /// <param name="destinationId">The destination it is attached to; null for none.</param>
     /// <param name="extras">What the group added to it.</param>
     /// <param name="standing">Its status, the opinions of the members and their questions.</param>
@@ -170,16 +166,9 @@ public sealed class Wish
         }
 
         var text = TextField.Validate(details.Text, TripsErrors.TEXT_FIELD, MAXIMUM_TEXT_LENGTH, required: true);
-        if (text.IsFailure)
-        {
-            return Result.Failure<WishDetails>(text.Error);
-        }
-
-        var note = TextField.Validate(
-            details.Note, TripsErrors.NOTE_FIELD, MAXIMUM_NOTE_LENGTH, required: false, keepLineBreaks: true);
-        return note.IsFailure
-            ? Result.Failure<WishDetails>(note.Error)
-            : Result.Success(new WishDetails(text.Value, note.Value, details.Kind));
+        return text.IsFailure
+            ? Result.Failure<WishDetails>(text.Error)
+            : Result.Success(new WishDetails(text.Value, details.Kind));
     }
 
     /// <summary>
@@ -234,12 +223,12 @@ public sealed class Wish
 
     /// <summary>Whether this wish says the same as another: what a creation sent again has.</summary>
     /// <param name="other">The other wish.</param>
-    /// <returns>True when they have the same text, note and type.</returns>
+    /// <returns>True when they have the same text and type.</returns>
     public bool SaysTheSameAs(Wish other) =>
-        other is not null && Text == other.Text && Note == other.Note && Kind == other.Kind;
+        other is not null && Text == other.Text && Kind == other.Kind;
 
     /// <summary>
-    /// Changes the text, the note and the type. The type takes away what it does not have: the position
+    /// Changes the text and the type. The type takes away what it does not have: the position
     /// (<see cref="CanHavePosition"/>), or the period and the duration (<see cref="CanHaveTiming"/>). The attachments, which
     /// concern other wishes, are for the storage to undo.
     /// </summary>
@@ -256,10 +245,10 @@ public sealed class Wish
     }
 
     /// <summary>Changes what the group added to the wish.</summary>
-    /// <param name="extras">The new position, period, duration and links, which its type allows.</param>
+    /// <param name="extras">The new note, position, period, duration and links, which its type allows.</param>
     /// <returns>The wish, changed.</returns>
     public Wish WithExtras(WishExtras extras) =>
-        Restore(Id, TripId, AuthorId, CreatedAt, new WishDetails(Text, Note, Kind), DestinationId, extras, Standing);
+        Restore(Id, TripId, AuthorId, CreatedAt, new WishDetails(Text, Kind), DestinationId, extras, Standing);
 
     #endregion Public Methods
 }

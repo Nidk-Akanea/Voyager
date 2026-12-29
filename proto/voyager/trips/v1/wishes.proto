@@ -4,6 +4,7 @@ package voyager.trips.v1;
 
 import "google/protobuf/timestamp.proto";
 import "google/type/latlng.proto";
+import "voyager/trips/v1/formatted_text.proto";
 import "voyager/trips/v1/wish_links.proto";
 import "voyager/trips/v1/wish_questions.proto";
 
@@ -16,19 +17,22 @@ option csharp_namespace = "Voyager.Contracts.Trips.V1";
 //
 // Refusals work as those of trips.proto (google.rpc.ErrorInfo of the domain "voyager", UNAVAILABLE), with these reasons:
 // - INVALID_ARGUMENT for a field that is refused, with its field in the metadata "field": TEXT_REQUIRED, TEXT_TOO_LONG,
-//   NOTE_TOO_LONG, KIND_MALFORMED (a type the server does not know), POSITION_MALFORMED (a place before the first),
-//   COORDINATES_REQUIRED, COORDINATES_TOO_LONG, COORDINATES_MALFORMED (not a pair of numbers), COORDINATES_OUT_OF_RANGE (no
-//   such latitude or longitude), PERIOD_MALFORMED (nothing set, or a season or a month that does not exist),
-//   YEAR_OUT_OF_RANGE, DURATION_MALFORMED (a kind the server does not know, or a number of days missing or not expected),
-//   DAYS_OUT_OF_RANGE, ID_REQUIRED, ID_MALFORMED;
+//   NOTE_TOO_LONG, NOTE_MALFORMED (a block of a kind the server does not know, or a note in WishDetails),
+//   KIND_MALFORMED (a type the server does not know), POSITION_MALFORMED (a place before the first),
+//   COORDINATES_REQUIRED, COORDINATES_TOO_LONG, COORDINATES_MALFORMED (not a pair of numbers),
+//   COORDINATES_OUT_OF_RANGE (no such latitude or longitude), PERIOD_MALFORMED (nothing set, or a season or a month that
+//   does not exist), YEAR_OUT_OF_RANGE, DURATION_MALFORMED (a kind the server does not know, or a number of days missing
+//   or not expected), DAYS_OUT_OF_RANGE, ID_REQUIRED, ID_MALFORMED;
 // - FAILED_PRECONDITION for a change the present types do not allow: NOT_A_DESTINATION, CANNOT_BE_ATTACHED,
 //   CANNOT_HAVE_POSITION, CANNOT_HAVE_TIMING;
+// - ABORTED for a change made from what is no longer there: NOTE_CHANGED, another member changed the note since the caller
+//   read it;
 // - NOT_FOUND: TRIP_NOT_FOUND, WISH_NOT_FOUND (both also for a trip of a group the caller is not in),
 //   DESTINATION_NOT_FOUND (also for a destination of another trip);
 // - ALREADY_EXISTS: ID_ALREADY_USED, whatever uses the identifier, even in a group the caller is not in.
 //
 // A creation sent again with the same content answers as the first time, as in trips.proto, unless another member acted
-// in between, since any member changes any wish: with another text, note or type, the wish is there but the answer is
+// in between, since any member changes any wish: with another text or type, the wish is there but the answer is
 // ID_ALREADY_USED, so the app reads the board to know; with another status or new opinions, the answer is the wish as it
 // is now; deleted, the wish is noted again.
 
@@ -40,10 +44,9 @@ service WishService {
   // Lists the wishes of a trip in the order they are shown: the main list, each destination followed by the wishes
   // attached to it.
   rpc ListWishes(ListWishesRequest) returns (ListWishesResponse);
-  // Changes the text, the note and the type of a wish. The last change wins. A destination that becomes something else
-  // lets go of its wishes, and an attached wish that becomes a destination or is no longer classed is detached: all of
-  // them go to the end of the main list. A wish loses the position, or the period and the duration, that its new
-  // type does not have.
+  // Changes the text and the type of a wish. The last change wins. A destination that becomes something else lets go of
+  // its wishes, and an attached wish that becomes a destination or is no longer classed is detached: all of them go to
+  // the end of the main list. A wish loses the position, or the period and the duration, that its new type does not have.
   rpc UpdateWish(UpdateWishRequest) returns (UpdateWishResponse);
   // Moves a wish to another place in its list; the others keep their order.
   rpc MoveWish(MoveWishRequest) returns (MoveWishResponse);
@@ -60,8 +63,13 @@ service WishService {
   // Changes the period and the duration of a wish, both of them: a time only, whatever its status. The last change wins.
   // Removing those it does not have changes nothing.
   rpc ChangeWishTiming(ChangeWishTimingRequest) returns (ChangeWishTimingResponse);
-  // Deletes a wish for good, with its position, its period, its duration, its links, the opinions of the members, their
-  // questions and their answers. The wishes attached to a deleted destination stay, at the end of the main list.
+  // Changes the note of a wish, whatever its type and its status. When another member changed it since the caller read
+  // it, nothing is written and the answer is NOTE_CHANGED: the app shows the other note, and the caller decides. A change
+  // sent again works as the first time.
+  rpc ChangeWishNote(ChangeWishNoteRequest) returns (ChangeWishNoteResponse);
+  // Deletes a wish for good, with its note, its position, its period, its duration, its links, the opinions of the
+  // members, their questions and their answers. The wishes attached to a deleted destination stay, at the end of the
+  // main list.
   rpc DeleteWish(DeleteWishRequest) returns (DeleteWishResponse);
 }
 
@@ -221,7 +229,7 @@ message Wish {
   string trip_id = 2;
   // Text, 1 to 200 characters.
   string text = 3;
-  // Note, 1,000 characters at most, which may have several lines. Empty when there is none.
+  // Note without its formatting, a line for each block: enough for an extract. Empty when there is none.
   string note = 4;
   // Type. WISH_KIND_UNSPECIFIED until the wish is classed.
   WishKind kind = 5;
@@ -259,14 +267,18 @@ message Wish {
   WishPeriod period = 19;
   // For how long, for a time; not set when the group did not say.
   WishDuration duration = 20;
+  // Note, 5,000 characters at most without the formatting; not set when there is none.
+  FormattedText formatted_note = 21;
+  // How many times the note changed: ChangeWishNote sends it back.
+  int32 note_version = 22;
 }
 
-// What a member types about a wish. The texts are cleaned of spaces at both ends and of control and bidirectional
-// characters; only the note keeps its line breaks.
+// What a member types about a wish. The text is cleaned of spaces at both ends and of control and bidirectional
+// characters.
 message WishDetails {
   // Text: required, 1 to 200 characters.
   string text = 1;
-  // Note: 1,000 characters at most. Empty for none.
+  // Not used: ChangeWishNote changes the note. A text here is refused.
   string note = 2;
   // Type. WISH_KIND_UNSPECIFIED for a wish not classed yet.
   WishKind kind = 3;
@@ -304,7 +316,7 @@ message ListWishesResponse {
 message UpdateWishRequest {
   // The wish.
   string wish_id = 1;
-  // The new text, note and type: they replace the former ones, all of them.
+  // The new text and type: they replace the former ones, both of them.
   WishDetails details = 2;
 }
 
@@ -380,6 +392,20 @@ message ChangeWishTimingRequest {
 
 // Response of WishService.ChangeWishTiming. Intentionally empty.
 message ChangeWishTimingResponse {}
+
+// Request of WishService.ChangeWishNote.
+message ChangeWishNoteRequest {
+  // The wish.
+  string wish_id = 1;
+  // The new note, in place of the former one: 5,000 characters at most without the formatting, a new line counting as one.
+  // It is cleaned as the other texts. Not set, or blank, to remove it.
+  FormattedText note = 2;
+  // Wish.note_version when the caller read the note.
+  int32 read_version = 3;
+}
+
+// Response of WishService.ChangeWishNote. Intentionally empty.
+message ChangeWishNoteResponse {}
 
 // Request of WishService.DeleteWish.
 message DeleteWishRequest {

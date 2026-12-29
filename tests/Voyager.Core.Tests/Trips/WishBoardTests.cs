@@ -178,7 +178,7 @@ public sealed class WishBoardTests
             TripId.New(),
             _world.Me,
             _world.Clock.GetCurrentInstant() + Duration.FromMinutes(minutes),
-            new WishDetails(text, null, kind),
+            new WishDetails(text, kind),
             destination?.Id,
             WishExtras.None,
             new WishStanding(status, opinions, []));

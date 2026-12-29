@@ -61,7 +61,7 @@ Rangé par domaine (ADR-0005). Les noms suivent le [glossaire](../glossaire.md).
 
 ```text
 Voyager.Core/
-├─ Shared/        types transverses : Money, Currency, GeoPoint, identifiants, Result
+├─ Shared/        types transverses : Money, Currency, GeoPoint, FormattedText, identifiants, Result
 ├─ Maps/          cartes : images, recherche de lieux, volume du mois
 ├─ Trips/         voyage, membres, voyageurs, envies
 ├─ Catalog/       prestations, tarifs, bases de calcul, lieux, transports

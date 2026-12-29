@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   WishDetailsSchema,
+  type FormattedText,
   type VoyagerClients,
   type WishDuration,
   type WishKind,
@@ -20,7 +21,6 @@ import { isTripNotFound } from './failures';
 /** What the form of a wish holds, as typed. */
 export interface WishDraft {
   readonly text: string;
-  readonly note: string;
   readonly kind: WishKind;
 }
 
@@ -85,7 +85,7 @@ export function useAddWish(tripId: string) {
   );
 }
 
-/** Changes the text, the note and the type of a wish; the last change wins. */
+/** Changes the text and the type of a wish; the last change wins. */
 export function useUpdateWish(tripId: string) {
   return useWishChange(tripId, ({ wishes }, { wishId, draft }: { wishId: string; draft: WishDraft }) =>
     wishes.updateWish({ wishId, details: create(WishDetailsSchema, draft) }),
@@ -100,6 +100,15 @@ export function useChangePosition(tripId: string) {
       coordinates === undefined
         ? wishes.removeWishPosition({ wishId })
         : wishes.giveWishPosition({ wishId, coordinates }),
+  );
+}
+
+/** Changes the note of a wish, unless another member changed it since the user read it: `readVersion` says which one. */
+export function useChangeNote(tripId: string) {
+  return useWishChange(
+    tripId,
+    ({ wishes }, change: { wishId: string; note: FormattedText; readVersion: number }): Promise<unknown> =>
+      wishes.changeWishNote(change),
   );
 }
 
@@ -161,7 +170,7 @@ export function useChangeMyOpinion(tripId: string) {
 }
 
 /**
- * Deletes a wish for good, with its position, its links, the opinions and the questions of the members; the wishes
+ * Deletes a wish for good, with all the group added to it, the opinions and the questions of the members; the wishes
  * attached to a deleted destination stay.
  */
 export function useDeleteWish(tripId: string) {

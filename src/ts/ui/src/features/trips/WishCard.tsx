@@ -1,6 +1,5 @@
-// A wish on the board: its text, its type, whether it is ready to be selected, its period and duration, its note, its
-// destination, who noted it, its score, how many members agree, what they think of it (spec of the board, "Le tableau",
-// rule 3) and what holds them back, whether it has a position, how many links it has, and what a member may do with it.
+// A wish on the board: what it is, with the start of its note, where the group stands (spec of the board, "Le tableau",
+// rule 3), and what a member may do with it.
 import {
   Badge,
   Body1Strong,
@@ -23,6 +22,7 @@ import { WishAgreementText } from './WishAgreementText';
 import { canHavePosition, canHaveTiming, kindMessageId } from './wishKinds';
 import { WishConcerns } from './WishConcerns';
 import { WishMenuItems, type WishMenuItemsProps } from './WishMenuItems';
+import { WishNoteExtract } from './WishNoteExtract';
 import { WishOpinions } from './WishOpinions';
 import { canHaveQuestions, myOpinion } from './wishStanding';
 import { hasTiming } from './wishTiming';
@@ -40,9 +40,6 @@ const useStyles = makeStyles({
     // A long link in a note breaks instead of widening the column.
     overflowWrap: 'anywhere',
     cursor: 'grab',
-  },
-  note: {
-    whiteSpace: 'pre-line',
   },
   actions: {
     display: 'flex',
@@ -62,6 +59,7 @@ export interface WishCardProps extends WishMenuItemsProps {
   readonly onDragChange: (dragging: boolean) => void;
   readonly onGiveOpinion: () => void;
   readonly onOpenQuestions: () => void;
+  readonly onOpenNote: () => void;
   readonly onOpenPosition: () => void;
   readonly onOpenTiming: () => void;
   readonly onOpenLinks: () => void;
@@ -78,6 +76,7 @@ export function WishCard({
   onDragChange,
   onGiveOpinion,
   onOpenQuestions,
+  onOpenNote,
   onOpenPosition,
   onOpenTiming,
   onOpenLinks,
@@ -112,7 +111,7 @@ export function WishCard({
         )}
       </div>
       <WishTimingText period={wish.period} duration={wish.duration} />
-      {wish.note !== '' && <Caption1 className={styles.note}>{wish.note}</Caption1>}
+      <WishNoteExtract note={wish.note} />
       {destination !== undefined && (
         <Caption1>{l10n.getString('wishes-attached-to', { destination: destination.text })}</Caption1>
       )}
@@ -140,6 +139,9 @@ export function WishCard({
             })}
           </Button>
         )}
+        <Button size="small" onClick={onOpenNote}>
+          {l10n.getString(wish.note === '' ? 'wishes-note-none-yet' : 'wishes-note-read')}
+        </Button>
         {canHavePosition(wish.kind) && (
           <Button size="small" onClick={onOpenPosition}>
             {l10n.getString(wish.position === undefined ? 'wishes-position-none-yet' : 'wishes-position-see')}

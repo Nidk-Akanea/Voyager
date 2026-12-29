@@ -77,12 +77,11 @@ internal sealed class TripsWorld
         string text,
         WishKind kind = WishKind.Unclassified,
         Wish? destination = null,
-        string? note = null,
         WishStatus status = WishStatus.New,
         WishExtras? extras = null,
         params WishOpinion[] opinions)
     {
-        var details = new WishDetails(text, note, kind);
+        var details = new WishDetails(text, kind);
         var standing = new WishStanding(status, opinions, []);
         var wish = Wish.Restore(
             WishId.New(), trip.Id, Me, Clock.GetCurrentInstant(), details, destination?.Id, extras ?? WishExtras.None, standing);

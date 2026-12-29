@@ -48,7 +48,7 @@ public sealed class WishLinkRepositoryTests : WishLinkRepositoryContract
                 trip,
                 UserId.New(),
                 SystemClock.Instance.GetCurrentInstant(),
-                new WishDetails("Kayak", null, WishKind.Activity)).Value;
+                new WishDetails("Kayak", WishKind.Activity)).Value;
             await Wishes.TryAddAsync(wish, CancellationToken.None);
             await Links.ChangeAsync(
                 wish.Id,

@@ -267,7 +267,7 @@ public abstract class WishBoardRepositoryContract
         await TakeToAsync(tram, WishStatus.Selected);
 
         await Wishes.AttachAsync(tram, lisbon, CancellationToken.None);
-        await Wishes.UpdateAsync(tram, new WishDetails("Trams", null, WishKind.Theme), CancellationToken.None);
+        await Wishes.UpdateAsync(tram, new WishDetails("Trams", WishKind.Theme), CancellationToken.None);
         await Wishes.DeleteAsync(lisbon, CancellationToken.None);
 
         await ShouldStandAsync(tram, WishStatus.Selected, opinion);
@@ -329,7 +329,7 @@ public abstract class WishBoardRepositoryContract
 
     private async Task<WishId> AddAsync(TripId trip, string text, WishKind kind = WishKind.Activity, WishId? id = null)
     {
-        var wish = Wish.Create(id ?? WishId.New(), trip, _me, _now, new WishDetails(text, null, kind)).Value;
+        var wish = Wish.Create(id ?? WishId.New(), trip, _me, _now, new WishDetails(text, kind)).Value;
         (await Wishes.TryAddAsync(wish, CancellationToken.None)).Should().BeTrue("the wish is made to be kept");
         return wish.Id;
     }

@@ -67,6 +67,7 @@ internal static class Refusal
             ErrorKind.NotAllowed => StatusCode.PermissionDenied,
             ErrorKind.Conflict => StatusCode.AlreadyExists,
             ErrorKind.RuleBroken => StatusCode.FailedPrecondition,
+            ErrorKind.Outdated => StatusCode.Aborted,
             _ => throw new ArgumentOutOfRangeException(nameof(error), error.Kind, "An error kind has no gRPC status."),
         };
 

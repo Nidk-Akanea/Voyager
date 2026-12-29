@@ -209,7 +209,7 @@ public sealed class WishBoardRepositoryConcurrencyTests
 
     private static async Task<WishId> AddAsync(TripId trip)
     {
-        var details = new WishDetails("Kayak", null, WishKind.Activity);
+        var details = new WishDetails("Kayak", WishKind.Activity);
         var wish = Wish.Create(WishId.New(), trip, _me, Instant.FromUtc(2026, 12, 25, 9, 0), details).Value;
         (await _database.Wishes.TryAddAsync(wish, CancellationToken.None)).Should().BeTrue("the wish is made to be kept");
         return wish.Id;

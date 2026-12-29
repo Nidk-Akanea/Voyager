@@ -378,7 +378,8 @@ erDiagram
         uuid author_id "pas de clé vers un compte"
         timestamptz created_at "donné par le cœur"
         text text
-        text note "facultative"
+        jsonb formatted_note "facultative, le texte mis en forme"
+        int note_version
         int kind "WishKind, 0 : à classer"
         int status "WishStatus, 0 : nouvelle"
         uuid destination_id FK "vide : liste principale"
@@ -444,7 +445,8 @@ erDiagram
 - **Le créateur, le propriétaire et le groupe ne sont que des identifiants**, sans clé étrangère : un compte
   supprimé laisse ses voyageurs, anonymisés, que des voyages citent encore (ADR-0019, décision 8).
 - **La migration** est appliquée au démarrage du serveur ; si la base est injoignable, le serveur démarre quand même et
-  la page « À propos » le dit. Elle est générée par `dotnet ef`, jamais écrite à la main.
+  la page « À propos » le dit. Elle est générée par `dotnet ef`, jamais écrite à la main ; seule la
+  conversion de données déjà écrites s'y ajoute, comme celle des notes (ADR-0022).
 
 ## Les envies dans le cœur
 
@@ -525,6 +527,10 @@ services et son écran.
   année, une saison ou un mois) et un `WishDuration`, enregistrés ensemble par `ChangeWishTiming`. Le cœur vérifie les
   bornes et le type (`Wish.CanHaveTiming`), et n'en déduit ni date ni nombre de nuits. Changer le type les retire, comme la
   position. Ce que le groupe ajoute à une envie est rassemblé dans `WishExtras`.
+- **La note** (même spec, dernière tranche ; `WishNote`, [ADR-0022](../adr/0022-note-mise-en-forme.md)) est un texte mis
+  en forme (`FormattedText`) que le cœur nettoie et borne, gardé en entier dans une colonne `jsonb`. `ChangeWishNote` dit quelle version l'appelant a
+  lue : si un autre membre l'a changée depuis, rien n'est écrit et l'écran montre les deux textes. L'écran l'affiche avec
+  ses propres composants ; Tiptap ne sert qu'à la saisie, et seulement une fois l'éditeur ouvert.
 - **Rien n'est mis en attente**, même quand le poste est hors réseau : `AppProviders` règle TanStack Query pour que tout
   appel parte et échoue aussitôt (`networkMode: 'always'`), au lieu d'être retenu puis envoyé au retour du réseau.
 

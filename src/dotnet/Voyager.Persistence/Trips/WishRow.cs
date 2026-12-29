@@ -31,7 +31,11 @@ internal sealed class WishRow
 
     public decimal? Longitude { get; set; }
 
+    /// <summary>What its note says, as <see cref="FormattedTextJson"/> writes it; null for none.</summary>
     public string? Note { get; set; }
+
+    /// <summary>How many times its note changed.</summary>
+    public int NoteVersion { get; set; }
 
     public List<WishOpinionRow> Opinions { get; } = [];
 

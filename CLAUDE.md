@@ -52,13 +52,13 @@ Détails : [docs/vision.md](docs/vision.md). Vocabulaire : [docs/glossaire.md](d
   ([spec](docs/specs/projet-details-d-une-envie.md)), la tranche des liens est faite (`WishLinks`, `IWishLinkRepository`,
   `WishLinkService`, `WishLinksDialog`), ouverts dans le navigateur par le processus principal (`externalLinks.ts`), celle
   de la position et de la carte aussi (`WishPosition`, `Voyager.Core/Maps`, `Voyager.Maps.Here`, `MapService`,
-  `features/maps`, `WishPositionDialog`, `WishesMap`), et celle de la période et de la durée d'une envie de temps
-  (`WishTiming`, `WishTimingDialog`).
+  `features/maps`, `WishPositionDialog`, `WishesMap`), celle de la période et de la durée d'une envie de temps
+  (`WishTiming`, `WishTimingDialog`), et la dernière, la note mise en forme (ADR-0022 : `FormattedText`, `WishNote`,
+  `ChangeWishNote`, `components/formattedText`, seul endroit qui connaît Tiptap, et `WishNoteDialog`).
   Aucune release publiée.
-- **La suite** : la dernière tranche des détails d'une envie (note mise en forme, après un ADR : Q69), puis la spec du
-  chiffrage ; et décider si l'on retire du serveur ce qui servait au tri à la main des envies (Q68 du
-  [backlog](docs/backlog.md)).
-- **Décisions prises** : ADR 0002 à 0013 et 0015 à 0021 ([index](docs/adr/README.md)) ; l'ADR-0014 est
+- **La suite** : la spec du chiffrage ; et décider si l'on retire du serveur ce qui servait au tri à la main des envies
+  (Q68 du [backlog](docs/backlog.md)).
+- **Décisions prises** : ADR 0002 à 0013 et 0015 à 0022 ([index](docs/adr/README.md)) ; l'ADR-0014 est
   proposée, révisée au lot 2c de la bascule.
 
 ## Langues

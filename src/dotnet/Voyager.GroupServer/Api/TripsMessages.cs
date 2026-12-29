@@ -149,11 +149,16 @@ internal static class TripsMessages
     /// <summary>What the member typed about a wish. A missing message is an empty one, whose text the core refuses.</summary>
     /// <param name="details">The message.</param>
     /// <returns>The details.</returns>
-    /// <exception cref="Grpc.Core.RpcException">INVALID_ARGUMENT, <c>KIND_MALFORMED</c>: a type the server does not know.</exception>
-    public static CoreWishDetails ToCore(WireWishDetails? details) =>
-        details is null
-            ? new CoreWishDetails(null, null, CoreWishKind.Unclassified)
-            : new CoreWishDetails(details.Text, details.Note, ToCore(details.Kind));
+    /// <exception cref="Grpc.Core.RpcException">
+    /// INVALID_ARGUMENT, <c>KIND_MALFORMED</c>: a type the server does not know; or <c>NOTE_MALFORMED</c>: a note, which has
+    /// its own call and would otherwise be lost without a word.
+    /// </exception>
+    public static CoreWishDetails ToCore(WireWishDetails? details) => details switch
+    {
+        null => new CoreWishDetails(null, CoreWishKind.Unclassified),
+        { Note.Length: > 0 } => throw Malformed(TripsErrors.NOTE_FIELD),
+        _ => new CoreWishDetails(details.Text, ToCore(details.Kind)),
+    };
 
     /// <summary>The period and the duration a member chose.</summary>
     /// <param name="period">The period; null for none.</param>
@@ -272,7 +277,9 @@ internal static class TripsMessages
         WishId = ToText(wish.Id.Value),
         TripId = ToText(wish.TripId.Value),
         Text = wish.Text,
-        Note = wish.Note ?? string.Empty,
+        Note = wish.Note.Text?.ToPlainText() ?? string.Empty,
+        FormattedNote = wish.Note.Text is { } note ? FormattedTextMessages.ToMessage(note) : null,
+        NoteVersion = wish.Note.Version,
         Kind = ToMessage(wish.Kind),
         DestinationId = wish.DestinationId is { } destination ? ToText(destination.Value) : string.Empty,
         NotedByMe = wish.AuthorId == caller,

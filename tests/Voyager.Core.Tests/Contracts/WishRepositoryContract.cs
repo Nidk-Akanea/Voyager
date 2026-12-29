@@ -20,6 +20,14 @@ public abstract class WishRepositoryContract
     private static readonly Instant _now = Instant.FromUtc(2026, 12, 23, 9, 0).PlusTicks(1_234_567);
     private static readonly GeoPoint _point = GeoPoint.TryCreate(47.562212m, -2.837112m)!;
 
+    private static readonly FormattedText _note = FormattedText.Clean(
+    [
+        new(FormattedBlockKind.Paragraph, [new("Price \"seen\" at "), new("15 €", IsBold: true, IsItalic: true)]),
+        new(FormattedBlockKind.Paragraph, []),
+        new(FormattedBlockKind.BulletItem, [new("In July", IsItalic: true)]),
+        new(FormattedBlockKind.NumberedItem, [new("Book", IsBold: true), new(" \\ pay")]),
+    ])!;
+
     private static readonly WishTiming _summer = new(new WishPeriod(2027, WishSeason.Summer, null), new WishDuration(WishDurationKind.Days, 10));
 
     public static IEnumerable<object[]> Timings =>
@@ -40,7 +48,7 @@ public abstract class WishRepositoryContract
     {
         var trip = await NewTripAsync();
         var author = UserId.New();
-        var wish = Wish.Create(WishId.New(), trip, author, _now, new WishDetails("Kayak", "Rather in July\nwith Child C", WishKind.Activity)).Value;
+        var wish = Wish.Create(WishId.New(), trip, author, _now, new WishDetails("Kayak", WishKind.Activity)).Value;
 
         (await Wishes.TryAddAsync(wish, CancellationToken.None)).Should().BeTrue();
 
@@ -245,7 +253,7 @@ public abstract class WishRepositoryContract
     }
 
     [TestMethod]
-    public async Task Update_TextNoteAndType_ChangesOnlyThose()
+    public async Task Update_TextAndType_ChangesOnlyThose()
     {
         var trip = await NewTripAsync();
         var lisbon = await AddAsync(trip, "Lisbon", WishKind.Place);
@@ -253,7 +261,7 @@ public abstract class WishRepositoryContract
         await AddAttachedAsync(trip, "Fado", lisbon);
         var before = await FindAsync(tram);
 
-        await Wishes.UpdateAsync(tram, new WishDetails("Trams", "Early", WishKind.Theme), CancellationToken.None);
+        await Wishes.UpdateAsync(tram, new WishDetails("Trams", WishKind.Theme), CancellationToken.None);
 
         (await FindAsync(tram)).Should().BeEquivalentTo(
             Wish.Restore(
@@ -261,7 +269,7 @@ public abstract class WishRepositoryContract
                 before.TripId,
                 before.AuthorId,
                 before.CreatedAt,
-                new WishDetails("Trams", "Early", WishKind.Theme),
+                new WishDetails("Trams", WishKind.Theme),
                 lisbon,
                 before.Extras,
                 before.Standing));
@@ -311,9 +319,49 @@ public abstract class WishRepositoryContract
         var gulf = await AddAsync(await NewTripAsync(), "Gulf", WishKind.Place);
         await Wishes.ChangePositionAsync(gulf, _point, CancellationToken.None);
 
-        await Wishes.UpdateAsync(gulf, new WishDetails("Gulf", null, kind), CancellationToken.None);
+        await Wishes.UpdateAsync(gulf, new WishDetails("Gulf", kind), CancellationToken.None);
 
         (await FindAsync(gulf)).Position.Should().Be(isKept ? _point : null);
+    }
+
+    [TestMethod]
+    public async Task ChangeNote_GivesItBackThenRemovesIt()
+    {
+        var kayak = await AddAsync(await NewTripAsync(), "Kayak", WishKind.Activity);
+        var before = await FindAsync(kayak);
+
+        (await Wishes.ChangeNoteAsync(kayak, _note, 0, CancellationToken.None)).ShouldSucceed();
+        (await FindAsync(kayak)).Should().BeEquivalentTo(before.WithExtras(before.Extras with { Note = new WishNote(_note, 1) }));
+
+        (await Wishes.ChangeNoteAsync(kayak, null, 1, CancellationToken.None)).ShouldSucceed();
+        (await FindAsync(kayak)).Note.Should().Be(new WishNote(null, 2));
+    }
+
+    [TestMethod]
+    public async Task ChangeNote_ChangedSinceItWasRead_IsRefusedAndNothingIsWritten()
+    {
+        var kayak = await AddAsync(await NewTripAsync(), "Kayak", WishKind.Activity);
+        (await Wishes.ChangeNoteAsync(kayak, _note, 0, CancellationToken.None)).ShouldSucceed();
+
+        (await Wishes.ChangeNoteAsync(kayak, null, 0, CancellationToken.None)).ShouldFailWith(TripsErrors.NoteChanged);
+        (await Wishes.ChangeNoteAsync(kayak, _note, 0, CancellationToken.None)).ShouldSucceed();
+
+        (await FindAsync(kayak)).Note.Should().Be(new WishNote(_note, 1), "sent again, the same note changes nothing");
+    }
+
+    [TestMethod]
+    public async Task ChangeNote_UnknownWish_IsRefusedAsNotFound() =>
+        (await Wishes.ChangeNoteAsync(WishId.New(), _note, 0, CancellationToken.None)).ShouldFailWith(TripsErrors.WishNotFound);
+
+    [TestMethod]
+    public async Task Update_AnyType_KeepsTheNote()
+    {
+        var summer = await AddAsync(await NewTripAsync(), "This summer", WishKind.Time);
+        await Wishes.ChangeNoteAsync(summer, _note, 0, CancellationToken.None);
+
+        await Wishes.UpdateAsync(summer, new WishDetails("Summer", WishKind.Theme), CancellationToken.None);
+
+        (await FindAsync(summer)).Note.Should().Be(new WishNote(_note, 1));
     }
 
     [TestMethod]
@@ -353,7 +401,7 @@ public abstract class WishRepositoryContract
         var summer = await AddAsync(await NewTripAsync(), "This summer", WishKind.Time);
         await Wishes.ChangeTimingAsync(summer, _summer, CancellationToken.None);
 
-        await Wishes.UpdateAsync(summer, new WishDetails("Summer", null, kind), CancellationToken.None);
+        await Wishes.UpdateAsync(summer, new WishDetails("Summer", kind), CancellationToken.None);
 
         (await FindAsync(summer)).Timing.Should().Be(isKept ? _summer : WishTiming.None);
     }
@@ -370,7 +418,7 @@ public abstract class WishRepositoryContract
         await AddAsync(trip, "Rather nature", WishKind.Theme);
         await Wishes.MoveAsync(fado, 0, CancellationToken.None);
 
-        await Wishes.UpdateAsync(lisbon, new WishDetails("Lisbon", null, kind), CancellationToken.None);
+        await Wishes.UpdateAsync(lisbon, new WishDetails("Lisbon", kind), CancellationToken.None);
 
         (await ShownAsync(trip)).Should().Equal("Lisbon", "Rather nature", "Fado", "Tram 28");
         (await Wishes.ListByTripAsync(trip, CancellationToken.None)).Should().OnlyContain(wish => wish.DestinationId == null);
@@ -384,7 +432,7 @@ public abstract class WishRepositoryContract
         await AddAttachedAsync(trip, "Tram 28", lisbon);
         await AddAsync(trip, "Rather nature", WishKind.Theme);
 
-        await Wishes.UpdateAsync(lisbon, new WishDetails("Lisboa", null, WishKind.Place), CancellationToken.None);
+        await Wishes.UpdateAsync(lisbon, new WishDetails("Lisboa", WishKind.Place), CancellationToken.None);
 
         (await ShownAsync(trip)).Should().Equal("Lisboa", "Tram 28", "Rather nature");
     }
@@ -399,7 +447,7 @@ public abstract class WishRepositoryContract
         var sintra = await AddAttachedAsync(trip, "Sintra", lisbon);
         await AddAsync(trip, "Rather nature", WishKind.Theme);
 
-        await Wishes.UpdateAsync(sintra, new WishDetails("Sintra", null, kind), CancellationToken.None);
+        await Wishes.UpdateAsync(sintra, new WishDetails("Sintra", kind), CancellationToken.None);
 
         (await FindAsync(sintra)).DestinationId.Should().BeNull();
         (await ShownAsync(trip)).Should().Equal("Lisbon", "Rather nature", "Sintra");
@@ -443,7 +491,7 @@ public abstract class WishRepositoryContract
 
         (await Wishes.MoveAsync(gone, 0, CancellationToken.None)).Should().BeFalse();
         (await Wishes.DetachAsync(gone, CancellationToken.None)).Should().BeFalse();
-        await Wishes.UpdateAsync(gone, new WishDetails("Kayak", null, WishKind.Activity), CancellationToken.None);
+        await Wishes.UpdateAsync(gone, new WishDetails("Kayak", WishKind.Activity), CancellationToken.None);
         await Wishes.DeleteAsync(gone, CancellationToken.None);
 
         (await Wishes.FindAsync(gone, CancellationToken.None)).Should().BeNull();
@@ -454,7 +502,7 @@ public abstract class WishRepositoryContract
     protected abstract Task<TripId> NewTripAsync();
 
     private static Wish NewWish(TripId trip, string text, WishKind kind, WishId? id = null) =>
-        Wish.Create(id ?? WishId.New(), trip, UserId.New(), _now, new WishDetails(text, null, kind)).Value;
+        Wish.Create(id ?? WishId.New(), trip, UserId.New(), _now, new WishDetails(text, kind)).Value;
 
     private async Task<WishId> AddAsync(TripId trip, string text, WishKind kind = WishKind.Unclassified, WishId? id = null)
     {

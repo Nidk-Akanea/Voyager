@@ -21,4 +21,7 @@ public enum ErrorKind
     /// What the caller sent is valid, but a rule forbids it in the present state of things: it may work later.
     /// </summary>
     RuleBroken,
+
+    /// <summary>Someone else changed the thing since the caller read it: the caller reads it again, then decides.</summary>
+    Outdated,
 }

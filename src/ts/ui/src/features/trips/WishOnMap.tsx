@@ -1,5 +1,5 @@
 // The wish whose marker was clicked, under the map: enough to know which one it is, and the way to it.
-import { Badge, Body1Strong, Button, Caption1 } from '@fluentui/react-components';
+import { Badge, Body1Strong, Button } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 
 import type { Wish } from '@voyager/grpc-client';
@@ -7,6 +7,7 @@ import type { Wish } from '@voyager/grpc-client';
 import { GoogleMapsLink } from './GoogleMapsLink';
 import { useTripsStyles } from './styles';
 import { kindMessageId } from './wishKinds';
+import { WishNoteExtract } from './WishNoteExtract';
 import { statusMessageId } from './wishStanding';
 
 export interface WishOnMapProps {
@@ -26,7 +27,7 @@ export function WishOnMap({ wish, onOpen, onClose }: WishOnMapProps) {
         <Badge appearance="tint">{l10n.getString(kindMessageId(wish.kind))}</Badge>{' '}
         <Badge appearance="outline">{l10n.getString(statusMessageId(wish.status))}</Badge>
       </div>
-      {wish.note !== '' && <Caption1>{wish.note}</Caption1>}
+      <WishNoteExtract note={wish.note} />
       {wish.position !== undefined && <GoogleMapsLink point={wish.position} />}
       <div className={styles.row}>
         <Button size="small" onClick={onOpen}>

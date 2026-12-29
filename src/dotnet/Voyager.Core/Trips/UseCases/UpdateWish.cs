@@ -3,9 +3,9 @@ using Voyager.Core.Shared;
 namespace Voyager.Core.Trips.UseCases;
 
 /// <summary>
-/// Refines a wish: its text, its note and its type. Any member of the group of its trip may; if two members change it at
-/// the same time, the last one wins. What the new type no longer allows is undone: a place that becomes something else
-/// lets go of its wishes, and an attached wish that becomes a place or is no longer classed is detached.
+/// Refines a wish: its text and its type. Any member of the group of its trip may; if two members change it at the same
+/// time, the last one wins. What the new type no longer allows is undone: a place that becomes something else lets go of
+/// its wishes, and an attached wish that becomes a place or is no longer classed is detached.
 /// </summary>
 /// <param name="wishes">Where the wishes are kept.</param>
 /// <param name="trips">Where the trips are kept.</param>
@@ -47,7 +47,7 @@ public sealed class UpdateWish(IWishRepository wishes, ITripRepository trips, IG
     /// <summary>Which wish to change.</summary>
     /// <param name="Caller">The member who asks.</param>
     /// <param name="Id">The wish.</param>
-    /// <param name="Details">The text, the note and the type, as typed.</param>
+    /// <param name="Details">The text and the type, as typed.</param>
     public sealed record Command(UserId Caller, WishId Id, WishDetails Details);
 
     #endregion Types

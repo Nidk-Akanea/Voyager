@@ -1,6 +1,6 @@
-// Changes a wish: its text, its note and its type (spec of the wishes, the wish, rule 2). Says, before saving, which
-// wishes a new type detaches (spec, "Trier et regrouper", rule 5), and that it removes the position, or the period and the
-// duration (spec of the details of a wish, "Changer de type").
+// Changes a wish: its text and its type (spec of the wishes, the wish, rule 2). Says, before saving, which wishes a new
+// type detaches (spec, "Trier et regrouper", rule 5), and that it removes the position, or the period and the duration
+// (spec of the details of a wish, "Changer de type").
 import {
   Button,
   Field,
@@ -9,7 +9,6 @@ import {
   MessageBar,
   MessageBarBody,
   Select,
-  Textarea,
   Title3,
   tokens,
 } from '@fluentui/react-components';
@@ -67,14 +66,13 @@ export function ChangeWishForm({
   const { l10n } = useLocalization();
   const update = useUpdateWish(wish.tripId);
   const [text, setText] = useState(wish.text);
-  const [note, setNote] = useState(wish.note);
   const [kind, setKind] = useState(wish.kind);
   const title = l10n.getString('wishes-change-title', { text: wish.text });
 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
     if (!update.isPending) {
-      update.mutate({ wishId: wish.wishId, draft: { text, note, kind } }, { onSuccess: onSaved });
+      update.mutate({ wishId: wish.wishId, draft: { text, kind } }, { onSuccess: onSaved });
     }
   };
 
@@ -106,15 +104,6 @@ export function ChangeWishForm({
             </option>
           ))}
         </Select>
-      </Field>
-      <Field label={l10n.getString('wishes-note')} hint={l10n.getString('wishes-note-hint')}>
-        <Textarea
-          resize="vertical"
-          value={note}
-          onChange={(_, data) => {
-            setNote(data.value);
-          }}
-        />
       </Field>
       {kind !== WishKind.DESTINATION && attached.length > 0 && (
         <MessageBar intent="warning" layout="multiline">

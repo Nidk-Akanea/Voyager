@@ -92,7 +92,7 @@ Côté C#, les adaptateurs convertissent ces types vers le domaine : `google.typ
 - Le **fournisseur de cartes** qui ne répond pas est un `FAILED_PRECONDITION` (`MAP_PROVIDER_UNAVAILABLE`), pas un
   `UNAVAILABLE` : pour l'application, `UNAVAILABLE` veut dire que le serveur du groupe ne répond pas.
 - Un échec attendu du cœur (`Error`) devient son statut selon sa famille (`ErrorKind` : `Invalid`, `NotFound`,
-  `NotAllowed`, `Conflict`, `RuleBroken`, dans l'ordre des cinq premières lignes), et sa raison est son code en majuscules
+  `NotAllowed`, `Conflict`, `RuleBroken`, `Outdated`, dans l'ordre des six premières lignes), et sa raison est son code en majuscules
   (`name-required` → `NAME_REQUIRED`) ; un champ refusé est nommé dans la métadonnée `field` de l'`ErrorInfo`
   (`Refusal` dans `Voyager.GroupServer/Api`).
 

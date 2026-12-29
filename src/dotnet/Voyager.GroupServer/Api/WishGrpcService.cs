@@ -15,12 +15,13 @@ namespace Voyager.GroupServer.Api;
 /// </summary>
 /// <param name="addWish">Notes a wish.</param>
 /// <param name="listWishes">Lists the wishes of a trip.</param>
-/// <param name="updateWish">Changes the text, the note and the type of a wish.</param>
+/// <param name="updateWish">Changes the text and the type of a wish.</param>
 /// <param name="moveWish">Moves a wish in its list.</param>
 /// <param name="attachWish">Attaches a wish to a destination.</param>
 /// <param name="detachWish">Detaches a wish from its destination.</param>
 /// <param name="giveWishPosition">Gives a wish its position.</param>
 /// <param name="removeWishPosition">Removes the position of a wish.</param>
+/// <param name="changeWishNote">Changes the note of a wish.</param>
 /// <param name="changeWishTiming">Changes the period and the duration of a wish.</param>
 /// <param name="deleteWish">Deletes a wish.</param>
 /// <param name="accounts">The accounts the server knows, for the names of the authors and of the members who gave an
@@ -38,6 +39,7 @@ public sealed partial class WishGrpcService(
     DetachWish detachWish,
     GiveWishPosition giveWishPosition,
     RemoveWishPosition removeWishPosition,
+    ChangeWishNote changeWishNote,
     ChangeWishTiming changeWishTiming,
     DeleteWish deleteWish,
     DevelopmentAccounts accounts,
@@ -72,6 +74,19 @@ public sealed partial class WishGrpcService(
         Refusal.ValueOrThrow(await attachWish.ExecuteAsync(command, context.CancellationToken));
         LogWishAttached(logger, command.Id.Value, command.Destination.Value);
         return new AttachWishResponse();
+    }
+
+    /// <inheritdoc />
+    public override async Task<ChangeWishNoteResponse> ChangeWishNote(ChangeWishNoteRequest request, ServerCallContext context)
+    {
+        var command = new ChangeWishNote.Command(
+            Caller.Of(context),
+            TripsMessages.Wish(request.WishId),
+            FormattedTextMessages.ToCore(request.Note),
+            request.ReadVersion);
+        Refusal.ValueOrThrow(await changeWishNote.ExecuteAsync(command, context.CancellationToken));
+        LogNoteChanged(logger, command.Wish.Value);
+        return new ChangeWishNoteResponse();
     }
 
     /// <inheritdoc />
@@ -171,6 +186,9 @@ public sealed partial class WishGrpcService(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Position removed from wish {WishId}")]
     private static partial void LogPositionRemoved(ILogger logger, Guid wishId);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Note of wish {WishId} changed")]
+    private static partial void LogNoteChanged(ILogger logger, Guid wishId);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Period and duration of wish {WishId} changed")]
     private static partial void LogTimingChanged(ILogger logger, Guid wishId);

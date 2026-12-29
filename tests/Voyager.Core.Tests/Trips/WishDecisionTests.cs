@@ -126,7 +126,7 @@ public sealed class WishDecisionTests
             TripId.New(),
             _me,
             _now,
-            new WishDetails("Kayak", null, kind),
+            new WishDetails("Kayak", kind),
             destinationId: null,
             WishExtras.None,
             new WishStanding(status, [WishOpinion.Restore(_me, level, "Not in the morning")], questions));

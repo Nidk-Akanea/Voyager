@@ -31,6 +31,24 @@ public interface IWishRepository
     Task<bool> AttachAsync(WishId wish, WishId destination, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Changes the note of a wish, as a single change that checks again that it is still the one its writer read
+    /// (<see cref="WishNote.Change"/>).
+    /// </summary>
+    /// <param name="wish">The wish.</param>
+    /// <param name="text">The new text, already checked; null to remove the note.</param>
+    /// <param name="readVersion">The version of the note its writer read.</param>
+    /// <param name="cancellationToken">Stops the writing.</param>
+    /// <returns>
+    /// Nothing once it is changed; else, with nothing written, <see cref="TripsErrors.WishNotFound"/> when the wish is gone,
+    /// or <see cref="TripsErrors.NoteChanged"/>.
+    /// </returns>
+    Task<Result<Unit>> ChangeNoteAsync(
+        WishId wish,
+        FormattedText? text,
+        int readVersion,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Changes the position of a wish, as a single change that checks again that its type still has one
     /// (<see cref="Wish.CanHavePosition"/>).
     /// </summary>
@@ -102,10 +120,10 @@ public interface IWishRepository
     Task<bool> TryAddAsync(Wish wish, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Changes the text, the note and the type of a wish, and only those; the last writing wins. In the same change, what
-    /// the new type no longer allows is undone: a wish that is no longer a place lets go of the wishes attached to it,
-    /// and an attached wish that may no longer be is detached, both to the end of the main list; and a wish loses the
-    /// position, or the period and the duration, that its new type does not have.
+    /// Changes the text and the type of a wish, and only those; the last writing wins. In the same change, what the new
+    /// type no longer allows is undone: a wish that is no longer a place lets go of the wishes attached to it, and an
+    /// attached wish that may no longer be is detached, both to the end of the main list; and a wish loses the position,
+    /// or the period and the duration, that its new type does not have.
     /// </summary>
     /// <param name="id">The wish. Nothing happens when it is gone.</param>
     /// <param name="details">The new details, already checked.</param>

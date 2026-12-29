@@ -23,6 +23,7 @@ const REASON_MESSAGES: ReadonlyMap<string, string> = new Map([
   ['TEXT_REQUIRED', 'wishes-refused-text-required'],
   ['TEXT_TOO_LONG', 'wishes-refused-text-too-long'],
   ['NOTE_TOO_LONG', 'wishes-refused-note-too-long'],
+  ['NOTE_CHANGED', 'wishes-refused-note-changed'],
   ['NOT_A_DESTINATION', 'wishes-refused-not-a-destination'],
   ['CANNOT_BE_ATTACHED', 'wishes-refused-cannot-be-attached'],
   ['WISH_NOT_FOUND', 'wishes-refused-wish-not-found'],
@@ -106,4 +107,9 @@ export function isStatusChangeNotAllowed(error: unknown): boolean {
 /** Whether the server refused a must-have because the user already has three in the trip. */
 export function isTooManyMustHaves(error: unknown): boolean {
   return refusalReason(error) === 'TOO_MANY_MUST_HAVES';
+}
+
+/** Whether another member changed the note since the user read it. */
+export function isNoteChanged(error: unknown): boolean {
+  return refusalReason(error) === 'NOTE_CHANGED';
 }

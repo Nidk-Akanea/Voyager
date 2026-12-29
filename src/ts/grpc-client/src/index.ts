@@ -15,6 +15,7 @@ export * from './gen/voyager/accounts/v1/accounts_pb.js';
 export * from './gen/voyager/diagnostics/v1/diagnostics_pb.js';
 export * from './gen/voyager/maps/v1/maps_pb.js';
 export * from './gen/voyager/pluginhost/v1/pluginhost_pb.js';
+export * from './gen/voyager/trips/v1/formatted_text_pb.js';
 export * from './gen/voyager/trips/v1/trips_pb.js';
 export * from './gen/voyager/trips/v1/wish_board_pb.js';
 export * from './gen/voyager/trips/v1/wish_links_pb.js';

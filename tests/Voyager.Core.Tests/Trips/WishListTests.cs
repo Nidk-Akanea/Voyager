@@ -41,7 +41,7 @@ public sealed class WishListTests
     {
         var trip = _world.AddTripOfMyGroup();
         var gone = Wish.Create(
-            WishId.New(), trip.Id, _world.Me, _world.Clock.GetCurrentInstant(), new WishDetails("Gone", null, WishKind.Place)).Value;
+            WishId.New(), trip.Id, _world.Me, _world.Clock.GetCurrentInstant(), new WishDetails("Gone", WishKind.Place)).Value;
         var orphan = _world.AddWish(trip, "Tram 28", WishKind.Activity, gone);
         var first = _world.AddWish(trip, "Kayak", WishKind.Activity);
 

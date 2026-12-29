@@ -163,17 +163,34 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
 
     public void DeleteTrip(TripId trip) => _wishes.RemoveAll(wish => wish.TripId == trip);
 
+    public Task<Result<Unit>> ChangeNoteAsync(
+        WishId wish,
+        FormattedText? text,
+        int readVersion,
+        CancellationToken cancellationToken) =>
+        ChangeExtrasAsync(
+            wish,
+            found =>
+            {
+                var changed = found.Note.Change(text, readVersion);
+                return changed.IsFailure
+                    ? Result.Failure<WishExtras>(changed.Error)
+                    : Result.Success(found.Extras with { Note = changed.Value });
+            });
+
     public Task<Result<Unit>> ChangePositionAsync(WishId wish, GeoPoint? position, CancellationToken cancellationToken) =>
         ChangeExtrasAsync(
             wish,
-            found => position is null || found.CanHavePosition ? null : TripsErrors.CannotHavePosition,
-            extras => extras with { Position = position });
+            found => position is null || found.CanHavePosition
+                ? Result.Success(found.Extras with { Position = position })
+                : Result.Failure<WishExtras>(TripsErrors.CannotHavePosition));
 
     public Task<Result<Unit>> ChangeTimingAsync(WishId wish, WishTiming timing, CancellationToken cancellationToken) =>
         ChangeExtrasAsync(
             wish,
-            found => timing == WishTiming.None || found.CanHaveTiming ? null : TripsErrors.CannotHaveTiming,
-            extras => extras with { Timing = timing });
+            found => timing == WishTiming.None || found.CanHaveTiming
+                ? Result.Success(found.Extras with { Timing = timing })
+                : Result.Failure<WishExtras>(TripsErrors.CannotHaveTiming));
 
     public async Task<bool> DetachAsync(WishId wish, CancellationToken cancellationToken)
     {
@@ -294,15 +311,14 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
             wish.TripId,
             wish.AuthorId,
             wish.CreatedAt,
-            new WishDetails(wish.Text, wish.Note, wish.Kind),
+            new WishDetails(wish.Text, wish.Kind),
             destination,
             wish.Extras,
             standing);
 
     private async Task<Result<Unit>> ChangeExtrasAsync(
         WishId wish,
-        Func<Wish, Error?> refuse,
-        Func<WishExtras, WishExtras> change)
+        Func<Wish, Result<WishExtras>> change)
     {
         await OtherMemberAsync();
         if (Find(wish) is not { } found)
@@ -310,12 +326,13 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
             return Result.Failure<Unit>(TripsErrors.WishNotFound);
         }
 
-        if (refuse(found) is { } error)
+        var changed = change(found);
+        if (changed.IsFailure)
         {
-            return Result.Failure<Unit>(error);
+            return Result.Failure<Unit>(changed.Error);
         }
 
-        Replace(found.WithExtras(change(found.Extras)));
+        Replace(found.WithExtras(changed.Value));
         return Result.Success();
     }
 

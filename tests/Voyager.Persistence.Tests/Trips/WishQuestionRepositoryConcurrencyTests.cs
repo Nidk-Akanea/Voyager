@@ -151,7 +151,7 @@ public sealed class WishQuestionRepositoryConcurrencyTests
     private async Task<(WishId Wish, WishQuestionId Question)> AskAsync()
     {
         var trip = (await _database.SeedAsync(new TripBuilder().Build())).Id;
-        var wish = Wish.Create(WishId.New(), trip, _me, _now, new WishDetails("Kayak", null, WishKind.Activity)).Value;
+        var wish = Wish.Create(WishId.New(), trip, _me, _now, new WishDetails("Kayak", WishKind.Activity)).Value;
         await _database.Wishes.TryAddAsync(wish, CancellationToken.None);
         await _database.WishBoard.ChangeStatusAsync(wish.Id, WishStatus.ToWorkOn, confirmed: false, CancellationToken.None);
         var question = WishQuestion.Create(WishQuestionId.New(), _me, _now, "Open in August?").Value;
