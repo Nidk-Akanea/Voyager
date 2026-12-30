@@ -17,3 +17,4 @@ qu'une spec validée.
 | [projet-parcours-de-l-ebauche](projet-parcours-de-l-ebauche.md)           | E1 — Projet de voyage     | Validée     |
 | [projet-details-d-une-envie](projet-details-d-une-envie.md)               | E1 — Projet de voyage     | Validée     |
 | [projet-images-et-pieces-jointes](projet-images-et-pieces-jointes.md)     | E1 — Projet de voyage     | Validée     |
+| [projet-design-et-ambiance](projet-design-et-ambiance.md)                 | E1 — Projet de voyage     | Validée     |

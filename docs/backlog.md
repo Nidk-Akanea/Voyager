@@ -217,7 +217,13 @@ E0 (cadrage) et E9 (plateforme modulaire) sont transverses et commencent tout de
     principal enregistre sur le poste
 - [ ] Le design de l'application, juste après les images : l'apparence, et surtout une vue par étape du voyage
   (ébauche, chiffrage, planification, devis…). Passer au chiffrage changera de vue : c'est à réfléchir avant de
-  l'écrire (choix de l'utilisateur, 2026-12-29)
+  l'écrire (choix de l'utilisateur, 2026-12-29) : [projet-design-et-ambiance](specs/projet-design-et-ambiance.md)
+  (validée le 2026-12-30, d'après les maquettes)
+  - [ ] Tranche 1 : la fenêtre sans cadre, le chemin des étapes et les réglages du voyage
+  - [ ] Tranche 2 : l'ambiance du voyage, avec la collection d'images et les couleurs calculées
+  - [ ] Tranche 3 : la page d'une envie, avec un seul « Enregistrer »
+  - [ ] Tranche 4 : la vue carte de l'ébauche
+  - [ ] Tranche 5 : une image de fond ajoutée par le groupe
 - [ ] Si Q68 le confirme, retirer du serveur ce qui servait au tri à la main : `ListWishes`, `MoveWish` et les places
   en base
 
