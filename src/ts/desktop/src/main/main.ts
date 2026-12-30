@@ -12,9 +12,11 @@ import {
   dialog,
   ipcMain,
   Menu,
+  nativeTheme,
   net,
   protocol,
   session,
+  systemPreferences,
   WebContentsView,
   type IpcMainInvokeEvent,
 } from 'electron';
@@ -55,11 +57,15 @@ import { ATTACHMENT_TIMEOUT_MS, handleServerApiRequest, type CallingApp } from '
 import { readRegisteredServers, ServerSettingsError, type ServerEntry } from './serverRegistry';
 import { serverPartition, ServerViews, type ServerView } from './serverViews';
 import { runStartup } from './startup';
+import { titleBarOverlay, type SystemColors } from './titleBar';
 import { chooseUpdateSource, hideAddress, UPDATE_SOURCE_SETTING } from './updateSource';
 import { updateApp, type UpdateEvent, type UpdateOutcome } from './updates';
 
 const WINDOW_WIDTH = 1024;
 const WINDOW_HEIGHT = 768;
+// The smallest size the screens are drawn for: everything stays within reach, without scrolling sideways.
+const MINIMUM_WINDOW_WIDTH = 800;
+const MINIMUM_WINDOW_HEIGHT = 600;
 const STARTUP_WINDOW_WIDTH = 460;
 const STARTUP_WINDOW_HEIGHT = 300;
 // Read by the user interface (src/ts/ui/src/main.tsx) to draw the startup screen in this window.
@@ -317,6 +323,25 @@ function logLoadFailure(window: BaseWindow, error: unknown): void {
   window.show();
 }
 
+/** The colours Windows asks for now, for the buttons it draws over the page. */
+function systemColors(): SystemColors {
+  return {
+    dark: nativeTheme.shouldUseDarkColors,
+    contrastText: nativeTheme.shouldUseHighContrastColors ? systemPreferences.getColor('window-text') : undefined,
+  };
+}
+
+/** Keeps the buttons of a window visible when the user changes the theme of Windows; the page follows it by itself. */
+function followSystemColors(window: BaseWindow): void {
+  const recolor = (): void => {
+    window.setTitleBarOverlay(titleBarOverlay(systemColors()));
+  };
+  nativeTheme.on('updated', recolor);
+  window.once('closed', () => {
+    nativeTheme.removeListener('updated', recolor);
+  });
+}
+
 /**
  * The main window, with one view per server, each in its own session (serverViews.ts); `onShown` runs once it is on
  * screen. A BaseWindow has no page of its own: the keyboard, the developer tools and reloading go to the view shown.
@@ -325,7 +350,16 @@ function createWindow(
   servers: readonly ServerEntry[],
   onShown: () => void,
 ): { window: BaseWindow; views: ServerViews } {
-  const window = new BaseWindow({ width: WINDOW_WIDTH, height: WINDOW_HEIGHT, show: false });
+  const window = new BaseWindow({
+    width: WINDOW_WIDTH,
+    height: WINDOW_HEIGHT,
+    minWidth: MINIMUM_WINDOW_WIDTH,
+    minHeight: MINIMUM_WINDOW_HEIGHT,
+    show: false,
+    titleBarStyle: 'hidden',
+    titleBarOverlay: titleBarOverlay(systemColors()),
+  });
+  followSystemColors(window);
   const views = new ServerViews({
     host: {
       addView: (view) => {

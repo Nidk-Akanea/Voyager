@@ -7,7 +7,7 @@ import { createLocalization, type Locale } from '../i18n/localization';
 
 export interface ShellProvidersProps {
   readonly locale: Locale;
-  /** Whether the system asks for a dark theme; light by default. */
+  /** Whether to draw the page in the dark theme; light by default. */
   readonly prefersDarkTheme?: boolean;
   readonly children: ReactNode;
 }

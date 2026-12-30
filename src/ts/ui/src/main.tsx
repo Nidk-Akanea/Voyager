@@ -4,8 +4,9 @@ import { createRoot } from 'react-dom/client';
 import './app/bridge';
 import { AppShell } from './app/AppShell';
 import { ServerGate } from './app/ServerGate';
-import { ShellProviders } from './app/ShellProviders';
 import { StartupScreen } from './app/StartupScreen';
+import { SystemShell } from './app/SystemShell';
+import { WindowFrame } from './app/WindowFrame';
 import { createLocalization, pickLocale } from './i18n/localization';
 
 const ROOT_ELEMENT_ID = 'root';
@@ -20,7 +21,6 @@ function start(): void {
 
   const root = createRoot(container);
   const locale = pickLocale(navigator.languages);
-  const prefersDarkTheme = window.matchMedia('(prefers-color-scheme: dark)').matches;
 
   const localization = createLocalization(locale);
   // Screen readers pick their voice from the page language.
@@ -35,19 +35,21 @@ function start(): void {
 
   if (new URLSearchParams(window.location.search).get('screen') === STARTUP_SCREEN) {
     root.render(
-      <ShellProviders locale={locale} prefersDarkTheme={prefersDarkTheme}>
+      <SystemShell locale={locale}>
         <StartupScreen bridge={window.voyager} />
-      </ShellProviders>,
+      </SystemShell>,
     );
     return;
   }
 
   root.render(
-    <ShellProviders locale={locale} prefersDarkTheme={prefersDarkTheme}>
-      <ServerGate bridge={window.voyager} locale={locale}>
-        <AppShell />
-      </ServerGate>
-    </ShellProviders>,
+    <SystemShell locale={locale}>
+      <WindowFrame>
+        <ServerGate bridge={window.voyager} locale={locale}>
+          <AppShell />
+        </ServerGate>
+      </WindowFrame>
+    </SystemShell>,
   );
 }
 

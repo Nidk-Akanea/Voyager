@@ -109,7 +109,7 @@ Dans `ui`, rangement par fonctionnalité, en miroir des domaines :
 
 ```text
 ui/src/
-├─ app/           coquille, routes (pour l'instant des onglets, AppShell), fournisseurs (thème, données, i18n)
+├─ app/           coquille (bande du haut, WindowFrame), routes (pour l'instant des onglets, AppShell), fournisseurs (thème, données, i18n)
 ├─ features/
 │  ├─ about/      page « À propos »
 │  ├─ trips/

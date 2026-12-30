@@ -8,6 +8,7 @@ import type { Trip } from '@voyager/grpc-client';
 
 import { FailureBar } from './FailureBar';
 import { useTripsStyles } from './styles';
+import { useTripPanelWork } from './tripPanelWork';
 import { useChangeAgreementThreshold } from './wishesApi';
 
 // What can be sent: a whole number, short enough for the int32 of the call. The server checks its range.
@@ -24,6 +25,7 @@ export function AgreementThresholdForm({ trip }: { readonly trip: Trip }) {
   // What the user typed; until then, the field follows what the server gives, changed by another member maybe.
   const [typed, setTyped] = useState<string>();
   const threshold = typed ?? String(trip.agreementThreshold);
+  useTripPanelWork({ unsent: threshold !== String(trip.agreementThreshold), pending: change.isPending });
 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();

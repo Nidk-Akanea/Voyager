@@ -9,6 +9,7 @@ import { Code, WishKind, WishOpinionLevel, WishStatus } from '@voyager/grpc-clie
 import { question } from './testing/fakeQuestions';
 import { fakeTripsServer, refusal, type FakeTripsServer } from './testing/fakeTripsServer';
 import { opinion, storedWish, type StoredWish } from './testing/fakeWishes';
+import { closeTripPanel, openTripSettings } from './testing/openTripPanel';
 import { renderTrips } from './testing/renderTrips';
 import { said } from './testing/said';
 import { TripDetails } from './TripDetails';
@@ -208,28 +209,36 @@ describe('the agreement on a wish', () => {
 });
 
 describe('the threshold of a trip', () => {
+  // In the settings, which stay open from one call to the next.
   async function thresholdField() {
-    return screen.findByRole<HTMLInputElement>('spinbutton', { name: 'Seuil d’accord sur les envies' });
+    if (screen.queryByRole('dialog', { hidden: true }) === null) {
+      await openTripSettings();
+    }
+    return screen.findByRole<HTMLInputElement>('spinbutton', { name: 'Seuil d’accord sur les envies', hidden: true });
   }
 
   async function changeTo(threshold: string) {
     await userEvent.clear(await thresholdField());
     await userEvent.type(await thresholdField(), threshold);
-    await userEvent.click(screen.getByRole('button', { name: 'Changer le seuil' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Changer le seuil', hidden: true }));
   }
 
   it('changes for the trip, and the wishes follow', async () => {
     const { server } = serverWithKayak({ opinions: THREE_AGREE });
     renderTrips(server, <TripDetails tripId={TRIP_ID} onClose={() => undefined} />);
     expect((await thresholdField()).value).toBe('60');
+    await closeTripPanel();
     expect((await card()).getByText(READY)).toBeTruthy();
 
     await changeTo('80');
 
     await expect.poll(() => server.trips[0]?.agreementThreshold).toBe(80);
+    await closeTripPanel();
     await expect.poll(async () => (await card()).queryByText(READY)).toBeNull();
     expect((await thresholdField()).value).toBe('80');
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Changer le seuil' }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Changer le seuil', hidden: true }).disabled).toBe(
+      true,
+    );
   });
 
   it('stays as typed when the server does not answer', async () => {
@@ -268,7 +277,7 @@ describe('the threshold of a trip', () => {
     await userEvent.type(await thresholdField(), '75');
     release();
 
-    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Changer le seuil' });
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Changer le seuil', hidden: true });
     await expect.poll(() => button.disabled).toBe(false);
     expect(server.trips[0]?.agreementThreshold).toBe(80);
     expect((await thresholdField()).value).toBe('75');

@@ -7,6 +7,10 @@ trips-change = Modifier
 trips-delete = Supprimer
 trips-open = Ouvrir
 trips-back = Retour aux voyages
+trips-close = Fermer
+trips-unsent = Ce que vous avez saisi n’a pas été envoyé. Tout sera perdu si vous fermez.
+trips-unsent-continue = Continuer
+trips-unsent-leave = Fermer sans envoyer
 trips-group-notice = Les membres du groupe verront en entier les voyageurs de ses voyages : nom, pseudo, date de naissance, avatar et description. Une image peut contenir elle-même des informations, comme l’endroit où elle a été prise, qu’ils pourront alors retrouver.
 trips-no-group = Vous n’êtes membre d’aucun groupe sur ce serveur : il n’y a pas de voyage à montrer.
 
@@ -43,6 +47,18 @@ trips-trips-traveler-count =
        *[other] { $count } voyageurs
     }
 
+trips-stages = Étapes du voyage
+trips-stage-draft = Ébauche
+trips-stage-costing = Chiffrage
+trips-stage-planning = Planification
+trips-stage-quotes = Devis
+trips-stage-final = Voyage final
+trips-stage-ongoing = En voyage
+trips-stage-review = Bilan
+trips-stage-to-come = à venir
+
+trips-trip-settings = Réglages
+trips-trip-settings-title = Réglages du voyage
 trips-trip-name = Nom du voyage
 trips-trip-rename = Renommer
 trips-trip-agreement-threshold = Seuil d’accord sur les envies
@@ -51,7 +67,7 @@ trips-trip-change-agreement-threshold = Changer le seuil
 trips-trip-delete = Supprimer ce voyage
 trips-trip-delete-title = Supprimer « { $name } » ?
 trips-trip-delete-warning = C’est définitif : le voyage et ses envies disparaîtront pour tout le groupe. Ses voyageurs, eux, restent.
-trips-trip-travelers = Voyageurs
+trips-trip-travelers = Voyageurs du voyage
 trips-trip-no-traveler = Personne ne part encore.
 trips-trip-remove-traveler = Retirer du voyage
 trips-trip-add-traveler = Ajouter un de mes voyageurs
