@@ -1,4 +1,4 @@
-// The files on their way to become images: where each one is, or why it failed, and what the user can do (spec
+// The files on their way to a wish: where each one is, or why it failed, and what the user can do (spec
 // docs/specs/projet-images-et-pieces-jointes.md, "Pour les deux", rule 7).
 import {
   Body1,
@@ -13,30 +13,39 @@ import { useLocalization } from '@fluent/react';
 import { useEffect, useRef } from 'react';
 
 import { useTripsStyles } from './styles';
-import type { ImageUpload } from './useImageUploads';
-
-const STATE_MESSAGES = {
-  waiting: 'wishes-image-waiting',
-  preparing: 'wishes-image-preparing',
-  sending: 'wishes-image-sending',
-} as const;
+import type { FileUpload } from './useFileUploads';
 
 const useStyles = makeStyles({
   progress: { justifyContent: 'flex-start' },
 });
 
-export interface ImageUploadListProps {
-  readonly uploads: readonly ImageUpload[];
+export interface FileUploadListProps {
+  readonly label: string;
+  /** What is done with a file before it is sent. */
+  readonly preparingLabel: string;
+  readonly uploads: readonly FileUpload[];
   readonly onRetry: (id: string) => void;
   readonly onAbandon: (id: string) => void;
   /** The file that had the focus left the list: something else must get it. */
   readonly onFocusLost: () => void;
 }
 
-export function ImageUploadList({ uploads, onRetry, onAbandon, onFocusLost }: ImageUploadListProps) {
+export function FileUploadList({
+  label,
+  preparingLabel,
+  uploads,
+  onRetry,
+  onAbandon,
+  onFocusLost,
+}: FileUploadListProps) {
   const shared = useTripsStyles();
   const styles = useStyles();
   const { l10n } = useLocalization();
+  const stateLabels = {
+    waiting: l10n.getString('wishes-upload-waiting'),
+    preparing: preparingLabel,
+    sending: l10n.getString('wishes-upload-sending'),
+  };
   const list = useRef<HTMLUListElement>(null);
   // The file whose button has the focus: the button goes when it is used, or when the file is sent.
   const focused = useRef<string>(undefined);
@@ -55,12 +64,7 @@ export function ImageUploadList({ uploads, onRetry, onAbandon, onFocusLost }: Im
     }
   }, [uploads, onFocusLost]);
   return (
-    <ul
-      ref={list}
-      className={mergeClasses(shared.list, shared.spacedList)}
-      aria-label={l10n.getString('wishes-images-uploads')}
-      aria-live="polite"
-    >
+    <ul ref={list} className={mergeClasses(shared.list, shared.spacedList)} aria-label={label} aria-live="polite">
       {uploads.map(({ id, name, state, failureId, canRetry }) => (
         <li
           key={id}
@@ -80,7 +84,7 @@ export function ImageUploadList({ uploads, onRetry, onAbandon, onFocusLost }: Im
               </MessageBar>
             )
           ) : (
-            <Spinner className={styles.progress} size="tiny" label={l10n.getString(STATE_MESSAGES[state])} />
+            <Spinner className={styles.progress} size="tiny" label={stateLabels[state]} />
           )}
           <div className={shared.row}>
             {canRetry === true && (
@@ -90,7 +94,7 @@ export function ImageUploadList({ uploads, onRetry, onAbandon, onFocusLost }: Im
                   onRetry(id);
                 }}
               >
-                {l10n.getString('wishes-image-retry')}
+                {l10n.getString('wishes-upload-retry')}
               </Button>
             )}
             <Button
@@ -99,7 +103,7 @@ export function ImageUploadList({ uploads, onRetry, onAbandon, onFocusLost }: Im
                 onAbandon(id);
               }}
             >
-              {l10n.getString(state === 'failed' ? 'wishes-image-dismiss' : 'wishes-image-abandon')}
+              {l10n.getString(state === 'failed' ? 'wishes-upload-dismiss' : 'wishes-upload-abandon')}
             </Button>
           </div>
         </li>

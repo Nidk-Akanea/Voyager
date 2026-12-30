@@ -15,9 +15,9 @@ import { useEffect, useRef, type KeyboardEvent } from 'react';
 
 import { WishImageSize, type Wish, type WishImage } from '@voyager/grpc-client';
 
-import { CaptionImageForm } from './CaptionImageForm';
 import { FailureBar } from './FailureBar';
 import { ItemRemovalConfirmation } from './ItemRemovalConfirmation';
+import { ItemTextForm } from './ItemTextForm';
 import { LoadFailure } from './LoadFailure';
 import { useTripsStyles } from './styles';
 import { useImageName } from './useImageName';
@@ -152,8 +152,11 @@ export function WishImageViewer({
           </Caption1>
           <FailureBar error={error} />
           {draft === 'caption' && (
-            <CaptionImageForm
-              caption={image.caption}
+            <ItemTextForm
+              title={l10n.getString('wishes-image-caption-change')}
+              label={l10n.getString('wishes-image-caption')}
+              hint={l10n.getString('wishes-image-caption-hint')}
+              text={image.caption}
               pending={pending}
               onUnsentChange={onUnsentChange}
               onSave={onCaption}

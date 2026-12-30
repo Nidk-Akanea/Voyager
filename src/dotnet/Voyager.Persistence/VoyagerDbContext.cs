@@ -24,6 +24,10 @@ public sealed class VoyagerDbContext(DbContextOptions<VoyagerDbContext> options)
 
     internal DbSet<WishAnswerRow> WishAnswers => Set<WishAnswerRow>();
 
+    internal DbSet<WishAttachmentFileRow> WishAttachmentFiles => Set<WishAttachmentFileRow>();
+
+    internal DbSet<WishAttachmentRow> WishAttachments => Set<WishAttachmentRow>();
+
     internal DbSet<WishImageFileRow> WishImageFiles => Set<WishImageFileRow>();
 
     internal DbSet<WishImageRow> WishImages => Set<WishImageRow>();
@@ -54,6 +58,8 @@ public sealed class VoyagerDbContext(DbContextOptions<VoyagerDbContext> options)
         modelBuilder.ApplyConfiguration(new WishLinkConfiguration());
         modelBuilder.ApplyConfiguration(new WishImageConfiguration());
         modelBuilder.ApplyConfiguration(new WishImageFileConfiguration());
+        modelBuilder.ApplyConfiguration(new WishAttachmentConfiguration());
+        modelBuilder.ApplyConfiguration(new WishAttachmentFileConfiguration());
     }
 
     #endregion Protected Methods

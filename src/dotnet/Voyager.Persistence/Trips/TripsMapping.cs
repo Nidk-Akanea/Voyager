@@ -78,6 +78,15 @@ internal static class TripsMapping
             row.Conclusion,
             row.Answers.Select(ToAnswer));
 
+    public static WishAttachment ToAttachment(WishAttachmentRow row) =>
+        WishAttachment.Restore(
+            new WishAttachmentId(row.Id),
+            new UserId(row.AuthorId),
+            Instant.FromDateTimeOffset(row.CreatedAt),
+            row.Name,
+            row.ByteCount,
+            row.Fingerprint);
+
     public static WishImage ToImage(WishImageRow row) =>
         WishImage.Restore(
             new WishImageId(row.Id),
@@ -113,7 +122,8 @@ internal static class TripsMapping
                 row is { Latitude: { } latitude, Longitude: { } longitude } ? GeoPoint.Restore(latitude, longitude) : null,
                 ToTiming(row),
                 new WishLinks(row.Links.Select(ToLink)),
-                new WishImages(row.Images.Select(ToImage))),
+                new WishImages(row.Images.Select(ToImage)),
+                new WishAttachments(row.Attachments.Select(ToAttachment))),
             new WishStanding(row.Status, row.Opinions.Select(ToOpinion), row.Questions.Select(ToQuestion)));
 
     #endregion Public Methods

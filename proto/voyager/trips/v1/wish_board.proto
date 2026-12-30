@@ -52,11 +52,12 @@ message WishColumn {
   repeated WishStatus next_statuses = 3;
 }
 
-// What the files of a trip weigh: the images of its wishes, for now.
+// What the files of a trip weigh: the images of its wishes and the files attached to them.
 message TripFileVolume {
   // Weight of the files, in bytes.
   int64 used_bytes = 1;
-  // The most they may weigh, in bytes. Past it, WishImageService refuses an addition as NO_ROOM_LEFT.
+  // The most they may weigh, in bytes. Past it, WishImageService and WishAttachmentService refuse an addition as
+  // NO_ROOM_LEFT.
   int64 maximum_bytes = 2;
   // Whether little room is left, which the app says where files are added.
   bool is_nearly_full = 3;

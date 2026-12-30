@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using Voyager.Core.Shared;
 
 namespace Voyager.Core.Trips;
@@ -24,6 +26,34 @@ internal static class TextField
     /// <returns>True when it must be refused.</returns>
     public static bool IsTooLong(string cleaned, int maximumLength) =>
         cleaned.Length > maximumLength * MAXIMUM_UNITS_PER_CHARACTER || CleanText.Length(cleaned) > maximumLength;
+
+    /// <summary>
+    /// Leaves out the end of a text that no one typed, such as the name of a file, when it is too long.
+    /// </summary>
+    /// <param name="cleaned">The cleaned text.</param>
+    /// <param name="maximumLength">The most characters allowed.</param>
+    /// <returns>The text, or its start: whole characters as its reader sees them.</returns>
+    public static string Shorten(string cleaned, int maximumLength)
+    {
+        if (!IsTooLong(cleaned, maximumLength))
+        {
+            return cleaned;
+        }
+
+        var length = 0;
+        for (var count = 0; count < maximumLength && length < cleaned.Length; count++)
+        {
+            var next = length + StringInfo.GetNextTextElementLength(cleaned, length);
+            if (next > maximumLength * MAXIMUM_UNITS_PER_CHARACTER)
+            {
+                break;
+            }
+
+            length = next;
+        }
+
+        return cleaned[..length].TrimEnd();
+    }
 
     /// <summary>
     /// Checks a text.

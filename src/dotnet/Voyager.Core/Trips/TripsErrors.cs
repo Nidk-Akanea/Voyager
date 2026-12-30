@@ -75,6 +75,12 @@ public static class TripsErrors
     /// <summary>The field of the version of an image that is asked for.</summary>
     public const string SIZE_FIELD = "size";
 
+    /// <summary>The field of the content of a file attached to a wish.</summary>
+    public const string ATTACHMENT_FIELD = "attachment";
+
+    /// <summary>The field of the name of a file attached to a wish.</summary>
+    public const string ATTACHMENT_NAME_FIELD = "attachment-name";
+
     /// <summary>The field of the coordinates of the position of a wish.</summary>
     public const string COORDINATES_FIELD = "coordinates";
 
@@ -103,6 +109,9 @@ public static class TripsErrors
     /// The file is not an image: a PNG, a JPEG or a WebP one for an avatar, one still WebP one for the image of a wish.
     /// </summary>
     public const string NOT_AN_IMAGE = "not-an-image";
+
+    /// <summary>The file is not a PDF, whatever its name says.</summary>
+    public const string NOT_A_PDF = "not-a-pdf";
 
     /// <summary>The file weighs more than allowed.</summary>
     public const string TOO_LARGE = "too-large";
@@ -135,6 +144,9 @@ public static class TripsErrors
 
     /// <summary>The answer is not there: its author may have deleted it.</summary>
     public static readonly Error AnswerNotFound = new(ErrorKind.NotFound, "answer-not-found");
+
+    /// <summary>The attached file is not there: another member may have removed it.</summary>
+    public static readonly Error AttachmentNotFound = new(ErrorKind.NotFound, "attachment-not-found");
 
     /// <summary>The traveler has no avatar.</summary>
     public static readonly Error AvatarNotFound = new(ErrorKind.NotFound, "avatar-not-found");
@@ -222,6 +234,11 @@ public static class TripsErrors
     /// it is selected or rejected, or another member moved it.
     /// </summary>
     public static readonly Error StatusChangeNotAllowed = new(ErrorKind.RuleBroken, "status-change-not-allowed");
+
+    /// <summary>
+    /// The wish already has as many attached files as allowed (<see cref="WishAttachments.MAXIMUM_COUNT"/>).
+    /// </summary>
+    public static readonly Error TooManyAttachments = new(ErrorKind.RuleBroken, "too-many-attachments");
 
     /// <summary>The wish already has as many images as allowed (<see cref="WishImages.MAXIMUM_COUNT"/>).</summary>
     public static readonly Error TooManyImages = new(ErrorKind.RuleBroken, "too-many-images");

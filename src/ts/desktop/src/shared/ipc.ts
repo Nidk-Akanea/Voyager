@@ -18,3 +18,9 @@ export const GET_CURRENT_SERVER_CHANNEL = 'voyager:get-current-server';
 
 /** Shows the view of another server, named by its identifier; only the view shown may ask (the selector). */
 export const SELECT_SERVER_CHANNEL = 'voyager:select-server';
+
+/**
+ * Saves a file attached to a wish where the user chooses, and returns what became of it (AttachmentSaving); only the
+ * view shown may ask, and it only says which file.
+ */
+export const SAVE_ATTACHMENT_CHANNEL = 'voyager:save-attachment';

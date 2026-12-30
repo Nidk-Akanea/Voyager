@@ -1,5 +1,5 @@
-// Where the focus goes in a dialog that lists what the members wrote or added (questions, links, images) once what had it
-// is gone, such as a form that was sent.
+// Where the focus goes in a dialog that lists what the members wrote or added (questions, links, images, attached
+// files) once what had it is gone, such as a form that was sent.
 import { useEffect, useRef, useState } from 'react';
 
 /** What gets the focus back: what had it before, or an item of the list. */

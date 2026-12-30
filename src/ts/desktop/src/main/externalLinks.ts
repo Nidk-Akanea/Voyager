@@ -4,8 +4,7 @@
 // of the page, asks the user first: for each new site, and whenever it did not see them follow a link, as with some
 // assistive tools.
 
-/** The longest wait between what the user does and the page asking for the opening: a busy page answers late. */
-const MAXIMUM_DELAY_MS = 2000;
+import { UserGestures } from './userGestures';
 
 /** How long the page can ask nothing by itself after the user refused: they must stay in control of the app. */
 const PAUSE_AFTER_REFUSAL_MS = 30_000;
@@ -25,19 +24,6 @@ export function readWebAddress(text: string): URL | undefined {
   return url.username === '' && url.password === '' && url.href.length <= MAXIMUM_ADDRESS_LENGTH ? url : undefined;
 }
 
-/** What the user did with the mouse, as Electron's `before-mouse-event` tells it. */
-export interface MouseAction {
-  readonly type: string;
-  readonly button?: string;
-}
-
-/** What the user did with the keyboard, as Electron's `before-input-event` tells it. */
-export interface KeyAction {
-  readonly type: string;
-  readonly key: string;
-  readonly isAutoRepeat: boolean;
-}
-
 export interface ExternalLinksOptions {
   /** Asks the user whether to open an address; false when they refuse. */
   readonly confirm: (address: URL) => Promise<boolean>;
@@ -51,42 +37,25 @@ export interface ExternalLinksOptions {
 
 /** The links of one page, which shows one server: the sites the user accepts there say nothing of the other servers. */
 export class ExternalLinks {
+  /** What follows a link, or opens it in another tab. */
+  public readonly gestures: UserGestures;
   readonly #options: ExternalLinksOptions;
   /** The sites the user accepted since the app started. */
   readonly #acceptedSites = new Set<string>();
-  #followedAt: number | undefined;
   #refusedAt: number | undefined;
   #asking = false;
   #refusalLogged = false;
 
   public constructor(options: ExternalLinksOptions) {
     this.#options = options;
-  }
-
-  /** Notes a click with the button that follows a link, or that opens it in another tab. */
-  public onMouse({ type, button }: MouseAction): void {
-    if (type === 'mouseUp' && (button === 'left' || button === 'middle')) {
-      this.#followedAt = this.#options.now();
-    }
-  }
-
-  /** Notes the key that follows a link; held down, it counts once. */
-  public onKey({ type, key, isAutoRepeat }: KeyAction): void {
-    if (type === 'keyDown' && key === 'Enter' && !isAutoRepeat) {
-      this.#followedAt = this.#options.now();
-    }
-  }
-
-  /** Notes a tap on a touch screen, which makes no click of the mouse. */
-  public onTap(): void {
-    this.#followedAt = this.#options.now();
+    this.gestures = new UserGestures({ buttons: ['left', 'middle'], keys: ['Enter'], now: options.now });
   }
 
   /** Opens an address the page asks for in the browser, once the user accepts it; or does nothing. */
   public async open(text: string): Promise<void> {
     const { log, openInBrowser } = this.#options;
     const address = readWebAddress(text);
-    const followed = this.#takeFollowing();
+    const followed = this.gestures.take();
     if (address === undefined || this.#asking || (!followed && this.#isPaused())) {
       this.#logRefusal();
       return;
@@ -118,13 +87,6 @@ export class ExternalLinks {
 
   #isPaused(): boolean {
     return this.#refusedAt !== undefined && this.#options.now() - this.#refusedAt < PAUSE_AFTER_REFUSAL_MS;
-  }
-
-  /** Whether the user just followed something; each click counts for one page. */
-  #takeFollowing(): boolean {
-    const followedAt = this.#followedAt;
-    this.#followedAt = undefined;
-    return followedAt !== undefined && this.#options.now() - followedAt <= MAXIMUM_DELAY_MS;
   }
 
   /** Once for each page: a module that keeps asking must not push the rest out of the log. */

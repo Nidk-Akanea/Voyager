@@ -209,11 +209,12 @@ E0 (cadrage) et E9 (plateforme modulaire) sont transverses et commencent tout de
   - [x] Tranche 3 : la période et la durée d'une envie de temps (`ChangeWishTiming`, dans `voyager.trips.v1`)
   - [x] Tranche 4 : la note mise en forme (ADR-0022 ; `ChangeWishNote`, dans `voyager.trips.v1`). Les anciennes notes
     sont converties par une migration, à l'identique
-- [ ] Les images et les pièces jointes d'une envie ([ADR-0023](adr/0023-stockage-des-fichiers.md), acceptée) :
+- [x] Les images et les pièces jointes d'une envie ([ADR-0023](adr/0023-stockage-des-fichiers.md), acceptée) :
   [projet-images-et-pieces-jointes](specs/projet-images-et-pieces-jointes.md) (validée le 2026-12-29), pour
   finir l'ébauche avant le chiffrage (choix de l'utilisateur)
   - [x] Tranche 1 : les images (`WishImageService`, dans `voyager.trips.v1`), réduites sur le poste avant l'envoi
-  - [ ] Tranche 2 : les pièces jointes en PDF
+  - [x] Tranche 2 : les pièces jointes en PDF (`WishAttachmentService`, dans `voyager.trips.v1`), que le processus
+    principal enregistre sur le poste
 - [ ] Le design de l'application, juste après les images : l'apparence, et surtout une vue par étape du voyage
   (ébauche, chiffrage, planification, devis…). Passer au chiffrage changera de vue : c'est à réfléchir avant de
   l'écrire (choix de l'utilisateur, 2026-12-29)

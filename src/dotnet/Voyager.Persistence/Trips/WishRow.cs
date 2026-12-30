@@ -8,6 +8,8 @@ namespace Voyager.Persistence.Trips;
 /// </summary>
 internal sealed class WishRow
 {
+    public List<WishAttachmentRow> Attachments { get; } = [];
+
     public Guid AuthorId { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }

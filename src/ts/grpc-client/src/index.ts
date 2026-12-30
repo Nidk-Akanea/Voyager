@@ -6,6 +6,7 @@ import type { DiagnosticsService } from './gen/voyager/diagnostics/v1/diagnostic
 import type { MapService } from './gen/voyager/maps/v1/maps_pb.js';
 import type { PluginHostService } from './gen/voyager/pluginhost/v1/pluginhost_pb.js';
 import type { TravelerService, TripService } from './gen/voyager/trips/v1/trips_pb.js';
+import type { WishAttachmentService } from './gen/voyager/trips/v1/wish_attachments_pb.js';
 import type { WishBoardService } from './gen/voyager/trips/v1/wish_board_pb.js';
 import type { WishImageService } from './gen/voyager/trips/v1/wish_images_pb.js';
 import type { WishLinkService } from './gen/voyager/trips/v1/wish_links_pb.js';
@@ -18,6 +19,7 @@ export * from './gen/voyager/maps/v1/maps_pb.js';
 export * from './gen/voyager/pluginhost/v1/pluginhost_pb.js';
 export * from './gen/voyager/trips/v1/formatted_text_pb.js';
 export * from './gen/voyager/trips/v1/trips_pb.js';
+export * from './gen/voyager/trips/v1/wish_attachments_pb.js';
 export * from './gen/voyager/trips/v1/wish_board_pb.js';
 export * from './gen/voyager/trips/v1/wish_images_pb.js';
 export * from './gen/voyager/trips/v1/wish_links_pb.js';
@@ -38,6 +40,17 @@ export type StartupState =
   | { readonly status: 'downloading-update'; readonly version: string; readonly percent: number }
   | { readonly status: 'installing-update'; readonly version: string };
 
+/**
+ * What became of a file attached to a wish that the user saves on their computer:
+ * - `saved`, or `cancelled` when they gave up in the window of the system;
+ * - `busy`: the app is already saving one;
+ * - `gone`: another member removed it, or its wish;
+ * - `unreachable`: the server does not answer;
+ * - `not-written`: it could not be written where the user chose, such as on a full disk;
+ * - `failed`: any other failure.
+ */
+export type AttachmentSaving = 'saved' | 'cancelled' | 'busy' | 'gone' | 'unreachable' | 'not-written' | 'failed';
+
 /** Clients for every service the screens call, on a group server. */
 export interface VoyagerClients {
   readonly accounts: Client<typeof AccountService>;
@@ -48,6 +61,7 @@ export interface VoyagerClients {
   readonly trips: Client<typeof TripService>;
   readonly wishes: Client<typeof WishService>;
   readonly wishBoard: Client<typeof WishBoardService>;
+  readonly wishAttachments: Client<typeof WishAttachmentService>;
   readonly wishImages: Client<typeof WishImageService>;
   readonly wishLinks: Client<typeof WishLinkService>;
   readonly wishQuestions: Client<typeof WishQuestionService>;

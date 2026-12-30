@@ -59,7 +59,7 @@ describe('ExternalLinks', () => {
   it('opens in the browser what the user clicks, once they accept its site', async () => {
     const { page, confirm, openInBrowser } = links();
 
-    page.onMouse(CLICK);
+    page.gestures.onMouse(CLICK);
     await page.open(ADDRESS);
 
     expect(confirm.mock.calls.map(([address]) => address.href)).toEqual([ADDRESS]);
@@ -69,9 +69,9 @@ describe('ExternalLinks', () => {
   it('also opens with the middle button and the Enter key', async () => {
     const { page, openInBrowser } = links();
 
-    page.onMouse({ type: 'mouseUp', button: 'middle' });
+    page.gestures.onMouse({ type: 'mouseUp', button: 'middle' });
     await page.open(ADDRESS);
-    page.onKey(ENTER);
+    page.gestures.onKey(ENTER);
     await page.open(ADDRESS);
 
     expect(openInBrowser).toHaveBeenCalledTimes(2);
@@ -81,7 +81,7 @@ describe('ExternalLinks', () => {
     const { page, confirm, openInBrowser } = links();
 
     for (const address of [ADDRESS, 'https://example.org/prices', 'https://example.com', 'http://example.org']) {
-      page.onMouse(CLICK);
+      page.gestures.onMouse(CLICK);
       await page.open(address);
     }
 
@@ -97,9 +97,9 @@ describe('ExternalLinks', () => {
     const { page, confirm, openInBrowser } = links();
     confirm.mockResolvedValue(false);
 
-    page.onMouse(CLICK);
+    page.gestures.onMouse(CLICK);
     await page.open(ADDRESS);
-    page.onMouse(CLICK);
+    page.gestures.onMouse(CLICK);
     await page.open(ADDRESS);
 
     expect(confirm).toHaveBeenCalledTimes(2);
@@ -111,9 +111,9 @@ describe('ExternalLinks', () => {
     const answered = deferred<boolean>();
     confirm.mockReturnValueOnce(answered.promise);
 
-    page.onMouse(CLICK);
+    page.gestures.onMouse(CLICK);
     const first = page.open(ADDRESS);
-    page.onMouse(CLICK);
+    page.gestures.onMouse(CLICK);
     await page.open('https://example.com');
     answered.resolve(true);
     await first;
@@ -124,14 +124,14 @@ describe('ExternalLinks', () => {
 
   it('keeps one question at a time while another page is being opened', async () => {
     const { page, confirm, openInBrowser } = links();
-    page.onMouse(CLICK);
+    page.gestures.onMouse(CLICK);
     await page.open(ADDRESS);
     const opened = deferred<undefined>();
     const answered = deferred<boolean>();
     openInBrowser.mockReturnValueOnce(opened.promise);
     confirm.mockReturnValueOnce(answered.promise);
 
-    page.onMouse(CLICK);
+    page.gestures.onMouse(CLICK);
     const opening = page.open(ADDRESS);
     const asking = page.open('https://example.com');
     opened.resolve(undefined);
@@ -145,29 +145,29 @@ describe('ExternalLinks', () => {
 
   it('asks each time for what it did not see the user follow, even of a site already accepted', async () => {
     const { page, confirm, openInBrowser, clock } = links();
-    page.onTap();
+    page.gestures.onTap();
     await page.open(ADDRESS);
     expect(confirm).toHaveBeenCalledTimes(1);
 
     const notFollowing = [
       () => undefined,
       () => {
-        page.onMouse({ type: 'mouseDown', button: 'left' });
+        page.gestures.onMouse({ type: 'mouseDown', button: 'left' });
       },
       () => {
-        page.onMouse({ type: 'mouseUp', button: 'right' });
+        page.gestures.onMouse({ type: 'mouseUp', button: 'right' });
       },
       () => {
-        page.onKey({ ...ENTER, key: 'a' });
+        page.gestures.onKey({ ...ENTER, key: 'a' });
       },
       () => {
-        page.onKey({ ...ENTER, isAutoRepeat: true });
+        page.gestures.onKey({ ...ENTER, isAutoRepeat: true });
       },
       () => {
-        page.onKey({ ...ENTER, type: 'keyUp' });
+        page.gestures.onKey({ ...ENTER, type: 'keyUp' });
       },
       () => {
-        page.onMouse(CLICK);
+        page.gestures.onMouse(CLICK);
         clock.now += 2_001;
       },
     ];
@@ -182,10 +182,10 @@ describe('ExternalLinks', () => {
 
   it('opens one page for each click without asking', async () => {
     const { page, confirm } = links();
-    page.onMouse(CLICK);
+    page.gestures.onMouse(CLICK);
     await page.open(ADDRESS);
 
-    page.onMouse(CLICK);
+    page.gestures.onMouse(CLICK);
     await page.open(ADDRESS);
     expect(confirm).toHaveBeenCalledTimes(1);
 
@@ -201,7 +201,7 @@ describe('ExternalLinks', () => {
     await page.open(ADDRESS);
     expect(confirm).toHaveBeenCalledTimes(1);
 
-    page.onMouse(CLICK);
+    page.gestures.onMouse(CLICK);
     await page.open(ADDRESS);
     expect(confirm).toHaveBeenCalledTimes(2);
 
@@ -216,7 +216,7 @@ describe('ExternalLinks', () => {
 
     await page.open('file:///C:/example.org.txt');
     await page.open('file:///C:/example.org.txt');
-    page.onMouse(CLICK);
+    page.gestures.onMouse(CLICK);
     await page.open(ADDRESS);
 
     expect(warn).toHaveBeenCalledTimes(2);

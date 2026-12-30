@@ -1,43 +1,58 @@
-// Writes the caption of an image, which a screen reader also says (spec docs/specs/projet-images-et-pieces-jointes.md, "Les
-// images", rule 6).
+// Changes, in the item itself, the short text of something added to a wish: the caption of an image, the name of an
+// attached file (spec docs/specs/projet-images-et-pieces-jointes.md).
 import { Button, Field, Input } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import { useEffect, useRef, useState } from 'react';
 
 import { useTripsStyles } from './styles';
 
-export interface CaptionImageFormProps {
-  /** The caption as it was when the member started; empty for none. */
-  readonly caption: string;
+export interface ItemTextFormProps {
+  /** What the form does, for a screen reader. */
+  readonly title: string;
+  readonly label: string;
+  readonly hint: string;
+  readonly required?: boolean;
+  /** The text as it was when the member started; empty for none. */
+  readonly text: string;
   readonly pending: boolean;
   /** Whether something is typed that was not sent. */
   readonly onUnsentChange: (unsent: boolean) => void;
-  readonly onSave: (caption: string) => void;
+  readonly onSave: (text: string) => void;
   readonly onCancel: () => void;
 }
 
-export function CaptionImageForm({ caption, pending, onUnsentChange, onSave, onCancel }: CaptionImageFormProps) {
+export function ItemTextForm({
+  title,
+  label,
+  hint,
+  required = false,
+  text,
+  pending,
+  onUnsentChange,
+  onSave,
+  onCancel,
+}: ItemTextFormProps) {
   const styles = useTripsStyles();
   const { l10n } = useLocalization();
-  const [initial] = useState(caption);
+  const [initial] = useState(text);
   const [typed, setTyped] = useState(initial);
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => {
     field.current?.focus();
   }, []);
 
-  // noValidate: the server checks the length and says why it refuses it, in the user's language.
+  // noValidate: the server checks the text and says why it refuses it, in the user's language.
   return (
     <form
       noValidate
       className={styles.form}
-      aria-label={l10n.getString('wishes-image-caption-change')}
+      aria-label={title}
       onSubmit={(event) => {
         event.preventDefault();
         onSave(typed);
       }}
     >
-      <Field label={l10n.getString('wishes-image-caption')} hint={l10n.getString('wishes-image-caption-hint')}>
+      <Field required={required} label={label} hint={hint}>
         <Input
           ref={field}
           value={typed}

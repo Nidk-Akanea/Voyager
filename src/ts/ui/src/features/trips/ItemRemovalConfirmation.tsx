@@ -1,4 +1,4 @@
-// Asks, in the item itself, before a member removes a link, an image, a question or an answer.
+// Asks, in the item itself, before a member removes a link, an image, an attached file, a question or an answer.
 import { Body1, Button } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import { useEffect, useRef } from 'react';

@@ -1,10 +1,13 @@
 // Values shared by every screen: the language, the server shown and its clients.
 import { createContext, useContext } from 'react';
 
-import type { RegisteredServer, VoyagerClients } from '@voyager/grpc-client';
+import type { AttachmentSaving, RegisteredServer, VoyagerClients } from '@voyager/grpc-client';
 
 import type { Locale } from '../i18n/localization';
 import type { PluginRuntime } from '../plugins/pluginRuntime';
+
+/** Saves on this computer a file attached to a wish, where the user chooses, and says what became of it. */
+export type SaveAttachment = (wishId: string, attachmentId: string) => Promise<AttachmentSaving>;
 
 export interface AppContextValue {
   readonly locale: Locale;
@@ -14,6 +17,8 @@ export interface AppContextValue {
   readonly appVersion?: string;
   /** The clients of that server, through the main process. */
   readonly clients: VoyagerClients;
+  /** By the desktop app: the page reaches no file of the computer. Undefined in tests that need none. */
+  readonly saveAttachment?: SaveAttachment;
   /** How plugin modules and translations are loaded; tests give one that loads nothing from the network. */
   readonly pluginRuntime: PluginRuntime;
 }

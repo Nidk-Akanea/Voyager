@@ -1,0 +1,113 @@
+syntax = "proto3";
+
+package voyager.trips.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option csharp_namespace = "Voyager.Contracts.Trips.V1";
+
+// The PDF files attached to the wishes (spec docs/specs/projet-images-et-pieces-jointes.md, ADR-0023). The app reads
+// what they are on each wish of the board (wish_board.proto, wishes.proto), and asks here for their content, only when
+// the user saves one on their computer. The server checks, at each call, that the caller is a member of the group of
+// the trip.
+//
+// A file is kept as it is: neither the app nor the server opens it. It may hold the name of its author, which the app
+// says.
+//
+// Refusals work as those of trips.proto (google.rpc.ErrorInfo of the domain "voyager", UNAVAILABLE), with these
+// reasons:
+// - INVALID_ARGUMENT for a field that is refused, with its field in the metadata "field": ATTACHMENT_NOT_A_PDF
+//   (whatever the name of the file says), ATTACHMENT_TOO_LARGE (its weight), ATTACHMENT_NAME_REQUIRED,
+//   ATTACHMENT_NAME_TOO_LONG, ID_REQUIRED, ID_MALFORMED;
+// - FAILED_PRECONDITION for a rule that forbids the change for now: TOO_MANY_ATTACHMENTS, NO_ROOM_LEFT (the files of
+//   the trip weigh as much as allowed);
+// - NOT_FOUND: WISH_NOT_FOUND (also for a wish of a group the caller is not in), ATTACHMENT_NOT_FOUND;
+// - ALREADY_EXISTS: ID_ALREADY_USED, whatever uses the identifier, even in a group the caller is not in;
+// - RESOURCE_EXHAUSTED, without a reason, for a file so heavy that the server does not read it.
+
+// The PDF files attached to the wishes. Any member of the group adds, renames and removes them all, whatever the type
+// and the status of the wish. Each file is kept apart: two members who add one at the same time keep both. The app
+// reads the board again after each change.
+service WishAttachmentService {
+  // Attaches a file to a wish, after those already there. The caller is its author. Sent again with the same identifier
+  // and the same content, it works as the first time.
+  rpc AddWishAttachment(AddWishAttachmentRequest) returns (AddWishAttachmentResponse);
+  // Changes the name of a file. The last change wins.
+  rpc RenameWishAttachment(RenameWishAttachmentRequest) returns (RenameWishAttachmentResponse);
+  // Removes a file, for good.
+  rpc RemoveWishAttachment(RemoveWishAttachmentRequest) returns (RemoveWishAttachmentResponse);
+  // Gives the content of a file, to save it on the computer of the user.
+  rpc GetWishAttachment(GetWishAttachmentRequest) returns (GetWishAttachmentResponse);
+}
+
+// A PDF file attached to a wish, without its content. Personal data: a name may name someone.
+message WishAttachment {
+  // Identifier of the file, a UUID.
+  string attachment_id = 1;
+  // Name, 100 characters at most, on one line, never empty: that of the file, until a member changes it.
+  string name = 2;
+  // Weight of the file, in bytes.
+  int32 byte_count = 3;
+  // Whether the caller added it.
+  bool added_by_me = 4;
+  // Name of the account of the author, as the members of the group see it. Empty for a former member, which the app
+  // says.
+  string author_name = 5;
+  // When it was added. Tied to no place: the app shows it in the time zone of the user.
+  google.protobuf.Timestamp added_at = 6;
+}
+
+// Request of WishAttachmentService.AddWishAttachment.
+message AddWishAttachmentRequest {
+  // The wish.
+  string wish_id = 1;
+  // Identifier of the file, a UUID the app made.
+  string attachment_id = 2;
+  // Name of the file on the computer of the user. The end of a name longer than 100 characters is left out.
+  string file_name = 3;
+  // The file: a PDF, 10 MiB at most.
+  bytes attachment = 4;
+}
+
+// Response of WishAttachmentService.AddWishAttachment. Intentionally empty.
+message AddWishAttachmentResponse {}
+
+// Request of WishAttachmentService.RenameWishAttachment.
+message RenameWishAttachmentRequest {
+  // The wish.
+  string wish_id = 1;
+  // The file.
+  string attachment_id = 2;
+  // The new name, 100 characters at most, not empty.
+  string name = 3;
+}
+
+// Response of WishAttachmentService.RenameWishAttachment. Intentionally empty.
+message RenameWishAttachmentResponse {}
+
+// Request of WishAttachmentService.RemoveWishAttachment.
+message RemoveWishAttachmentRequest {
+  // The wish.
+  string wish_id = 1;
+  // The file.
+  string attachment_id = 2;
+}
+
+// Response of WishAttachmentService.RemoveWishAttachment. Intentionally empty.
+message RemoveWishAttachmentResponse {}
+
+// Request of WishAttachmentService.GetWishAttachment.
+message GetWishAttachmentRequest {
+  // The wish.
+  string wish_id = 1;
+  // The file.
+  string attachment_id = 2;
+}
+
+// Response of WishAttachmentService.GetWishAttachment.
+message GetWishAttachmentResponse {
+  // The name of the file now, which the app proposes to the user who saves it.
+  string name = 1;
+  // The file, as it was added.
+  bytes content = 2;
+}

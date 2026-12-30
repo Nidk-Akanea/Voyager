@@ -1,7 +1,7 @@
 // A group server in memory for the tests of the trip screens: it keeps the trips and the travelers of one user, and
 // refuses as the real one does (trips.proto), for the few rules the screens show. Fictitious people only.
 import { create } from '@bufbuild/protobuf';
-import { vi } from 'vitest';
+import { vi, type Mock } from 'vitest';
 
 import {
   AvatarFormat,
@@ -19,6 +19,7 @@ import {
   type VoyagerClients,
 } from '@voyager/grpc-client';
 
+import type { SaveAttachment } from '../../../app/appContext';
 import { fakeMaps, type FakeMaps } from '../../maps/testing/fakeMaps';
 import { fakeWishes, type StoredWish } from './fakeWishes';
 import { refusal } from './refusal';
@@ -65,6 +66,8 @@ export interface FakeTripsServer {
   nextFailure?: ConnectError;
   loseNextAnswer?: boolean;
   readonly clients: VoyagerClients;
+  /** Saves an attached file on the computer, as the desktop app does. */
+  readonly saveAttachment: Mock<SaveAttachment>;
 }
 
 function travelerMessage(traveler: StoredTraveler): Traveler {
@@ -104,6 +107,7 @@ export function fakeTripsServer(): FakeTripsServer {
     wishes: [],
     maps: fakeMaps(),
     clients: undefined as unknown as VoyagerClients,
+    saveAttachment: vi.fn<SaveAttachment>().mockResolvedValue('saved'),
   };
 
   // Every call first gives the failure the test asked for, once.
@@ -298,6 +302,7 @@ export function fakeTripsServer(): FakeTripsServer {
     maps: server.maps.service,
     wishes: wishes.service,
     wishBoard: wishes.board,
+    wishAttachments: wishes.attachments,
     wishImages: wishes.images,
     wishLinks: wishes.links,
     wishQuestions: wishes.questions,

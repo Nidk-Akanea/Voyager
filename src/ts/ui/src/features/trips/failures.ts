@@ -1,6 +1,6 @@
 // What the screens of the trips say when a call fails: the reason the server gave (trips.proto, wishes.proto,
-// wish_board.proto, wish_questions.proto, wish_links.proto and wish_images.proto list them), or that the server does not
-// answer.
+// wish_board.proto, wish_questions.proto, wish_links.proto, wish_images.proto and wish_attachments.proto list them), or
+// that the server does not answer.
 import { Code, ConnectError, describeServerProblem, refusalReason } from '@voyager/grpc-client';
 
 /** The message of each reason of these contracts the user can do something about. */
@@ -65,6 +65,12 @@ const REASON_MESSAGES: ReadonlyMap<string, string> = new Map([
   ['TOO_MANY_IMAGES', 'wishes-refused-too-many-images'],
   ['NO_ROOM_LEFT', 'wishes-refused-no-room-left'],
   ['IMAGE_NOT_FOUND', 'wishes-refused-image-not-found'],
+  ['ATTACHMENT_NOT_A_PDF', 'wishes-refused-attachment-not-a-pdf'],
+  ['ATTACHMENT_TOO_LARGE', 'wishes-refused-attachment-too-large'],
+  ['ATTACHMENT_NAME_REQUIRED', 'wishes-refused-attachment-name-required'],
+  ['ATTACHMENT_NAME_TOO_LONG', 'wishes-refused-attachment-name-too-long'],
+  ['TOO_MANY_ATTACHMENTS', 'wishes-refused-too-many-attachments'],
+  ['ATTACHMENT_NOT_FOUND', 'wishes-refused-attachment-not-found'],
 ]);
 
 /** The message that says why a call about trips, travelers or wishes failed. */
@@ -74,8 +80,8 @@ export function failureMessageId(error: unknown): string {
   if (message !== undefined) {
     return message;
   }
-  // A request over the size the server reads: only an avatar can make one (trips.proto), since the app reduces the images
-  // of the wishes.
+  // A request over the size the server reads: only an avatar can make one (trips.proto), since the app reduces the
+  // images of the wishes, and weighs their attached files first (readPdf.ts).
   if (ConnectError.from(error).code === Code.ResourceExhausted) {
     return 'trips-refused-avatar-too-large';
   }
@@ -118,6 +124,12 @@ export function isTooManyMustHaves(error: unknown): boolean {
 /** Whether the image is not there, or no longer is. */
 export function isImageNotFound(error: unknown): boolean {
   return refusalReason(error) === 'IMAGE_NOT_FOUND';
+}
+
+/** Whether the wish has as many images, or attached files, as it can. */
+export function isTooManyFiles(error: unknown): boolean {
+  const reason = refusalReason(error);
+  return reason === 'TOO_MANY_IMAGES' || reason === 'TOO_MANY_ATTACHMENTS';
 }
 
 /** Whether another member changed the note since the user read it. */

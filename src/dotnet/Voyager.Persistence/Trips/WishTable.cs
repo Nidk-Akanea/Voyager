@@ -2,15 +2,16 @@ using System.Data;
 
 using Microsoft.EntityFrameworkCore;
 
+using Voyager.Core.Shared;
 using Voyager.Core.Trips;
 
 namespace Voyager.Persistence.Trips;
 
 /// <summary>
-/// What the repositories of the wishes share: reading them with their links, their images and their standing, and
-/// changing them one change after the other. Each change is a transaction that locks the trip first: the changes of the
-/// wishes of one trip wait for each other, whichever repository makes them, and each one sees what the previous one
-/// wrote.
+/// What the repositories of the wishes share: reading them with their links, their images, their attached files
+/// and their standing, and changing them one change after the other. Each change is a transaction that locks the trip
+/// first: the changes of the wishes of one trip wait for each other, whichever repository makes them, and each one sees
+/// what the previous one wrote.
 /// </summary>
 /// <param name="database">The database of the request.</param>
 internal sealed class WishTable(VoyagerDbContext database)
@@ -50,7 +51,35 @@ internal sealed class WishTable(VoyagerDbContext database)
         return true;
     }
 
-    /// <summary>Finds a wish, with its links, its images and its standing.</summary>
+    /// <summary>
+    /// Runs a change of a wish alone on its trip, like the other <c>ChangeAsync</c>, and says why it is refused.
+    /// </summary>
+    /// <param name="id">The wish.</param>
+    /// <param name="change">The change, or why it is refused.</param>
+    /// <param name="cancellationToken">Stops the writing.</param>
+    /// <returns>
+    /// Nothing once the change is written; else, with nothing written, its refusal, or
+    /// <see cref="TripsErrors.WishNotFound"/> when the wish is gone.
+    /// </returns>
+    public async Task<Result<Unit>> ChangeAsync(
+        WishId id,
+        Func<Wish, Task<Result<Unit>>> change,
+        CancellationToken cancellationToken)
+    {
+        // Stays so when the wish is gone: the change below then never runs.
+        var outcome = Result.Failure<Unit>(TripsErrors.WishNotFound);
+        await ChangeAsync(
+            id,
+            async found =>
+            {
+                outcome = await change(found);
+                return outcome.IsSuccess;
+            },
+            cancellationToken);
+        return outcome;
+    }
+
+    /// <summary>Finds a wish, with its links, its images, its attached files and its standing.</summary>
     /// <param name="id">The wish.</param>
     /// <param name="cancellationToken">Stops the reading.</param>
     /// <returns>The wish, or null when there is none.</returns>
@@ -60,7 +89,9 @@ internal sealed class WishTable(VoyagerDbContext database)
         return rows is [var row] ? TripsMapping.ToWish(row) : null;
     }
 
-    /// <summary>Lists the wishes of a trip, with their links, their images and their standing.</summary>
+    /// <summary>
+    /// Lists the wishes of a trip, with their links, their images, their attached files and their standing.
+    /// </summary>
     /// <param name="trip">The trip.</param>
     /// <param name="cancellationToken">Stops the reading.</param>
     /// <returns>The wishes, each list in its order.</returns>
@@ -89,6 +120,23 @@ internal sealed class WishTable(VoyagerDbContext database)
         return locked.Count > 0;
     }
 
+    /// <summary>
+    /// Weighs the files of a trip, of every kind, without reading them: the same count as
+    /// <see cref="TripFileVolume.Of"/>.
+    /// </summary>
+    /// <param name="trip">The trip, locked: no other file is added meanwhile.</param>
+    /// <param name="cancellationToken">Stops the reading.</param>
+    /// <returns>What they weigh.</returns>
+    public async Task<TripFileVolume> WeighFilesAsync(TripId trip, CancellationToken cancellationToken)
+    {
+        var wishes = database.Wishes.Where(wish => wish.TripId == trip.Value);
+        var images = await wishes.SelectMany(wish => wish.Images)
+            .SumAsync(image => (long)image.ByteCount, cancellationToken);
+        var attachments = await wishes.SelectMany(wish => wish.Attachments)
+            .SumAsync(attachment => (long)attachment.ByteCount, cancellationToken);
+        return new TripFileVolume(images + attachments);
+    }
+
     #endregion Public Methods
 
     #region Private Methods
@@ -108,6 +156,7 @@ internal sealed class WishTable(VoyagerDbContext database)
             .AsSplitQuery()
             .Include(row => row.Links)
             .Include(row => row.Images)
+            .Include(row => row.Attachments)
             .Include(row => row.Opinions)
             .Include(row => row.Questions)
             .ThenInclude(question => question.Answers);

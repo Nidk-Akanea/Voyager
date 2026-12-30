@@ -64,6 +64,7 @@ export interface WishCardProps extends WishMenuItemsProps {
   readonly onOpenTiming: () => void;
   readonly onOpenLinks: () => void;
   readonly onOpenImages: () => void;
+  readonly onOpenAttachments: () => void;
   readonly onChange: () => void;
 }
 
@@ -82,6 +83,7 @@ export function WishCard({
   onOpenTiming,
   onOpenLinks,
   onOpenImages,
+  onOpenAttachments,
   onChange,
   onDelete,
 }: WishCardProps) {
@@ -163,6 +165,11 @@ export function WishCard({
         <Button size="small" onClick={onOpenImages}>
           {l10n.getString(wish.images.length === 0 ? 'wishes-images-none-yet' : 'wishes-images-count', {
             count: wish.images.length,
+          })}
+        </Button>
+        <Button size="small" onClick={onOpenAttachments}>
+          {l10n.getString(wish.attachments.length === 0 ? 'wishes-attachments-none-yet' : 'wishes-attachments-count', {
+            count: wish.attachments.length,
           })}
         </Button>
         <Button size="small" id={changeButtonId(wish.wishId)} onClick={onChange}>

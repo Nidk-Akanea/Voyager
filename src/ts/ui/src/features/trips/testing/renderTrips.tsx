@@ -16,7 +16,12 @@ export function renderTrips(
 ) {
   return render(
     <ShellProviders locale={locale}>
-      <AppProviders locale={locale} clients={server.clients} queryClient={queryClient}>
+      <AppProviders
+        locale={locale}
+        clients={server.clients}
+        saveAttachment={server.saveAttachment}
+        queryClient={queryClient}
+      >
         {screen}
       </AppProviders>
     </ShellProviders>,

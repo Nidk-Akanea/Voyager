@@ -81,7 +81,15 @@ internal sealed class GroupServerFactory(
 
     /// <summary>Creates a gRPC channel that talks to the in-memory server.</summary>
     public GrpcChannel CreateChannel() =>
-        GrpcChannel.ForAddress(Server.BaseAddress, new GrpcChannelOptions { HttpHandler = Server.CreateHandler() });
+        GrpcChannel.ForAddress(
+            Server.BaseAddress,
+            new GrpcChannelOptions
+            {
+                HttpHandler = Server.CreateHandler(),
+
+                // Like the desktop app: only the server limits what a message weighs.
+                MaxReceiveMessageSize = null,
+            });
 
     /// <summary>Creates a client of the plugin host service of the in-memory server.</summary>
     public PluginHostService.PluginHostServiceClient CreatePluginHostClient() => new(CreateChannel());
