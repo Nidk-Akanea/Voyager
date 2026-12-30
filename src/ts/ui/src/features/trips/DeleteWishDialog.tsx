@@ -37,6 +37,7 @@ export function DeleteWishDialog({ wish, attached, onDeleted, onCancel }: Delete
       {hasTiming(wish) && <Body1 as="p">{l10n.getString('wishes-delete-timing')}</Body1>}
       {wish.links.length > 0 && <Body1 as="p">{l10n.getString('wishes-delete-links')}</Body1>}
       {wish.images.length > 0 && <Body1 as="p">{l10n.getString('wishes-delete-images')}</Body1>}
+      {wish.attachments.length > 0 && <Body1 as="p">{l10n.getString('wishes-delete-attachments')}</Body1>}
       {wish.opinions.length > 0 && <Body1 as="p">{l10n.getString('wishes-delete-opinions')}</Body1>}
       {wish.questions.length > 0 && <Body1 as="p">{l10n.getString('wishes-delete-questions')}</Body1>}
       {attached.length > 0 && (

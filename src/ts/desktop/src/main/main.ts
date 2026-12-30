@@ -9,6 +9,7 @@ import {
   app,
   BaseWindow,
   BrowserWindow,
+  dialog,
   ipcMain,
   Menu,
   net,
@@ -23,9 +24,11 @@ import {
   Code,
   ConnectError,
   createServerClientsAt,
+  type AttachmentSaving,
   type RegisteredServer,
   type ServerChoice,
   type StartupState,
+  type VoyagerClients,
 } from '@voyager/grpc-client';
 
 import {
@@ -33,19 +36,22 @@ import {
   GET_CURRENT_SERVER_CHANNEL,
   GET_SERVERS_CHANNEL,
   GET_STARTUP_STATE_CHANNEL,
+  SAVE_ATTACHMENT_CHANNEL,
   SELECT_SERVER_CHANNEL,
   STARTUP_STATE_CHANGED_CHANNEL,
 } from '../shared/ipc';
 import { APP_ENTRY_URL, isAppUrl, registerAppScheme, serveUserInterface } from './appProtocol';
 import { boundedFetch } from './boundedFetch';
+import { confirmSaving } from './confirmSaving';
 import { buildContentSecurityPolicy, findImportMapSource } from './contentSecurityPolicy';
-import { describeError } from './describeError';
+import { describeError, errorCode } from './describeError';
 import { MAXIMUM_FILE_BYTES, prepareInterfaceModules } from './interfaceModules';
 import { configureLogging, desktopLog } from './logging';
+import { createAttachmentSaver, writeWholeFile } from './saveAttachment';
 import { denyAllPermissions, lockDownWebContents } from './security';
 import type { ServedPlugins } from './servedPlugins';
 import { createServedPluginsReader, type ServedPluginsReader } from './servedPluginsReader';
-import { handleServerApiRequest, type CallingApp } from './serverApi';
+import { ATTACHMENT_TIMEOUT_MS, handleServerApiRequest, type CallingApp } from './serverApi';
 import { readRegisteredServers, ServerSettingsError, type ServerEntry } from './serverRegistry';
 import { serverPartition, ServerViews, type ServerView } from './serverViews';
 import { runStartup } from './startup';
@@ -122,8 +128,13 @@ const LIST_PLUGINS_TIMEOUT_MS = 10_000;
 const INTERFACE_FILE_TIMEOUT_MS = 30_000;
 // How long after a reading of the list of plugins the file of a plugin version not served yet asks the server again.
 const SERVED_PLUGINS_RETRY_MS = 5_000;
-// The largest answer the main process reads from a server: a file of an interface, with room for the gRPC envelope.
-const MAXIMUM_RESPONSE_BYTES = MAXIMUM_FILE_BYTES + 64 * 1024;
+// The largest answers the main process reads from a server: a file of an interface, and a file attached to a wish, each
+// with room for the gRPC envelope.
+const ENVELOPE_BYTES = 64 * 1024;
+const MAXIMUM_RESPONSE_BYTES = MAXIMUM_FILE_BYTES + ENVELOPE_BYTES;
+// Must match WishAttachmentFile.cs in src/dotnet/Voyager.Core/Trips.
+const MAXIMUM_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+const MAXIMUM_ATTACHMENT_RESPONSE_BYTES = MAXIMUM_ATTACHMENT_BYTES + ENVELOPE_BYTES;
 
 /** Who calls the servers: the desktop app and its version (docs/conventions/grpc.md). */
 function callingApp(): CallingApp {
@@ -154,20 +165,24 @@ function registeredServers(): readonly ServerEntry[] {
 }
 
 /**
+ * The clients of the calls the main process makes itself to a server. A server that sends more than `maximumBytes`
+ * cannot fill the memory of the app.
+ */
+function ownClients(server: ServerEntry, maximumBytes: number): VoyagerClients {
+  const { name, version } = callingApp();
+  return createServerClientsAt(
+    server.url,
+    { 'x-voyager-app': name, 'x-voyager-app-version': version },
+    boundedFetch((input, init) => net.fetch(input instanceof Request ? input : input.toString(), init), maximumBytes),
+  );
+}
+
+/**
  * Lists the plugins of a server and makes their interfaces ready: from the app's own copy when it is the same, else
  * downloaded from the server and checked (interfaceModules.ts). Undefined when the server could not tell.
  */
 async function readServedPlugins(server: ServerEntry): Promise<ServedPlugins | undefined> {
-  const { name, version } = callingApp();
-  const { pluginHost } = createServerClientsAt(
-    server.url,
-    { 'x-voyager-app': name, 'x-voyager-app-version': version },
-    // A server that sends more than a file may weigh cannot fill the memory of the app.
-    boundedFetch(
-      (input, init) => net.fetch(input instanceof Request ? input : input.toString(), init),
-      MAXIMUM_RESPONSE_BYTES,
-    ),
-  );
+  const { pluginHost } = ownClients(server, MAXIMUM_RESPONSE_BYTES);
   let plugins;
   try {
     ({ plugins } = await pluginHost.listPlugins({}, { timeoutMs: LIST_PLUGINS_TIMEOUT_MS }));
@@ -213,7 +228,7 @@ function servedPluginsReader(server: ServerEntry | undefined): ServedPluginsRead
         // The code of the error only: its message names the folder, and so the user's account. The next page that asks
         // for a plugin not served yet tries again.
         desktopLog.error(
-          `The plugin interfaces of the server ${server.id} could not be made ready (${fileErrorCode(error)}).`,
+          `The plugin interfaces of the server ${server.id} could not be made ready (${errorCode(error)}).`,
         );
         return undefined;
       }
@@ -222,10 +237,33 @@ function servedPluginsReader(server: ServerEntry | undefined): ServedPluginsRead
   });
 }
 
-/** The code of a file error, such as EBUSY, without its message, which names the file. */
-function fileErrorCode(error: unknown): string {
-  const code = (error as { readonly code?: unknown } | null)?.code;
-  return typeof code === 'string' ? code : 'unknown error';
+/** Saves the files attached to the wishes where the user chooses, in a window of the system over the main window. */
+function attachmentSaver(parentWindow: () => BaseWindow | undefined): ReturnType<typeof createAttachmentSaver> {
+  // Closed while the file came: nobody is there to choose.
+  const openWindow = (): BaseWindow | undefined => {
+    const window = parentWindow();
+    return window?.isDestroyed() === false ? window : undefined;
+  };
+  return createAttachmentSaver({
+    confirm: async () => {
+      const window = openWindow();
+      return window !== undefined && (await confirmSaving(window));
+    },
+    askWhere: async (defaultPath) => {
+      const window = openWindow();
+      if (window === undefined) {
+        return undefined;
+      }
+      const { canceled, filePath } = await dialog.showSaveDialog(window, {
+        defaultPath,
+        filters: [{ name: 'PDF', extensions: ['pdf'] }],
+      });
+      return canceled || filePath === '' ? undefined : filePath;
+    },
+    write: writeWholeFile,
+    log: desktopLog,
+    now: Date.now,
+  });
 }
 
 /** Removes the folders of the servers the app no longer knows, with the interface modules downloaded from them. */
@@ -457,8 +495,8 @@ function start(): void {
   });
 
   /**
-   * Only the Voyager user interface may ask. `view`: only a view of the main window. Nothing here reaches the files of
-   * this machine: a module downloaded from a server must reach nothing but its server (ADR-0020).
+   * Only the Voyager user interface may ask. `view`: only a view of the main window. Nothing here gives the page the
+   * files of this machine: a module downloaded from a server must reach nothing but its server (ADR-0020).
    */
   const checkCaller = (event: IpcMainInvokeEvent, scope: 'any' | 'view' = 'any'): void => {
     if (!isUserInterface(event.senderFrame?.url ?? '')) {
@@ -499,7 +537,32 @@ function start(): void {
     }
   });
 
-  lockDownWebContents(isUserInterface, desktopLog);
+  const takeButtonGesture = lockDownWebContents(isUserInterface, desktopLog);
+  // The page only says which file: it neither gives nor receives a content, a name or a path.
+  const saveAttachment = attachmentSaver(() => mainWindow);
+  ipcMain.handle(
+    SAVE_ATTACHMENT_CHANNEL,
+    async (event, wishId: unknown, attachmentId: unknown): Promise<AttachmentSaving> => {
+      checkCaller(event, 'view');
+      const server = views?.serverOf(event.sender.id);
+      if (server === undefined || server.id !== views?.selected) {
+        throw new Error('Only the server shown can save a file.');
+      }
+      if (typeof wishId !== 'string' || typeof attachmentId !== 'string') {
+        throw new Error('An attached file is named by its identifier and that of its wish.');
+      }
+      return saveAttachment({
+        read: () =>
+          ownClients(server, MAXIMUM_ATTACHMENT_RESPONSE_BYTES).wishAttachments.getWishAttachment(
+            { wishId, attachmentId },
+            { timeoutMs: ATTACHMENT_TIMEOUT_MS },
+          ),
+        isUserGesture: takeButtonGesture(event.sender),
+        isShown: () => server.id === views?.selected,
+      });
+    },
+  );
+
   app.on('window-all-closed', () => {
     app.quit();
   });
@@ -547,9 +610,7 @@ function start(): void {
     }
     if (servers.length > 0) {
       void removeOtherServersData(servers).catch((error: unknown) => {
-        desktopLog.warn(
-          `The data of the servers the app no longer knows could not be removed (${fileErrorCode(error)}).`,
-        );
+        desktopLog.warn(`The data of the servers the app no longer knows could not be removed (${errorCode(error)}).`);
       });
     }
 

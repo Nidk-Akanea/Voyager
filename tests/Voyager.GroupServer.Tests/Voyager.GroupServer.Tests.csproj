@@ -17,6 +17,7 @@
     <Compile Include="..\Voyager.Core.Tests\Support\InMemoryTripRepository.cs" Link="Support\InMemoryTripRepository.cs" />
     <Compile Include="..\Voyager.Core.Tests\Support\InMemoryWishRepository.cs" Link="Support\InMemoryWishRepository.cs" />
     <Compile Include="..\Voyager.Core.Tests\Support\TestImages.cs" Link="Support\TestImages.cs" />
+    <Compile Include="..\Voyager.Core.Tests\Support\PdfBuilder.cs" Link="Support\PdfBuilder.cs" />
     <Compile Include="..\Voyager.Core.Tests\Support\WebPBuilder.cs" Link="Support\WebPBuilder.cs" />
   </ItemGroup>
 

@@ -199,6 +199,62 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                     b.ToTable("wish_answers", (string)null);
                 });
 
+            modelBuilder.Entity("Voyager.Persistence.Trips.WishAttachmentFileRow", b =>
+                {
+                    b.Property<Guid>("AttachmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("attachment_id");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("content");
+
+                    b.HasKey("AttachmentId");
+
+                    b.ToTable("wish_attachment_files", (string)null);
+                });
+
+            modelBuilder.Entity("Voyager.Persistence.Trips.WishAttachmentRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_id");
+
+                    b.Property<int>("ByteCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("byte_count");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("fingerprint");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("WishId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("wish_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WishId")
+                        .HasDatabaseName("ix_wish_attachments_wish_id");
+
+                    b.ToTable("wish_attachments", (string)null);
+                });
+
             modelBuilder.Entity("Voyager.Persistence.Trips.WishImageFileRow", b =>
                 {
                     b.Property<Guid>("ImageId")
@@ -486,6 +542,24 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Voyager.Persistence.Trips.WishAttachmentFileRow", b =>
+                {
+                    b.HasOne("Voyager.Persistence.Trips.WishAttachmentRow", null)
+                        .WithOne()
+                        .HasForeignKey("Voyager.Persistence.Trips.WishAttachmentFileRow", "AttachmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Voyager.Persistence.Trips.WishAttachmentRow", b =>
+                {
+                    b.HasOne("Voyager.Persistence.Trips.WishRow", null)
+                        .WithMany("Attachments")
+                        .HasForeignKey("WishId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Voyager.Persistence.Trips.WishImageFileRow", b =>
                 {
                     b.HasOne("Voyager.Persistence.Trips.WishImageRow", null)
@@ -552,6 +626,8 @@ namespace Voyager.Persistence.PostgreSql.Migrations
 
             modelBuilder.Entity("Voyager.Persistence.Trips.WishRow", b =>
                 {
+                    b.Navigation("Attachments");
+
                     b.Navigation("Images");
 
                     b.Navigation("Links");

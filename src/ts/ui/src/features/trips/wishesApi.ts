@@ -63,15 +63,21 @@ export function useWishBoard(tripId: string) {
 }
 
 /**
- * A change to the wishes of a trip, which reads the board again. Once done, it stays pending until it is read: the member
- * then sees its effect. After a failure, it says so at once, and the board follows: the change may have been done all the
- * same (a lost answer).
+ * A change to the wishes of a trip, which reads the board again. Once done, it stays pending until it is read: the
+ * member then sees its effect. After a failure, it says so at once, and the board follows: the change may have been
+ * done all the same (a lost answer).
+ * @param options.isHeavy What is sent weighs a lot, such as a file: it is not kept in memory once the change is done.
  */
-export function useWishChange<T>(tripId: string, change: (clients: VoyagerClients, value: T) => Promise<unknown>) {
+export function useWishChange<T>(
+  tripId: string,
+  change: (clients: VoyagerClients, value: T) => Promise<unknown>,
+  { isHeavy = false }: { readonly isHeavy?: boolean } = {},
+) {
   const { clients } = useAppContext();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (value: T) => change(clients, value),
+    gcTime: isHeavy ? 0 : undefined,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: wishesKey(tripId) }),
     onError: () => {
       void queryClient.invalidateQueries({ queryKey: wishesKey(tripId) });

@@ -7,9 +7,10 @@ namespace Voyager.Core.Trips;
 /// <see cref="IWishRepository"/> gives back what is known of the images with each wish, never their files.
 /// </summary>
 /// <remarks>
-/// The same promises as <see cref="IWishBoardRepository"/>: the changes of the wishes of one trip, those of the five ports
-/// together, are applied one after the other. Two members who each add an image at the same time keep both. An image and its
-/// files are kept together or not at all; removing an image, or deleting its wish or its trip, deletes its files.
+/// The same promises as <see cref="IWishBoardRepository"/>: the changes of the wishes of one trip, those of the six
+/// ports together, are applied one after the other. Two members who each add an image at the same time keep both. An
+/// image and its files are kept together or not at all; removing an image, or deleting its wish or its trip, deletes
+/// its files.
 /// </remarks>
 public interface IWishImageRepository
 {

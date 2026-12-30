@@ -441,6 +441,19 @@ erDiagram
         int size PK "WishImageSize : grande ou vignette"
         bytea content "WebP, jamais lu avec les envies"
     }
+    wish_attachments {
+        uuid id PK
+        uuid wish_id FK
+        uuid author_id "pas de clé vers un compte"
+        timestamptz created_at "donné par le cœur"
+        text name "au plus 100 caractères"
+        int byte_count "poids du fichier"
+        text fingerprint "SHA-256 du fichier"
+    }
+    wish_attachment_files {
+        uuid attachment_id PK, FK
+        bytea content "PDF, jamais lu avec les envies"
+    }
     map_usage {
         text month PK "en UTC, comme 2026-12"
         int use PK "MapUse : images ou recherches"
@@ -455,6 +468,8 @@ erDiagram
     wishes ||--o{ wish_links : "supprimer l'envie les supprime"
     wishes ||--o{ wish_images : "supprimer l'envie les supprime"
     wish_images ||--o{ wish_image_files : "supprimer l'image les supprime"
+    wishes ||--o{ wish_attachments : "supprimer l'envie les supprime"
+    wish_attachments ||--|| wish_attachment_files : "supprimer la pièce jointe le supprime"
     travelers ||--o{ trip_travelers : "supprimer le voyageur les supprime"
 ```
 
@@ -557,9 +572,20 @@ services et son écran.
   lieu. Le serveur ne la dessine jamais : `WebPFile` lit sa structure et refuse toute partie qui ne sert pas à la dessiner.
   Le cinquième port (`IWishImageRepository`) compte les images et pèse les fichiers du voyage (`TripFileVolume`, 500 Mo)
   **sous le verrou du voyage**. Une même image envoyée deux fois se reconnaît à son empreinte. L'écran garde les images lues
-  en mémoire, jamais sur le poste, et les envoie l'une après l'autre (`useImageUploads.ts`) ; le processus principal laisse
+  en mémoire, jamais sur le poste, et les envoie l'une après l'autre (`useFileUploads.ts`) ; le processus principal laisse
   deux minutes à ces appels, au lieu de trente secondes. Essayé dans Electron, sous la même politique de sécurité : une photo
   de téléphone de 12 mégapixels part redressée, sans information cachée, et pèse environ 100 Ko.
+- **Les pièces jointes d'une envie** (même spec, seconde tranche) : cinq PDF au plus (`WishAttachments`), de 10 Mo chacun,
+  gardés tels quels. `WishAttachmentFile` les reconnaît à leur contenu (`%PDF-`), sans les ouvrir. Le sixième port
+  (`IWishAttachmentRepository`) les compte et pèse, sous le même verrou, les mêmes fichiers que celui des images. Seul
+  `WishAttachmentService` accepte des messages de 11 Mo ; les autres services gardent la limite de gRPC, 4 Mo. L'écran
+  n'a jamais le contenu : il dit seulement **quelle** pièce jointe enregistrer (`voyager:save-attachment`), et le
+  processus principal (`saveAttachment.ts`) la lit lui-même sur le serveur de la vue, vérifie que c'est un PDF, ouvre la
+  fenêtre « Enregistrer sous » de Windows, puis écrit le fichier entier ou pas du tout, marqué comme venant du réseau.
+  Un module de plugin, qui tourne dans la page, n'obtient donc ni le contenu ni l'emplacement ; il peut seulement faire
+  proposer un PDF qu'il aurait lui-même joint. C'est pourquoi la fenêtre ne s'ouvre qu'après un geste de l'utilisateur
+  (`userGestures.ts`), ou une question du système (`confirmSaving.ts`) quand aucun n'a été vu, ne revient pas pendant
+  trente secondes après un refus, et jamais au-dessus d'un autre serveur. Ces envois ont cinq minutes.
 - **Rien n'est mis en attente**, même quand le poste est hors réseau : `AppProviders` règle TanStack Query pour que tout
   appel parte et échoue aussitôt (`networkMode: 'always'`), au lieu d'être retenu puis envoyé au retour du réseau.
 

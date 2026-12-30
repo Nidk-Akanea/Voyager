@@ -1,5 +1,5 @@
-// The dialog of what the members add to a wish, such as its questions, its links and its images. It closes only when the
-// user asks for it, and never loses in silence what they typed.
+// The dialog of what the members add to a wish, such as its questions, its links, its images and its attached files. It
+// closes only when the user asks for it, and never loses in silence what they typed.
 import {
   Body1,
   Button,

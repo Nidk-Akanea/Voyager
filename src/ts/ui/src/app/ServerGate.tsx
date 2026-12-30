@@ -63,7 +63,14 @@ export function ServerGate({ bridge, locale, createClients = createServerClients
 
   // Another server starts from a new cache: nothing of one shows on the other.
   return (
-    <AppProviders key={server.id} locale={locale} server={server} appVersion={known.appVersion} clients={clients}>
+    <AppProviders
+      key={server.id}
+      locale={locale}
+      server={server}
+      appVersion={known.appVersion}
+      clients={clients}
+      saveAttachment={bridge.saveAttachment}
+    >
       <ServerSelector servers={known.servers} current={server} bridge={bridge} />
       <ServerConnection>{children}</ServerConnection>
     </AppProviders>

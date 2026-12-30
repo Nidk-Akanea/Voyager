@@ -14,6 +14,7 @@ using CoreTravelerDetails = Voyager.Core.Trips.TravelerDetails;
 using CoreTrip = Voyager.Core.Trips.Trip;
 using CoreWish = Voyager.Core.Trips.Wish;
 using CoreWishAnswer = Voyager.Core.Trips.WishAnswer;
+using CoreWishAttachment = Voyager.Core.Trips.WishAttachment;
 using CoreWishConcern = Voyager.Core.Trips.WishConcern;
 using CoreWishConcernKind = Voyager.Core.Trips.WishConcernKind;
 using CoreWishDetails = Voyager.Core.Trips.WishDetails;
@@ -37,6 +38,7 @@ using WireTrip = Voyager.Contracts.Trips.V1.Trip;
 using WireWish = Voyager.Contracts.Trips.V1.Wish;
 using WireWishAgreement = Voyager.Contracts.Trips.V1.WishAgreement;
 using WireWishAnswer = Voyager.Contracts.Trips.V1.WishAnswer;
+using WireWishAttachment = Voyager.Contracts.Trips.V1.WishAttachment;
 using WireWishConcern = Voyager.Contracts.Trips.V1.WishConcern;
 using WireWishConcernKind = Voyager.Contracts.Trips.V1.WishConcernKind;
 using WireWishDetails = Voyager.Contracts.Trips.V1.WishDetails;
@@ -126,6 +128,17 @@ internal static class TripsMessages
     /// <exception cref="Grpc.Core.RpcException">NOT_FOUND, <c>LINK_NOT_FOUND</c>: not a UUID, so no link.</exception>
     public static WishLinkId Link(string text) =>
         Guid.TryParseExact(text, UUID_FORMAT, out var id) ? new WishLinkId(id) : throw Refusal.From(TripsErrors.LinkNotFound);
+
+    /// <summary>An attached file the request names.</summary>
+    /// <param name="text">The identifier.</param>
+    /// <returns>The file.</returns>
+    /// <exception cref="Grpc.Core.RpcException">
+    /// NOT_FOUND, <c>ATTACHMENT_NOT_FOUND</c>: not a UUID, so no file.
+    /// </exception>
+    public static WishAttachmentId Attachment(string text) =>
+        Guid.TryParseExact(text, UUID_FORMAT, out var id)
+            ? new WishAttachmentId(id)
+            : throw Refusal.From(TripsErrors.AttachmentNotFound);
 
     /// <summary>An image the request names.</summary>
     /// <param name="text">The identifier.</param>
@@ -315,6 +328,7 @@ internal static class TripsMessages
         Concerns = { wish.Standing.Concerns.Select(concern => ToMessage(concern, caller, displayNameOf)) },
         Links = { wish.Links.All.Select(link => ToMessage(link, caller, displayNameOf)) },
         Images = { wish.Images.All.Select(image => ToMessage(image, caller, displayNameOf)) },
+        Attachments = { wish.Attachments.All.Select(attachment => ToMessage(attachment, caller, displayNameOf)) },
         Position = wish.Position is { } position ? GeoMessages.ToMessage(position) : null,
         Period = wish.Timing.Period is { } period ? ToMessage(period) : null,
         Duration = wish.Timing.Duration is { } duration ? ToMessage(duration) : null,
@@ -420,6 +434,19 @@ internal static class TripsMessages
         AuthorName = displayNameOf(link.AuthorId),
         AddedAt = Timestamp.FromDateTimeOffset(link.CreatedAt.ToDateTimeOffset()),
     };
+
+    private static WireWishAttachment ToMessage(
+        CoreWishAttachment attachment,
+        UserId caller,
+        Func<UserId, string> displayNameOf) => new()
+        {
+            AttachmentId = ToText(attachment.Id.Value),
+            Name = attachment.Name,
+            ByteCount = attachment.ByteCount,
+            AddedByMe = attachment.AuthorId == caller,
+            AuthorName = displayNameOf(attachment.AuthorId),
+            AddedAt = Timestamp.FromDateTimeOffset(attachment.CreatedAt.ToDateTimeOffset()),
+        };
 
     private static WireWishImage ToMessage(CoreWishImage image, UserId caller, Func<UserId, string> displayNameOf) => new()
     {

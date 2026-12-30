@@ -68,7 +68,9 @@ Le nommage est vérifié par la règle ESLint `@typescript-eslint/naming-convent
 
 - `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false` pour toutes les fenêtres.
 - Le script `preload` expose une API minimale et typée (`contextBridge`) ; l'interface n'accède
-  jamais directement à Node.js ni au système de fichiers.
+  jamais directement à Node.js ni au système de fichiers. Pour enregistrer un fichier du groupe sur le poste, elle dit
+  seulement lequel : le processus principal le lit sur le serveur, et l'utilisateur choisit où l'écrire
+  (`src/main/saveAttachment.ts`), après un geste que l'application a vu (`src/main/userGestures.ts`).
 - L'application installée a ses **fuses** Electron verrouillés (`src/ts/desktop/src/packaging/fuses.ts`) :
   `RunAsNode`, `NODE_OPTIONS` et `--inspect` désactivés, code chargé uniquement depuis l'archive asar
   contrôlée. Une nouvelle fuse d'Electron doit être décidée là avant que l'application se construise.

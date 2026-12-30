@@ -9,6 +9,7 @@ import {
   PluginHostService,
   TravelerService,
   TripService,
+  WishAttachmentService,
   WishBoardService,
   WishImageService,
   WishLinkService,
@@ -95,6 +96,8 @@ export const ALLOWED_METHODS: ReadonlySet<string> = new Set([
     'ReopenWishQuestion',
   ]),
   ...methodsOf(WishImageService, ['AddWishImage', 'CaptionWishImage', 'RemoveWishImage', 'GetWishImage']),
+  // Not GetWishAttachment: the main process asks for the content itself, to save it (saveAttachment.ts).
+  ...methodsOf(WishAttachmentService, ['AddWishAttachment', 'RenameWishAttachment', 'RemoveWishAttachment']),
   ...methodsOf(WishLinkService, ['AddWishLink', 'CorrectWishLink', 'RemoveWishLink']),
 ]);
 
@@ -103,9 +106,13 @@ const FORWARDED_REQUEST_HEADERS = ['content-type', 'x-grpc-web', 'grpc-timeout',
 // What a client of another origin (the Vite page, in development) may read of the answer.
 const EXPOSED_RESPONSE_HEADERS = 'grpc-status, grpc-message, grpc-status-details-bin';
 const FORWARD_TIMEOUT_MS = 30_000;
-// An image weighs up to 2 MB: a slow connection takes longer to carry it (ADR-0023).
-const FILE_TIMEOUT_MS = 120_000;
-const FILE_METHODS: ReadonlySet<string> = new Set(methodsOf(WishImageService, ['AddWishImage', 'GetWishImage']));
+// A slow connection takes longer to carry a file: an image weighs up to 2 MB, an attached file up to 10 MB (ADR-0023).
+const IMAGE_TIMEOUT_MS = 120_000;
+export const ATTACHMENT_TIMEOUT_MS = 300_000;
+const FILE_TIMEOUTS_MS: ReadonlyMap<string, number> = new Map([
+  ...methodsOf(WishImageService, ['AddWishImage', 'GetWishImage']).map((method) => [method, IMAGE_TIMEOUT_MS] as const),
+  ...methodsOf(WishAttachmentService, ['AddWishAttachment']).map((method) => [method, ATTACHMENT_TIMEOUT_MS] as const),
+]);
 // What the page sent is written to the log only when it is a server or a method the app knows: anything else would let a
 // module of a plugin write lines of its own there.
 const UNKNOWN = 'unknown';
@@ -224,7 +231,7 @@ export async function handleServerApiRequest(request: Request, options: ServerAp
   headers.set('x-voyager-app', options.app.name);
   headers.set('x-voyager-app-version', options.app.version);
 
-  const timeoutMs = FILE_METHODS.has(call.method) ? FILE_TIMEOUT_MS : FORWARD_TIMEOUT_MS;
+  const timeoutMs = FILE_TIMEOUTS_MS.get(call.method) ?? FORWARD_TIMEOUT_MS;
   let answer: Response;
   try {
     answer = await options.fetch(`${server.url}/${call.method}`, {

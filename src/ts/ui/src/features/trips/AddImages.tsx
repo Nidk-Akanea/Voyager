@@ -1,10 +1,10 @@
 // Where a member adds images to a wish: files they choose, or an image they paste (spec
 // docs/specs/projet-images-et-pieces-jointes.md, "Les images", rules 2 to 4).
-import { Field } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import { useEffect } from 'react';
 
-import type { ChosenFile } from './useImageUploads';
+import { ChooseFiles } from './ChooseFiles';
+import type { ChosenFile } from './useFileUploads';
 
 // The name the browser gives to an image copied from a page or a screen, which tells the user nothing.
 const COPIED_IMAGE_NAME = 'image.png';
@@ -40,20 +40,11 @@ export function AddImages({ onAdd }: AddImagesProps) {
   }, [l10n, onAdd]);
 
   return (
-    <Field label={l10n.getString('wishes-images-add')} hint={l10n.getString('wishes-images-add-hint')}>
-      {(fieldProps) => (
-        <input
-          {...fieldProps}
-          type="file"
-          multiple
-          accept={SHOWN_TYPES}
-          onChange={(event) => {
-            onAdd([...(event.target.files ?? [])].map((file) => ({ file, name: file.name })));
-            // So that the same file can be chosen again.
-            event.target.value = '';
-          }}
-        />
-      )}
-    </Field>
+    <ChooseFiles
+      label={l10n.getString('wishes-images-add')}
+      hint={l10n.getString('wishes-images-add-hint')}
+      shownTypes={SHOWN_TYPES}
+      onAdd={onAdd}
+    />
   );
 }

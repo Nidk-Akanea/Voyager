@@ -45,6 +45,9 @@ public sealed class Wish
 
     #region Properties
 
+    /// <summary>What is known of the files the members attached; their content is kept apart.</summary>
+    public WishAttachments Attachments => Extras.Attachments;
+
     /// <summary>The member who noted the wish. They may have left the group since: the wish stays.</summary>
     public UserId AuthorId { get; }
 
@@ -66,7 +69,10 @@ public sealed class Wish
     /// <summary>The destination the wish is attached to, a wish of the type place; null when it is in the main list.</summary>
     public WishId? DestinationId { get; }
 
-    /// <summary>What the group added to it: its note, its position, its period and duration, its links, its images.</summary>
+    /// <summary>
+    /// What the group added to it: its note, its position, its period and duration, its links, its images, its attached
+    /// files.
+    /// </summary>
     public WishExtras Extras { get; }
 
     /// <summary>The identifier of the wish.</summary>
@@ -248,7 +254,9 @@ public sealed class Wish
     }
 
     /// <summary>Changes what the group added to the wish.</summary>
-    /// <param name="extras">The new note, position, period, duration, links and images, which its type allows.</param>
+    /// <param name="extras">
+    /// The new note, position, period, duration, links, images and attached files, which its type allows.
+    /// </param>
     /// <returns>The wish, changed.</returns>
     public Wish WithExtras(WishExtras extras) =>
         Restore(Id, TripId, AuthorId, CreatedAt, new WishDetails(Text, Kind), DestinationId, extras, Standing);

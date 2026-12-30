@@ -1,13 +1,14 @@
 // The images of a wish: any member adds, describes and removes them, whatever the type and the status of the wish (spec
 // docs/specs/projet-images-et-pieces-jointes.md). It shows their thumbnails, or one of them large.
-import { makeStyles, mergeClasses, MessageBar, MessageBarBody, tokens } from '@fluentui/react-components';
+import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import { useRef, useState } from 'react';
 
 import type { TripFileVolume, Wish, WishImage } from '@voyager/grpc-client';
 
 import { AddImages } from './AddImages';
-import { ImageUploadList } from './ImageUploadList';
+import { FilesNearlyFullWarning } from './FilesNearlyFullWarning';
+import { FileUploadList } from './FileUploadList';
 import { useTripsStyles } from './styles';
 import { useImageName } from './useImageName';
 import { useImageUploads } from './useImageUploads';
@@ -16,8 +17,6 @@ import { useChangeImage, type ImageDraft } from './wishImagesApi';
 import { WishImageThumbnail } from './WishImageThumbnail';
 import { WishImageViewer } from './WishImageViewer';
 import { WishItemsDialog } from './WishItemsDialog';
-
-const MEGABYTE = 1024 * 1024;
 
 const useStyles = makeStyles({
   thumbnails: {
@@ -103,16 +102,7 @@ export function WishImagesDialog({ wish, fileVolume, readError, onReadAgain, onC
       }}
       onClose={onClose}
     >
-      {fileVolume?.isNearlyFull === true && (
-        <MessageBar intent="warning" layout="multiline">
-          <MessageBarBody>
-            {l10n.getString('wishes-images-nearly-full', {
-              used: Math.floor(Number(fileVolume.usedBytes) / MEGABYTE),
-              maximum: Math.floor(Number(fileVolume.maximumBytes) / MEGABYTE),
-            })}
-          </MessageBarBody>
-        </MessageBar>
-      )}
+      <FilesNearlyFullWarning fileVolume={fileVolume} />
       {shown !== undefined && (
         <WishImageViewer
           wish={wish}
@@ -172,7 +162,9 @@ export function WishImagesDialog({ wish, fileVolume, readError, onReadAgain, onC
           ))}
         </ul>
       )}
-      <ImageUploadList
+      <FileUploadList
+        label={l10n.getString('wishes-images-uploads')}
+        preparingLabel={l10n.getString('wishes-image-preparing')}
         uploads={uploads}
         onRetry={retry}
         onAbandon={abandon}

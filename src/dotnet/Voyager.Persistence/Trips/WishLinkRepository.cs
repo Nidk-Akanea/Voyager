@@ -21,26 +21,20 @@ public sealed class WishLinkRepository(VoyagerDbContext database) : IWishLinkRep
     #region Public Methods
 
     /// <inheritdoc />
-    public async Task<Result<Unit>> ChangeAsync(
+    public Task<Result<Unit>> ChangeAsync(
         WishId wish,
         Func<WishLinks, Result<WishLinks>> change,
-        CancellationToken cancellationToken)
-    {
-        // Stays so when the wish is gone: the change below then never runs.
-        var outcome = Result.Failure<Unit>(TripsErrors.WishNotFound);
-        await _table.ChangeAsync(
+        CancellationToken cancellationToken) =>
+        _table.ChangeAsync(
             wish,
             async found =>
             {
                 var changed = change(found.Links);
-                outcome = changed.IsFailure
+                return changed.IsFailure
                     ? Result.Failure<Unit>(changed.Error)
                     : await WriteAsync(found, changed.Value, cancellationToken);
-                return outcome.IsSuccess;
             },
             cancellationToken);
-        return outcome;
-    }
 
     #endregion Public Methods
 

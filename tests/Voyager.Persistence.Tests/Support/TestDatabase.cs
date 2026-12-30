@@ -11,9 +11,9 @@ namespace Voyager.Persistence.Tests.Support;
 /// <summary>
 /// A database of its own on the shared server, migrated like the real one and dropped at the end. Each operation made
 /// through <see cref="Travelers"/>, <see cref="Trips"/>, <see cref="Wishes"/>, <see cref="WishBoard"/>,
-/// <see cref="WishImages"/>, <see cref="WishLinks"/> and <see cref="WishQuestions"/> has its own
-/// <see cref="VoyagerDbContext"/>, as each request of the server has: two calls started together are two members at the
-/// same time.
+/// <see cref="WishAttachments"/>, <see cref="WishImages"/>, <see cref="WishLinks"/> and <see cref="WishQuestions"/> has
+/// its own <see cref="VoyagerDbContext"/>, as each request of the server has: two calls started together are two
+/// members at the same time.
 /// </summary>
 internal sealed class TestDatabase : IAsyncDisposable
 {
@@ -27,6 +27,7 @@ internal sealed class TestDatabase : IAsyncDisposable
         Trips = new PerCallTripRepository(this);
         Wishes = new PerCallWishRepository(this);
         WishBoard = new PerCallWishBoardRepository(this);
+        WishAttachments = new PerCallWishAttachmentRepository(this);
         WishImages = new PerCallWishImageRepository(this);
         WishLinks = new PerCallWishLinkRepository(this);
         WishQuestions = new PerCallWishQuestionRepository(this);
@@ -43,6 +44,9 @@ internal sealed class TestDatabase : IAsyncDisposable
 
     /// <summary>The status of the wishes and the opinions on them, each call on a new context.</summary>
     public IWishBoardRepository WishBoard { get; }
+
+    /// <summary>The files attached to the wishes, each call on a new context.</summary>
+    public IWishAttachmentRepository WishAttachments { get; }
 
     /// <summary>The images of the wishes, each call on a new context.</summary>
     public IWishImageRepository WishImages { get; }

@@ -50,6 +50,7 @@ function bridgeWith(servers: readonly RegisteredServer[]): ServerBridge {
     // The view of the first server, as the main process gives it.
     getCurrentServer: () => Promise.resolve(servers[0]),
     selectServer: vi.fn(() => Promise.resolve()),
+    saveAttachment: () => Promise.resolve('cancelled'),
   };
 }
 

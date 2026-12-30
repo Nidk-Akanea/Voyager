@@ -200,7 +200,7 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
 
     #region Private Methods
 
-    // All but the links and the images, which have their own tables.
+    // All but the links, the images and the attached files, which have their own tables.
     private static void SetExtras(UpdateSettersBuilder<WishRow> changes, WishExtras extras)
     {
         var (note, version) = (FormattedTextJson.Write(extras.Note.Text), extras.Note.Version);
@@ -221,32 +221,25 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
 
     // Changes what the group added to a wish, or says why not. Writing it all back erases nothing: the wish was read under
     // the lock of its trip, which makes the other changes wait.
-    private async Task<Result<Unit>> ChangeExtrasAsync(
+    private Task<Result<Unit>> ChangeExtrasAsync(
         WishId wish,
         Func<Wish, Result<WishExtras>> change,
-        CancellationToken cancellationToken)
-    {
-        // Stays so when the wish is gone: the change below then never runs.
-        var outcome = Result.Failure<Unit>(TripsErrors.WishNotFound);
-        await _table.ChangeAsync(
+        CancellationToken cancellationToken) =>
+        _table.ChangeAsync(
             wish,
             async found =>
             {
                 var changed = change(found);
                 if (changed.IsFailure)
                 {
-                    outcome = Result.Failure<Unit>(changed.Error);
-                    return false;
+                    return Result.Failure<Unit>(changed.Error);
                 }
 
                 await database.Wishes.Where(row => row.Id == wish.Value)
                     .ExecuteUpdateAsync(changes => SetExtras(changes, changed.Value), cancellationToken);
-                outcome = Result.Success();
-                return true;
+                return Result.Success();
             },
             cancellationToken);
-        return outcome;
-    }
 
     // Those attached to a wish go after the main list, in their order: their places are shifted past its end.
     private async Task DetachAllFromAsync(Wish destination, CancellationToken cancellationToken)

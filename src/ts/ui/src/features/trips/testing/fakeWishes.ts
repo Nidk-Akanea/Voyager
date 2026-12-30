@@ -26,6 +26,7 @@ import {
 } from '@voyager/grpc-client';
 
 import type { MapPoint } from '../../maps/mapPoint';
+import { attachmentMessage, fakeAttachments, type StoredAttachment } from './fakeAttachments';
 import { fakeImages, imageMessage, type StoredImage } from './fakeImages';
 import { fakeLinks, linkMessage, type StoredLink } from './fakeLinks';
 import { fakeQuestions, nameOf, questionMessage, type StoredQuestion } from './fakeQuestions';
@@ -69,6 +70,7 @@ export interface StoredWish {
   questions: StoredQuestion[];
   links: StoredLink[];
   images: StoredImage[];
+  attachments: StoredAttachment[];
   position?: MapPoint;
   period?: WishPeriod;
   duration?: WishDuration;
@@ -95,6 +97,7 @@ export function storedWish(id: string, tripId: string, text: string, values: Par
     questions: [],
     links: [],
     images: [],
+    attachments: [],
     ...values,
   };
 }
@@ -159,7 +162,7 @@ function isReadyToSelect(wish: StoredWish, group: FakeGroup): boolean {
 
 // Only the board says how far the group agrees: it gives the group.
 function wishMessage(wish: StoredWish, group?: FakeGroup): Wish {
-  const { id, notedAt, note, opinions, questions, links, images, ...values } = wish;
+  const { id, notedAt, note, opinions, questions, links, images, attachments, ...values } = wish;
   return create(WishSchema, {
     ...values,
     wishId: id,
@@ -175,6 +178,7 @@ function wishMessage(wish: StoredWish, group?: FakeGroup): Wish {
     questions: questions.map(questionMessage),
     links: links.map(linkMessage),
     images: images.map(imageMessage),
+    attachments: attachments.map(attachmentMessage),
     concerns: concernsOf(wish),
     ...(group !== undefined && {
       agreement: agreementOf(wish, group),
@@ -210,7 +214,8 @@ function isMustHave(wish: StoredWish): boolean {
 }
 
 /**
- * The calls of the wish service, of the board, of the questions, of the links and of the images.
+ * The calls of the wish service, of the board, of the questions, of the links, of the images and of the
+ * attached files.
  * @param wishes What the server holds, from the oldest.
  * @param answer Wraps each call, to give the failure a test asked for.
  * @param groupOf Gives the group of a trip; refuses a trip that does not exist.
@@ -420,5 +425,6 @@ export function fakeWishes(
     questions: fakeQuestions(findWish, answer),
     links: fakeLinks(findWish, answer),
     images: fakeImages(findWish, answer),
+    attachments: fakeAttachments(findWish, answer),
   };
 }

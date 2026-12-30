@@ -219,7 +219,7 @@ describe('WishImagesDialog', () => {
 
   it.each([
     ['TOO_MANY_IMAGES', Code.FailedPrecondition, /a déjà dix images/],
-    ['NO_ROOM_LEFT', Code.FailedPrecondition, /plus de place pour les images de ce voyage/],
+    ['NO_ROOM_LEFT', Code.FailedPrecondition, /plus de place pour les fichiers de ce voyage/],
     ['WISH_NOT_FOUND', Code.NotFound, /Cette envie n’existe plus/],
   ])('explains the refusal %s', async (reason, code, message) => {
     const { server } = serverWithKayak();
@@ -268,7 +268,7 @@ describe('WishImagesDialog', () => {
     await upload(dialog, 'a.jpg').findByText('Envoi en cours');
 
     await press(dialog, 'Fermer');
-    expect(dialog.getByText(said(/Des images sont en cours d’ajout/))).toBeTruthy();
+    expect(dialog.getByText(said(/Des fichiers sont en cours d’ajout/))).toBeTruthy();
     await press(dialog, 'Fermer et abandonner');
 
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -286,7 +286,7 @@ describe('WishImagesDialog', () => {
 
     await press(dialog, 'Fermer');
 
-    expect(dialog.getByText(said(/Un texte n’a pas été envoyé et des images sont en cours d’ajout/))).toBeTruthy();
+    expect(dialog.getByText(said(/Un texte n’a pas été envoyé et des fichiers sont en cours d’ajout/))).toBeTruthy();
   });
 
   it('shows an image large, and the others with the buttons and the arrow keys', async () => {

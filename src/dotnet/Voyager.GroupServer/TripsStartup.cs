@@ -83,6 +83,13 @@ internal static class TripsStartup
         services.AddScoped<RemoveWishImage>();
         services.AddScoped<GetWishImage>();
 
+        services.AddScoped<AddWishAttachment>();
+        services.AddScoped<RenameWishAttachment>();
+        services.AddScoped<RemoveWishAttachment>();
+        services.AddScoped<GetWishAttachment>();
+        services.AddGrpc().AddServiceOptions<WishAttachmentGrpcService>(
+            options => options.MaxReceiveMessageSize = WishAttachmentGrpcService.MAXIMUM_REQUEST_BYTES);
+
         return services;
     }
 
@@ -104,6 +111,7 @@ internal static class TripsStartup
             app.MapGrpcService<WishQuestionGrpcService>().RequireAuthorization();
             app.MapGrpcService<WishLinkGrpcService>().RequireAuthorization();
             app.MapGrpcService<WishImageGrpcService>().RequireAuthorization();
+            app.MapGrpcService<WishAttachmentGrpcService>().RequireAuthorization();
         }
 
         return app;

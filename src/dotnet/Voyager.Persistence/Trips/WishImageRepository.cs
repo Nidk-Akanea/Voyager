@@ -1,5 +1,3 @@
-using System.Runtime.InteropServices;
-
 using Microsoft.EntityFrameworkCore;
 
 using Voyager.Core.Shared;
@@ -9,8 +7,8 @@ namespace Voyager.Persistence.Trips;
 
 /// <summary>
 /// The images of the wishes and their files, kept in PostgreSQL (ADR-0023). Their changes wait for those of the other
-/// repositories of the wishes on the same trip (<see cref="WishTable"/>): the rules of the core run on what is really there,
-/// the weight of the files of the trip included.
+/// repositories of the wishes on the same trip (<see cref="WishTable"/>): the rules of the core run on what is really
+/// there, the weight of the files of the trip included.
 /// </summary>
 /// <param name="database">The database of the request.</param>
 public sealed class WishImageRepository(VoyagerDbContext database) : IWishImageRepository
@@ -29,11 +27,11 @@ public sealed class WishImageRepository(VoyagerDbContext database) : IWishImageR
         WishImage image,
         WishImageFiles files,
         CancellationToken cancellationToken) =>
-        ChangeAsync(
+        _table.ChangeAsync(
             wish,
             async found =>
             {
-                var added = found.Images.Add(image, await WeighAsync(found.TripId, cancellationToken));
+                var added = found.Images.Add(image, await _table.WeighFilesAsync(found.TripId, cancellationToken));
                 if (added.IsFailure)
                 {
                     return Result.Failure<Unit>(added.Error);
@@ -51,7 +49,7 @@ public sealed class WishImageRepository(VoyagerDbContext database) : IWishImageR
         WishId wish,
         Func<WishImages, Result<WishImages>> change,
         CancellationToken cancellationToken) =>
-        ChangeAsync(
+        _table.ChangeAsync(
             wish,
             async found =>
             {
@@ -82,55 +80,19 @@ public sealed class WishImageRepository(VoyagerDbContext database) : IWishImageR
         WishId wish,
         WishImageId image,
         WishImageSize size,
-        CancellationToken cancellationToken)
-    {
-        var content = await database.WishImageFiles
+        CancellationToken cancellationToken) =>
+        FileBytes.ToMemory(await database.WishImageFiles
             .Where(file => file.ImageId == image.Value && file.Size == size)
             .Where(file => database.WishImages.Any(row => row.Id == file.ImageId && row.WishId == wish.Value))
             .Select(file => file.Content)
-            .SingleOrDefaultAsync(cancellationToken);
-
-        // Without the cast, no file would become an empty one: a null array converts to an empty memory.
-        return content is null ? null : (ReadOnlyMemory<byte>?)content;
-    }
+            .SingleOrDefaultAsync(cancellationToken));
 
     #endregion Public Methods
 
     #region Private Methods
 
-    // The array the bytes came in, without a copy when they fill it.
-    private static byte[] BytesOf(PreparedImage image) =>
-        MemoryMarshal.TryGetArray(image.Content, out var bytes)
-        && bytes is { Array: { } array, Offset: 0 }
-        && bytes.Count == array.Length
-            ? array
-            : image.Content.ToArray();
-
-    private async Task<Result<Unit>> ChangeAsync(
-        WishId wish,
-        Func<Wish, Task<Result<Unit>>> change,
-        CancellationToken cancellationToken)
-    {
-        // Stays so when the wish is gone: the change below then never runs.
-        var outcome = Result.Failure<Unit>(TripsErrors.WishNotFound);
-        await _table.ChangeAsync(
-            wish,
-            async found =>
-            {
-                outcome = await change(found);
-                return outcome.IsSuccess;
-            },
-            cancellationToken);
-        return outcome;
-    }
-
-    private async Task<TripFileVolume> WeighAsync(TripId trip, CancellationToken cancellationToken) =>
-        new(await database.WishImages
-            .Where(row => database.Wishes.Any(wish => wish.Id == row.WishId && wish.TripId == trip.Value))
-            .SumAsync(row => (long)row.ByteCount, cancellationToken));
-
-    // An identifier that belongs to an image of another wish adds no row: whoever has it, the database settles it, even at the
-    // same time.
+    // An identifier that belongs to an image of another wish adds no row: whoever has it, the database settles it, even
+    // at the same time.
     private async Task<Result<Unit>> WriteAsync(
         WishId wish,
         WishImage image,
@@ -156,8 +118,8 @@ public sealed class WishImageRepository(VoyagerDbContext database) : IWishImageR
             $"""
             INSERT INTO wish_image_files (image_id, size, content)
             VALUES
-                ({image.Id.Value}, {(int)WishImageSize.Full}, {BytesOf(files.Full)}),
-                ({image.Id.Value}, {(int)WishImageSize.Thumbnail}, {BytesOf(files.Thumbnail)})
+                ({image.Id.Value}, {(int)WishImageSize.Full}, {FileBytes.ToArray(files.Full.Content)}),
+                ({image.Id.Value}, {(int)WishImageSize.Thumbnail}, {FileBytes.ToArray(files.Thumbnail.Content)})
             """,
             cancellationToken);
         return Result.Success();

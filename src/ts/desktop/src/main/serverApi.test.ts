@@ -160,6 +160,8 @@ describe('handleServerApiRequest', () => {
     ['voyager.trips.v1.WishImageService/AddWishImage', 120_000],
     ['voyager.trips.v1.WishImageService/GetWishImage', 120_000],
     ['voyager.trips.v1.WishImageService/RemoveWishImage', 30_000],
+    ['voyager.trips.v1.WishAttachmentService/AddWishAttachment', 300_000],
+    ['voyager.trips.v1.WishAttachmentService/RenameWishAttachment', 30_000],
   ])('gives %s %i ms to answer', async (method, expected) => {
     const fetch = vi.fn<ServerApiOptions['fetch']>().mockResolvedValue(new Response());
     const timeout = vi.spyOn(AbortSignal, 'timeout');
@@ -170,6 +172,18 @@ describe('handleServerApiRequest', () => {
     } finally {
       timeout.mockRestore();
     }
+  });
+
+  it('keeps the content of the attached files for the main process', async () => {
+    const fetch = vi.fn<ServerApiOptions['fetch']>();
+
+    const response = await handleServerApiRequest(
+      call('/api/development/voyager.trips.v1.WishAttachmentService/GetWishAttachment'),
+      options(fetch),
+    );
+
+    expect(response.headers.get('grpc-status')).toBe('7');
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('refuses a call that is not a POST', async () => {
