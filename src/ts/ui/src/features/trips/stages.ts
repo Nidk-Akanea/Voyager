@@ -1,0 +1,17 @@
+/**
+ * The seven stages of a trip, in order (spec of the design, "Le chemin des étapes"). Nothing is stored: they are where
+ * the user looks, not how far the trip went. A stage opens once it has a view.
+ */
+export const TRIP_STAGES = ['draft', 'costing', 'planning', 'quotes', 'final', 'ongoing', 'review'] as const;
+
+export type TripStage = (typeof TRIP_STAGES)[number];
+
+export const STAGE_NAMES: Readonly<Record<TripStage, string>> = {
+  draft: 'trips-stage-draft',
+  costing: 'trips-stage-costing',
+  planning: 'trips-stage-planning',
+  quotes: 'trips-stage-quotes',
+  final: 'trips-stage-final',
+  ongoing: 'trips-stage-ongoing',
+  review: 'trips-stage-review',
+};

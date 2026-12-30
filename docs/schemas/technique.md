@@ -114,6 +114,9 @@ sequenceDiagram
 - **Les serveurs enregistrés** : en développement, celui qu'Aspire a lancé ; dans l'application installée,
   ceux de `%LOCALAPPDATA%\Voyager\servers.json` (aucun par défaut : la fenêtre dit « aucun serveur
   configuré »). La page ne désigne qu'un serveur enregistré, jamais une adresse.
+- **Une fenêtre sans cadre** : la page dessine la bande du haut (`WindowFrame`), qui déplace la fenêtre ; Windows y pose
+  ses vrais boutons (`titleBar.ts`), qui répondent même si la page est bloquée. Les écrans y placent les onglets et le
+  sélecteur de serveur (`InTitleBar`).
 - **Une vue par serveur** (`serverViews.ts`), chacune dans sa propre session Electron, en mémoire : le
   protocole de cette session ne transmet qu'à son serveur, donc les modules d'interface d'un serveur ne peuvent
   appeler que lui. Avec plusieurs serveurs, un sélecteur passe de l'un à l'autre.
@@ -333,8 +336,9 @@ flowchart LR
 - **En attendant les comptes et les groupes** (ADR-0019), `DevelopmentAccounts` répond : le compte de développement
   (« Traveler A »), membre du seul groupe de développement. Sans l'identité de développement, aucun appel n'est
   connecté, et donc aucun n'est servi.
-- **Les écrans saisissent et affichent** : onglets « Voyages » et « Voyageurs » à côté de « À propos », gardés montés
-  quand on passe de l'un à l'autre. Ils attendent
+- **Les écrans saisissent et affichent** : onglets « Voyages » et « Voyageurs » à côté de « À propos », dans la bande du haut,
+  gardés montés quand on passe de l'un à l'autre. La page d'un voyage montre le chemin de ses étapes (`TripStages`), dont
+  seule l'ébauche s'ouvre pour l'instant ; ses réglages et ses voyageurs sont dans des panneaux. Les onglets attendent
   le profil de l'utilisateur (`ProfileGate`, qui le fait créer à la première connexion), mais « À propos » n'attend
   rien, pour dire ce qu'est le serveur même quand ils ne peuvent pas s'afficher. Ils travaillent dans le premier
   groupe que donne `GetMyAccount`. Chaque création porte un identifiant UUID v7 fait par l'application, gardé tant

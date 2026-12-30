@@ -71,6 +71,10 @@ Le nommage est vérifié par la règle ESLint `@typescript-eslint/naming-convent
   jamais directement à Node.js ni au système de fichiers. Pour enregistrer un fichier du groupe sur le poste, elle dit
   seulement lequel : le processus principal le lit sur le serveur, et l'utilisateur choisit où l'écrire
   (`src/main/saveAttachment.ts`), après un geste que l'application a vu (`src/main/userGestures.ts`).
+- La fenêtre principale n'a **pas de cadre** : la page dessine la bande du haut (`src/ts/ui/src/app/WindowFrame.tsx`) et
+  Windows y pose ses boutons (`src/main/titleBar.ts`). Un écran y met quelque chose avec `InTitleBar`, jamais
+  directement. Ce qui couvre toute la hauteur de la page commence sous elle (`TITLE_BAR_HEIGHT`), sinon les boutons de
+  Windows le recouvrent.
 - L'application installée a ses **fuses** Electron verrouillés (`src/ts/desktop/src/packaging/fuses.ts`) :
   `RunAsNode`, `NODE_OPTIONS` et `--inspect` désactivés, code chargé uniquement depuis l'archive asar
   contrôlée. Une nouvelle fuse d'Electron doit être décidée là avant que l'application se construise.
@@ -96,6 +100,8 @@ Le nommage est vérifié par la règle ESLint `@typescript-eslint/naming-convent
   construction (voir `plugins/diagnostics-clock/ui/vite.config.ts`) et n'embarque donc aucune copie de React.
 - Son module exporte une fonction `register(registry)`, où il déclare ce qu'il fournit. L'hôte refuse
   ce que le manifeste n'annonce pas ; le plugin ne modifie jamais l'interface de l'hôte autrement.
+- La page de l'hôte retire la marge des titres `h1` à `h3`, y compris ceux des plugins : c'est à la mise en page de les
+  espacer.
 - Ses textes sont dans `i18n/fr/messages.ftl` et `i18n/en/messages.ftl`, à la racine du plugin ; chaque
   message est préfixé par son identifiant (`lodging-…`), sans quoi il est refusé.
 - Les plugins livrent leurs fichiers de `ui/` en `.js` ou `.mjs` : c'est tout ce que l'application sert.

@@ -9,6 +9,7 @@ import { Code, GetWishBoardResponseSchema, WishKind, WishOpinionLevel, WishStatu
 import { question } from './testing/fakeQuestions';
 import { fakeTripsServer, refusal, type FakeTripsServer } from './testing/fakeTripsServer';
 import { opinion, storedWish, type StoredWish } from './testing/fakeWishes';
+import { openTripSettings } from './testing/openTripPanel';
 import { renderTrips } from './testing/renderTrips';
 import { TripDetails } from './TripDetails';
 import { TripWishes } from './TripWishes';
@@ -864,6 +865,7 @@ describe('TripDetails with wishes', () => {
     const server = serverWithWishes(kayak(), nature(), gulf());
     renderTrips(server, <TripDetails tripId={TRIP_ID} onClose={() => undefined} />);
 
+    await openTripSettings();
     await userEvent.click(await screen.findByRole('button', { name: 'Supprimer ce voyage' }));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText(/le voyage et ses envies disparaîtront/)).toBeTruthy();

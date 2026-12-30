@@ -8,6 +8,7 @@ import type { Trip } from '@voyager/grpc-client';
 import { useRenameTrip } from './api';
 import { FailureBar } from './FailureBar';
 import { useTripsStyles } from './styles';
+import { useTripPanelWork } from './tripPanelWork';
 
 export function RenameTripForm({ trip }: { readonly trip: Trip }) {
   const styles = useTripsStyles();
@@ -16,6 +17,7 @@ export function RenameTripForm({ trip }: { readonly trip: Trip }) {
   // What the user typed; until then, the field follows the name the server gives, changed by another member maybe.
   const [typed, setTyped] = useState<string>();
   const name = typed ?? trip.name;
+  useTripPanelWork({ unsent: name !== trip.name, pending: rename.isPending });
 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();

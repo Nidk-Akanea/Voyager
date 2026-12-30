@@ -20,6 +20,7 @@ import { AvatarFormat, type Traveler } from '@voyager/grpc-client';
 import { MAXIMUM_AVATAR_BYTES, type AvatarChange, type TravelerDraft } from './api';
 import { fromInputValue, toInputValue } from './calendarDate';
 import { FailureBar } from './FailureBar';
+import { useTripPanelWork } from './tripPanelWork';
 
 const useStyles = makeStyles({
   form: {
@@ -64,18 +65,38 @@ export function TravelerEditor({
 }: TravelerEditorProps) {
   const styles = useStyles();
   const { l10n } = useLocalization();
-  const [name, setName] = useState(traveler?.name ?? suggestedName);
-  const [nickname, setNickname] = useState(traveler?.nickname ?? '');
-  const [birthDate, setBirthDate] = useState(toInputValue(traveler?.birthDate));
+  // What the fields show before the user changes anything.
+  const untouched = {
+    name: traveler?.name ?? suggestedName,
+    nickname: traveler?.nickname ?? '',
+    birthDate: toInputValue(traveler?.birthDate),
+    description: traveler?.description ?? '',
+  };
+  const [name, setName] = useState(untouched.name);
+  const [nickname, setNickname] = useState(untouched.nickname);
+  const [birthDate, setBirthDate] = useState(untouched.birthDate);
   // Unreadable: a date the field cannot give (partly typed, or a year of more than four digits). Sent as it is, it would
   // go as "no date" and erase the one the traveler had: the form says so instead of sending it.
   const [birthDateUnreadable, setBirthDateUnreadable] = useState(false);
-  const [description, setDescription] = useState(traveler?.description ?? '');
+  const [description, setDescription] = useState(untouched.description);
   // The image chosen, kept apart from "remove": unticking "remove" sends the chosen image again.
   const [chosenAvatar, setChosenAvatar] = useState<Uint8Array>();
   const [removeAvatar, setRemoveAvatar] = useState(false);
   const [avatarTooLarge, setAvatarTooLarge] = useState(false);
   const hasAvatar = traveler !== undefined && traveler.avatarFormat !== AvatarFormat.UNSPECIFIED;
+
+  useTripPanelWork({
+    unsent:
+      name !== untouched.name ||
+      nickname !== untouched.nickname ||
+      birthDate !== untouched.birthDate ||
+      birthDateUnreadable ||
+      description !== untouched.description ||
+      chosenAvatar !== undefined ||
+      avatarTooLarge ||
+      removeAvatar,
+    pending,
+  });
 
   // The last file chosen: a slow read of an earlier one must not take its place.
   const lastFile = useRef<File>(undefined);

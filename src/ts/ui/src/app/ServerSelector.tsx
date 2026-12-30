@@ -2,18 +2,19 @@
 // enregistrés"). Each server has its own view in the window: choosing one asks the main process to show it. A drop-down
 // list changes server only once an option is chosen (a click or Enter), never while the arrows go through the list.
 // Drawn only when there is a choice to make; the other servers are named by their identifier.
-import { Dropdown, Field, makeStyles, Option, tokens } from '@fluentui/react-components';
+import { Dropdown, makeStyles, Option } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 
 import type { RegisteredServer, ServerChoice } from '@voyager/grpc-client';
 
 import type { ServerBridge } from './bridge';
+import { InTitleBar } from './InTitleBar';
 
 const useStyles = makeStyles({
   selector: {
-    paddingInline: tokens.spacingHorizontalXL,
-    paddingTop: tokens.spacingVerticalS,
-    maxWidth: '480px',
+    // Room for the pages and the name of the app beside it, in the smallest window.
+    minWidth: '0',
+    width: '200px',
   },
 });
 
@@ -33,8 +34,11 @@ export function ServerSelector({ servers, current, bridge }: ServerSelectorProps
   }
 
   return (
-    <Field className={styles.selector} label={l10n.getString('app-server-selector')}>
+    <InTitleBar part="server">
       <Dropdown
+        className={styles.selector}
+        size="small"
+        aria-label={l10n.getString('app-server-selector')}
         value={current.id}
         selectedOptions={[current.id]}
         onOptionSelect={(_event, data) => {
@@ -52,6 +56,6 @@ export function ServerSelector({ servers, current, bridge }: ServerSelectorProps
           </Option>
         ))}
       </Dropdown>
-    </Field>
+    </InTitleBar>
   );
 }

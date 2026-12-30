@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { Code } from '@voyager/grpc-client';
 
 import { fakeTripsServer, refusal, withProfile, type FakeTripsServer } from './testing/fakeTripsServer';
+import { closeTripPanel, openTripSettings, openTripTravelers } from './testing/openTripPanel';
 import { renderTrips } from './testing/renderTrips';
 import { TripsPage } from './TripsPage';
 
@@ -103,6 +104,7 @@ describe('TripsPage', () => {
     renderTrips(server, <TripsPage />);
 
     await openTrip('Été en Bretagne');
+    await openTripTravelers();
     expect(screen.getByText(/Les membres du groupe verront en entier/)).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
     expect(await screen.findByRole('listitem', { name: 'Child C' })).toBeTruthy();
@@ -123,6 +125,7 @@ describe('TripsPage', () => {
     renderTrips(server, <TripsPage />);
 
     await openTrip('Été en Bretagne');
+    await openTripTravelers();
     expect(screen.getByText('Personne ne part encore.')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Nouveau voyageur' }));
     const dialog = await screen.findByRole('region', { name: 'Nouveau voyageur' });
@@ -139,6 +142,7 @@ describe('TripsPage', () => {
     renderTrips(server, <TripsPage />);
 
     await openTrip('Été en Bretagne');
+    await openTripTravelers();
     const trip = server.trips[0];
     if (trip !== undefined) {
       trip.name = 'Bretagne 2027';
@@ -148,9 +152,122 @@ describe('TripsPage', () => {
       within(screen.getByRole('listitem', { name: 'Child C' })).getByRole('button', { name: 'Retirer du voyage' }),
     );
 
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bretagne 2027', hidden: true })).toBeTruthy();
+    await closeTripPanel();
+    await openTripSettings();
+
     await expect
-      .poll(() => screen.getByRole<HTMLInputElement>('textbox', { name: 'Nom du voyage' }).value)
+      .poll(() => screen.getByRole<HTMLInputElement>('textbox', { name: 'Nom du voyage', hidden: true }).value)
       .toBe('Bretagne 2027');
+  });
+
+  it('shows the seven stages of a trip, with the draft open and the others to come', async () => {
+    const server = serverWithChild();
+    server.trips.push({ id: 't1', name: 'Été en Bretagne', createdByMe: false, travelerIds: [] });
+    renderTrips(server, <TripsPage />);
+
+    await openTrip('Été en Bretagne');
+    const stages = within(screen.getByRole('navigation', { name: 'Étapes du voyage' }));
+
+    expect(stages.getAllByRole('listitem').map((stage) => stage.textContent)).toEqual([
+      'Ébauche',
+      'Chiffrageà venir',
+      'Planificationà venir',
+      'Devisà venir',
+      'Voyage finalà venir',
+      'En voyageà venir',
+      'Bilanà venir',
+    ]);
+    expect(stages.getByRole('listitem', { current: 'step' }).textContent).toBe('Ébauche');
+    // Nothing to open yet: neither a button nor a link says otherwise.
+    expect(stages.queryByRole('button')).toBeNull();
+    expect(stages.queryByRole('link')).toBeNull();
+  });
+
+  it('keeps a panel open on a click beside it, and closes it on Escape', async () => {
+    const server = serverWithChild();
+    server.trips.push({ id: 't1', name: 'Été en Bretagne', createdByMe: false, travelerIds: [] });
+    renderTrips(server, <TripsPage />);
+    await openTrip('Été en Bretagne');
+    await openTripSettings();
+    const name = screen.getByRole<HTMLInputElement>('textbox', { name: 'Nom du voyage' });
+    await userEvent.type(name, ' 2027');
+
+    const backdrop = document.querySelector('.fui-OverlayDrawer__backdrop');
+    if (backdrop === null) {
+      throw new Error('The panel has no backdrop.');
+    }
+    await userEvent.click(backdrop);
+    expect(name.value).toBe('Été en Bretagne 2027');
+    expect(name.isConnected).toBe(true);
+
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Été en Bretagne{Escape}');
+    await expect.poll(() => screen.queryByRole('dialog', { hidden: true })).toBeNull();
+  });
+
+  it('asks before a panel closes with something typed, and gives the keyboard back to the user who stays', async () => {
+    const server = serverWithChild();
+    server.trips.push({ id: 't1', name: 'Été en Bretagne', createdByMe: false, travelerIds: [] });
+    renderTrips(server, <TripsPage />);
+    await openTrip('Été en Bretagne');
+    await openTripTravelers();
+    await userEvent.click(screen.getByRole('button', { name: 'Nouveau voyageur' }));
+    const name = screen.getByRole<HTMLInputElement>('textbox', { name: /^Nom/ });
+
+    for (const stay of ['{Escape}', '{Enter}']) {
+      await userEvent.type(name, 'D{Escape}');
+      expect(await screen.findByText(/Ce que vous avez saisi n’a pas été envoyé/)).toBeTruthy();
+      await userEvent.keyboard(stay);
+      expect(screen.queryByText(/Ce que vous avez saisi n’a pas été envoyé/)).toBeNull();
+      expect(document.activeElement).toBe(name);
+    }
+    expect(name.value).toBe('DD');
+
+    await closeTripPanel();
+    await userEvent.click(await screen.findByRole('button', { name: 'Fermer sans envoyer' }));
+    await expect.poll(() => screen.queryByRole('dialog', { hidden: true })).toBeNull();
+    expect(server.travelers.map((traveler) => traveler.name)).not.toContain('DD');
+  });
+
+  it('keeps a panel open while a change is sent, to show its failure', async () => {
+    const server = serverWithChild();
+    server.trips.push({ id: 't1', name: 'Été en Bretagne', createdByMe: false, travelerIds: [] });
+    let refuse: () => void = () => undefined;
+    vi.mocked(server.clients.trips.renameTrip).mockImplementation(
+      () =>
+        new Promise((_, reject) => {
+          refuse = () => {
+            reject(refusal(Code.InvalidArgument, 'NAME_TOO_LONG'));
+          };
+        }),
+    );
+    renderTrips(server, <TripsPage />);
+    await openTrip('Été en Bretagne');
+    await openTripSettings();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Nom du voyage' }), ' 2027{Enter}');
+
+    await closeTripPanel();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByText(/Ce que vous avez saisi n’a pas été envoyé/)).toBeNull();
+    refuse();
+
+    expect(await screen.findByText(/dépasse 100 caractères/)).toBeTruthy();
+  });
+
+  it('keeps a panel open while a traveler is taken out of the trip', async () => {
+    const server = serverWithChild();
+    server.trips.push({ id: 't1', name: 'Été en Bretagne', createdByMe: false, travelerIds: [CHILD_C] });
+    vi.mocked(server.clients.trips.removeTravelerFromTrip).mockReturnValue(new Promise(() => undefined));
+    renderTrips(server, <TripsPage />);
+    await openTrip('Été en Bretagne');
+    await openTripTravelers();
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer du voyage' }));
+
+    await closeTripPanel();
+    await userEvent.keyboard('{Escape}');
+
+    expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
   it('renames a trip', async () => {
@@ -159,12 +276,13 @@ describe('TripsPage', () => {
     renderTrips(server, <TripsPage />);
 
     await openTrip('Été en Bretagne');
+    await openTripSettings();
     const name = screen.getByRole('textbox', { name: 'Nom du voyage' });
     await userEvent.clear(name);
     await userEvent.type(name, 'Bretagne 2027');
     await userEvent.click(screen.getByRole('button', { name: 'Renommer' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Bretagne 2027' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bretagne 2027', hidden: true })).toBeTruthy();
   });
 
   it('offers to delete a trip to its creator only, after a warning', async () => {
@@ -176,17 +294,21 @@ describe('TripsPage', () => {
     renderTrips(server, <TripsPage />);
 
     await openTrip('Hiver à Lyon');
-    expect(screen.queryByRole('button', { name: 'Supprimer ce voyage' })).toBeNull();
+    await openTripSettings();
+    expect(screen.queryByRole('button', { name: 'Supprimer ce voyage', hidden: true })).toBeNull();
+    await closeTripPanel();
     await userEvent.click(screen.getByRole('button', { name: 'Retour aux voyages' }));
 
     await openTrip('Été en Bretagne');
-    await userEvent.click(screen.getByRole('button', { name: 'Supprimer ce voyage' }));
-    const dialog = await screen.findByRole('alertdialog');
+    await openTripSettings();
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer ce voyage', hidden: true }));
+    const dialog = await screen.findByRole('alertdialog', { hidden: true });
     expect(within(dialog).getByText(/C’est définitif/)).toBeTruthy();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer', hidden: true }));
 
-    expect(await screen.findByRole('listitem', { name: 'Hiver à Lyon' })).toBeTruthy();
-    expect(screen.queryByRole('listitem', { name: 'Été en Bretagne' })).toBeNull();
+    // jsdom keeps the page hidden from screen readers once a panel has closed; a browser does not.
+    expect(await screen.findByRole('listitem', { name: 'Hiver à Lyon', hidden: true })).toBeTruthy();
+    expect(screen.queryByRole('listitem', { name: 'Été en Bretagne', hidden: true })).toBeNull();
     expect(server.travelers.map((traveler) => traveler.name)).toContain('Child C');
   });
 

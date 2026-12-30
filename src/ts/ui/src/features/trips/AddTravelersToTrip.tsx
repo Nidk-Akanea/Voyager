@@ -11,6 +11,7 @@ import { FailureBar } from './FailureBar';
 import { LoadFailure } from './LoadFailure';
 import { NewTravelerInTrip } from './NewTravelerInTrip';
 import { useTripsStyles } from './styles';
+import { useTripPanelWork } from './tripPanelWork';
 
 /** Adds a traveler of the user, or a new one. */
 export function AddTravelersToTrip({ trip }: { readonly trip: Trip }) {
@@ -18,6 +19,7 @@ export function AddTravelersToTrip({ trip }: { readonly trip: Trip }) {
   const { l10n } = useLocalization();
   const myTravelers = useMyTravelers();
   const add = useAddTravelerToTrip();
+  useTripPanelWork({ unsent: false, pending: add.isPending });
   const [chosen, setChosen] = useState('');
   const [addingNew, setAddingNew] = useState(false);
   const candidates = (myTravelers.data ?? []).filter((traveler) => !trip.travelerIds.includes(traveler.travelerId));

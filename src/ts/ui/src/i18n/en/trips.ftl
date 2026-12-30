@@ -7,6 +7,10 @@ trips-change = Edit
 trips-delete = Delete
 trips-open = Open
 trips-back = Back to the trips
+trips-close = Close
+trips-unsent = What you entered was not sent. It will be lost if you close.
+trips-unsent-continue = Continue
+trips-unsent-leave = Close without sending
 trips-group-notice = Group members will see the travelers of its trips in full: name, nickname, birth date, avatar and description. An image can itself hold information, such as where it was taken, which they could then find.
 trips-no-group = You are not a member of any group on this server, so there are no trips to show.
 
@@ -43,6 +47,18 @@ trips-trips-traveler-count =
        *[other] { $count } travelers
     }
 
+trips-stages = Stages of the trip
+trips-stage-draft = Draft
+trips-stage-costing = Costing
+trips-stage-planning = Planning
+trips-stage-quotes = Quotes
+trips-stage-final = Final trip
+trips-stage-ongoing = On the trip
+trips-stage-review = Review
+trips-stage-to-come = to come
+
+trips-trip-settings = Settings
+trips-trip-settings-title = Settings of the trip
 trips-trip-name = Name of the trip
 trips-trip-rename = Rename
 trips-trip-agreement-threshold = Agreement threshold for the wishes
@@ -51,7 +67,7 @@ trips-trip-change-agreement-threshold = Change the threshold
 trips-trip-delete = Delete this trip
 trips-trip-delete-title = Delete “{ $name }”?
 trips-trip-delete-warning = This is final: the trip and its wishes will disappear for the whole group. Its travelers stay.
-trips-trip-travelers = Travelers
+trips-trip-travelers = Travelers of the trip
 trips-trip-no-traveler = Nobody is going yet.
 trips-trip-remove-traveler = Remove from the trip
 trips-trip-add-traveler = Add one of my travelers

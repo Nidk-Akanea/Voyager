@@ -41,12 +41,11 @@ const useStyles = makeStyles({
     flexDirection: 'column',
     gap: tokens.spacingVerticalL,
   },
-  // The four columns side by side; a narrow window scrolls to the last ones.
+  // The four columns side by side; in a narrow window, the last ones go below. The page never scrolls sideways.
   board: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(4, minmax(240px, 1fr))',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
     gap: tokens.spacingHorizontalM,
-    overflowX: 'auto',
     // Room for the outline of a column a wish is dragged over.
     padding: tokens.strokeWidthThick,
   },

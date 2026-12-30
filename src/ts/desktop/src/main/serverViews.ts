@@ -29,7 +29,7 @@ export interface ServerView {
 /** The part of the window this module drives. */
 export interface ServerViewHost {
   addView(view: ServerView): void;
-  /** The area the views fill, inside the window's frame. */
+  /** The area the views fill: the whole window, which has no frame. */
   contentSize(): { width: number; height: number };
   onResize(listener: () => void): void;
   onClosed(listener: () => void): void;
