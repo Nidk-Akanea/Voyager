@@ -61,8 +61,10 @@ Détails : [docs/vision.md](docs/vision.md). Vocabulaire : [docs/glossaire.md](d
   `WishAttachmentService`, `WishAttachmentsDialog`), enregistrées sur le poste par le processus principal
   (`saveAttachment.ts`). L'ébauche est complète.
   Aucune release publiée.
-- **La suite** : le design avec une vue par étape du voyage, et seulement ensuite le chiffrage ; et décider si l'on
-  retire du serveur ce qui servait au tri à la main des envies (Q68 du [backlog](docs/backlog.md)).
+- **La suite** : le design ([spec](docs/specs/projet-design-et-ambiance.md), validée, en cinq tranches : la fenêtre et le
+  chemin des étapes, l'ambiance, la page d'une envie, la vue carte, une image du groupe), et seulement ensuite le
+  chiffrage ; et décider si l'on retire du serveur ce qui servait au tri à la main des envies (Q68 du
+  [backlog](docs/backlog.md)).
 - **Décisions prises** : ADR 0002 à 0013 et 0015 à 0023 ([index](docs/adr/README.md)) ; l'ADR-0014 est
   proposée, révisée au lot 2c de la bascule.
 
