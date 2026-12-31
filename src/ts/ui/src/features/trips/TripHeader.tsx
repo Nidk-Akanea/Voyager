@@ -1,10 +1,12 @@
 // What stays above every stage of a trip: its name, its travelers and its settings (spec of the design, the path, rule 4).
-import { Button, makeStyles, Title1, tokens, useRestoreFocusTarget } from '@fluentui/react-components';
+import { Button, makeStyles, mergeClasses, Title1, tokens, useRestoreFocusTarget } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import { useState } from 'react';
 
 import type { Traveler, Trip } from '@voyager/grpc-client';
 
+import type { Ambience } from '../../app/ambience/ambienceContext';
+import { useOnBackdropClass } from '../../app/ambience/onBackdrop';
 import { TravelerAvatar } from './TravelerAvatar';
 import { TripSettings } from './TripSettings';
 import { TripTravelers } from './TripTravelers';
@@ -36,11 +38,15 @@ const useStyles = makeStyles({
 export interface TripHeaderProps {
   readonly trip: Trip;
   readonly travelers: readonly Traveler[];
+  /** The ambience chosen in the settings and not saved. */
+  readonly previewedAmbience: Ambience | undefined;
+  readonly onPreviewAmbience: (ambience: Ambience | undefined) => void;
   readonly onDeleted: () => void;
 }
 
-export function TripHeader({ trip, travelers, onDeleted }: TripHeaderProps) {
+export function TripHeader({ trip, travelers, previewedAmbience, onPreviewAmbience, onDeleted }: TripHeaderProps) {
   const styles = useStyles();
+  const onBackdrop = useOnBackdropClass();
   const { l10n } = useLocalization();
   const [open, setOpen] = useState<'travelers' | 'settings'>();
   // Closing a panel gives the keyboard back to its button.
@@ -50,7 +56,7 @@ export function TripHeader({ trip, travelers, onDeleted }: TripHeaderProps) {
   };
 
   return (
-    <div className={styles.header}>
+    <div className={mergeClasses(styles.header, onBackdrop)}>
       <Title1 as="h1" className={styles.name}>
         {trip.name}
       </Title1>
@@ -81,7 +87,15 @@ export function TripHeader({ trip, travelers, onDeleted }: TripHeaderProps) {
         {l10n.getString('trips-trip-settings')}
       </Button>
       {open === 'travelers' && <TripTravelers trip={trip} travelers={travelers} onClose={close} />}
-      {open === 'settings' && <TripSettings trip={trip} onClose={close} onDeleted={onDeleted} />}
+      {open === 'settings' && (
+        <TripSettings
+          trip={trip}
+          previewedAmbience={previewedAmbience}
+          onPreviewAmbience={onPreviewAmbience}
+          onClose={close}
+          onDeleted={onDeleted}
+        />
+      )}
     </div>
   );
 }

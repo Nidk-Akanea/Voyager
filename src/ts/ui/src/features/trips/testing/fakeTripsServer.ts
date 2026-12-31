@@ -5,6 +5,7 @@ import { vi, type Mock } from 'vitest';
 
 import {
   AvatarFormat,
+  Backdrop,
   Code,
   ConnectError,
   GetMyAccountResponseSchema,
@@ -46,6 +47,8 @@ export interface StoredTrip {
   createdByMe: boolean;
   /** 60 unless the test says otherwise, as for a new trip. */
   agreementThreshold?: number;
+  /** The sea at 60 % unless the test says otherwise, as for a new trip. */
+  ambience?: { backdrop: Backdrop; presence: number };
   travelerIds: string[];
 }
 
@@ -94,6 +97,7 @@ function tripMessage(trip: StoredTrip): Trip {
     name: trip.name,
     createdByMe: trip.createdByMe,
     agreementThreshold: thresholdOf(trip),
+    ambience: trip.ambience ?? { backdrop: Backdrop.SEA, presence: 60 },
     travelerIds: [...trip.travelerIds],
   });
 }
@@ -273,6 +277,11 @@ export function fakeTripsServer(): FakeTripsServer {
           throw refusal(Code.InvalidArgument, 'AGREEMENT_THRESHOLD_OUT_OF_RANGE');
         }
         trip.agreementThreshold = request.agreementThreshold;
+        return { trip: tripMessage(trip) };
+      }),
+      changeTripAmbience: answer((request: { tripId: string; ambience: { backdrop: Backdrop; presence: number } }) => {
+        const trip = findTrip(request.tripId);
+        trip.ambience = { ...request.ambience };
         return { trip: tripMessage(trip) };
       }),
       deleteTrip: answer((request: { tripId: string }) => {

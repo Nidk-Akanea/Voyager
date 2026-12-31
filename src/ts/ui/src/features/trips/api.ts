@@ -4,7 +4,14 @@
 import { create } from '@bufbuild/protobuf';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { AvatarFormat, TravelerDetailsSchema, type Traveler, type TravelerDetails } from '@voyager/grpc-client';
+import {
+  AvatarFormat,
+  TravelerDetailsSchema,
+  type Backdrop,
+  type GetTripResponse,
+  type Traveler,
+  type TravelerDetails,
+} from '@voyager/grpc-client';
 
 import { useAppContext } from '../../app/appContext';
 import { fromInputValue } from './calendarDate';
@@ -150,11 +157,15 @@ export function useTrips(groupId: string) {
   });
 }
 
+function tripKey(tripId: string) {
+  return [...TRIPS_KEY, 'one', tripId] as const;
+}
+
 /** A trip, with its travelers in full. */
 export function useTrip(tripId: string) {
   const { clients } = useAppContext();
   return useQuery({
-    queryKey: [...TRIPS_KEY, 'one', tripId],
+    queryKey: tripKey(tripId),
     queryFn: ({ signal }) => clients.trips.getTrip({ tripId }, { signal }),
   });
 }
@@ -234,6 +245,22 @@ export function useRenameTrip() {
   const refresh = useRefresh();
   return useMutation({
     mutationFn: ({ tripId, name }: { tripId: string; name: string }) => clients.trips.renameTrip({ tripId, name }),
+    onSettled: refresh,
+  });
+}
+
+/** Changes the image behind a trip and how visible it is, for the whole group; the last change wins. */
+export function useChangeTripAmbience(tripId: string) {
+  const { clients } = useAppContext();
+  const queryClient = useQueryClient();
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ backdrop, presence }: { backdrop: Backdrop; presence: number }) =>
+      clients.trips.changeTripAmbience({ tripId, ambience: { backdrop, presence } }),
+    onSuccess: ({ trip }) => {
+      // At once: reading the trip again takes a moment, during which the image of before would come back.
+      queryClient.setQueryData<GetTripResponse>(tripKey(tripId), (known) => known && { ...known, trip });
+    },
     onSettled: refresh,
   });
 }

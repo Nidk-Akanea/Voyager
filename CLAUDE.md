@@ -60,12 +60,14 @@ Détails : [docs/vision.md](docs/vision.md). Vocabulaire : [docs/glossaire.md](d
   `prepareImage.ts`, `WishImagesDialog`), puis les pièces jointes en PDF (`WishAttachments`, `IWishAttachmentRepository`,
   `WishAttachmentService`, `WishAttachmentsDialog`), enregistrées sur le poste par le processus principal
   (`saveAttachment.ts`). L'ébauche est complète.
-  Du design ([spec](docs/specs/projet-design-et-ambiance.md)), la première tranche est faite : la fenêtre sans cadre, avec
+  Du design ([spec](docs/specs/projet-design-et-ambiance.md)), deux tranches sont faites : la fenêtre sans cadre, avec
   les boutons de Windows (`titleBar.ts`, `WindowFrame`, `InTitleBar`), le chemin des sept étapes (`TripStages`), et les
-  panneaux des réglages et des voyageurs (`TripHeader`, `TripPanel`, `TripSettings`, `TripTravelers`).
+  panneaux des réglages et des voyageurs (`TripHeader`, `TripPanel`, `TripSettings`, `TripTravelers`) ; puis l'ambiance
+  (`TripAmbience`, `ChangeTripAmbience`, `TripAmbienceForm`, et `src/ts/ui/src/app/ambience` : les six images, les couleurs
+  calculées, le fond de la fenêtre).
   Aucune release publiée.
 - **La suite** : le design ([spec](docs/specs/projet-design-et-ambiance.md), validée), dont il reste
-  l'ambiance, la page d'une envie, la vue carte et une image du groupe, et seulement ensuite le
+  la page d'une envie, la vue carte et une image du groupe, et seulement ensuite le
   chiffrage ; et décider si l'on retire du serveur ce qui servait au tri à la main des envies (Q68 du
   [backlog](docs/backlog.md)).
 - **Décisions prises** : ADR 0002 à 0013 et 0015 à 0023 ([index](docs/adr/README.md)) ; l'ADR-0014 est

@@ -75,6 +75,10 @@ Le nommage est vérifié par la règle ESLint `@typescript-eslint/naming-convent
   Windows y pose ses boutons (`src/main/titleBar.ts`). Un écran y met quelque chose avec `InTitleBar`, jamais
   directement. Ce qui couvre toute la hauteur de la page commence sous elle (`TITLE_BAR_HEIGHT`), sinon les boutons de
   Windows le recouvrent.
+- Dans un voyage, une **image** peut être derrière la page. Un texte à lire ou un champ a donc son propre fond
+  (`shared.card`) ; ce qui est écrit directement sur l'image, comme le nom du voyage, porte la classe de
+  `useOnBackdropClass`, qui lui donne la seule couleur dont le contraste avec l'image est vérifié. Aucune couleur en dur :
+  seulement les `tokens` de Fluent UI, que l'ambiance recolore.
 - L'application installée a ses **fuses** Electron verrouillés (`src/ts/desktop/src/packaging/fuses.ts`) :
   `RunAsNode`, `NODE_OPTIONS` et `--inspect` désactivés, code chargé uniquement depuis l'archive asar
   contrôlée. Une nouvelle fuse d'Electron doit être décidée là avant que l'application se construise.

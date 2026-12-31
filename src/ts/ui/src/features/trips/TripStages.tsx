@@ -3,6 +3,7 @@
 import { Caption1, makeStyles, mergeClasses, Text, tokens } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 
+import { useOnBackdropClass } from '../../app/ambience/onBackdrop';
 import { STAGE_NAMES, TRIP_STAGES, type TripStage } from './stages';
 
 const DOT_SIZE = '12px';
@@ -62,9 +63,10 @@ const useStyles = makeStyles({
 
 export function TripStages({ shown }: { readonly shown: TripStage }) {
   const styles = useStyles();
+  const onBackdrop = useOnBackdropClass();
   const { l10n } = useLocalization();
   return (
-    <nav aria-label={l10n.getString('trips-stages')}>
+    <nav className={onBackdrop} aria-label={l10n.getString('trips-stages')}>
       <ol className={styles.stages}>
         {TRIP_STAGES.map((stage) => {
           const isShown = stage === shown;

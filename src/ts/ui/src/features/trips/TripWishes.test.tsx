@@ -838,7 +838,7 @@ describe('The opinions on the board', () => {
 describe('TripDetails with wishes', () => {
   it('says that the trip no longer exists when it was deleted while a wish was noted', async () => {
     const server = serverWithWishes();
-    renderTrips(server, <TripDetails tripId={TRIP_ID} onClose={() => undefined} />);
+    renderTrips(server, <TripDetails isShown tripId={TRIP_ID} onClose={() => undefined} />);
 
     await userEvent.type(await screen.findByRole('textbox', { name: 'Nouvelle envie' }), 'Kayak');
     server.trips.splice(0, 1);
@@ -850,7 +850,7 @@ describe('TripDetails with wishes', () => {
 
   it('says that the trip no longer exists when it was deleted while a wish was moved', async () => {
     const server = serverWithWishes(kayak(), nature());
-    renderTrips(server, <TripDetails tripId={TRIP_ID} onClose={() => undefined} />);
+    renderTrips(server, <TripDetails isShown tripId={TRIP_ID} onClose={() => undefined} />);
     await screen.findByRole('listitem', { name: 'Kayak' });
 
     server.trips.splice(0);
@@ -863,13 +863,13 @@ describe('TripDetails with wishes', () => {
 
   it('says that deleting the trip deletes its wishes', async () => {
     const server = serverWithWishes(kayak(), nature(), gulf());
-    renderTrips(server, <TripDetails tripId={TRIP_ID} onClose={() => undefined} />);
+    renderTrips(server, <TripDetails isShown tripId={TRIP_ID} onClose={() => undefined} />);
 
     await openTripSettings();
-    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer ce voyage' }));
-    const dialog = await screen.findByRole('alertdialog');
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer ce voyage', hidden: true }));
+    const dialog = await screen.findByRole('alertdialog', { hidden: true });
     expect(within(dialog).getByText(/le voyage et ses envies disparaîtront/)).toBeTruthy();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer', hidden: true }));
 
     await expect.poll(() => server.wishes).toEqual([]);
   });

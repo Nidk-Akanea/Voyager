@@ -24,6 +24,15 @@ internal sealed class TripConfiguration : IEntityTypeConfiguration<TripRow>
         builder.Property(row => row.AgreementThreshold)
             .HasColumnName("agreement_threshold")
             .HasDefaultValue(Trip.DEFAULT_AGREEMENT_THRESHOLD);
+        builder.Property(row => row.Backdrop)
+            .HasColumnName("backdrop")
+            .HasDefaultValue(TripAmbience.Default.Backdrop);
+
+        // Zero is a presence as any other, not a missing one the default would replace.
+        builder.Property(row => row.BackdropPresence)
+            .HasColumnName("backdrop_presence")
+            .HasDefaultValue(TripAmbience.DEFAULT_PRESENCE)
+            .HasSentinel(-1);
         builder.Property(row => row.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("clock_timestamp()").ValueGeneratedOnAdd();
 
         // The trips of a group, in the order they were created.

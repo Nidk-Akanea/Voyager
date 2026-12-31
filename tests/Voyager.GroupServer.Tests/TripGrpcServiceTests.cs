@@ -41,6 +41,7 @@ public sealed class TripGrpcServiceTests
             Name = "Lisbon in spring",
             CreatedByMe = true,
             AgreementThreshold = 60,
+            Ambience = new TripAmbience { Backdrop = Backdrop.Sea, Presence = 60 },
             TravelerIds = { profile.TravelerId },
         });
     }
@@ -159,6 +160,74 @@ public sealed class TripGrpcServiceTests
 
         var call = async () => await server.Trips.ChangeAgreementThresholdAsync(
             new ChangeAgreementThresholdRequest { TripId = foreign, AgreementThreshold = 80 });
+
+        await ShouldBeRefusedAsync(call, StatusCode.NotFound, "TRIP_NOT_FOUND");
+    }
+
+    [TestMethod]
+    [DataRow(Backdrop.Sea)]
+    [DataRow(Backdrop.SeaInTheEvening)]
+    [DataRow(Backdrop.Mountain)]
+    [DataRow(Backdrop.Countryside)]
+    [DataRow(Backdrop.Desert)]
+    [DataRow(Backdrop.City)]
+    public async Task ChangeTripAmbience_ImageOfTheCollection_IsGivenBackWithNothingElseChanged(Backdrop backdrop)
+    {
+        using var server = new TripsServer();
+        var trip = await server.CreateTripAsync();
+        var ambience = new TripAmbience { Backdrop = backdrop, Presence = 0 };
+
+        var response = await server.Trips.ChangeTripAmbienceAsync(
+            new ChangeTripAmbienceRequest { TripId = trip.TripId, Ambience = ambience });
+
+        response.Trip.Should().Be(new Trip(trip) { Ambience = ambience });
+        (await server.Trips.GetTripAsync(new GetTripRequest { TripId = trip.TripId })).Trip.Should().Be(response.Trip);
+    }
+
+    [TestMethod]
+    [DataRow(Backdrop.Unspecified, 60, "BACKDROP_MALFORMED", "backdrop", DisplayName = "no image")]
+    [DataRow((Backdrop)999, 60, "BACKDROP_MALFORMED", "backdrop", DisplayName = "an image of a newer app")]
+    [DataRow(Backdrop.City, -1, "BACKDROP_PRESENCE_OUT_OF_RANGE", "backdrop-presence")]
+    [DataRow(Backdrop.City, 101, "BACKDROP_PRESENCE_OUT_OF_RANGE", "backdrop-presence")]
+    public async Task ChangeTripAmbience_WrongValue_IsRefusedOnTheField(Backdrop backdrop, int presence, string reason, string field)
+    {
+        using var server = new TripsServer();
+        var trip = await server.CreateTripAsync();
+
+        var call = async () => await server.Trips.ChangeTripAmbienceAsync(new ChangeTripAmbienceRequest
+        {
+            TripId = trip.TripId,
+            Ambience = new TripAmbience { Backdrop = backdrop, Presence = presence },
+        });
+
+        var info = await ShouldBeRefusedAsync(call, StatusCode.InvalidArgument, reason);
+        info.Metadata.Should().Contain(Refusal.FIELD_METADATA, field);
+    }
+
+    [TestMethod]
+    public async Task ChangeTripAmbience_NoAmbience_IsRefused()
+    {
+        using var server = new TripsServer();
+        var trip = await server.CreateTripAsync();
+
+        var call = async () => await server.Trips.ChangeTripAmbienceAsync(new ChangeTripAmbienceRequest { TripId = trip.TripId });
+
+        await ShouldBeRefusedAsync(call, StatusCode.InvalidArgument, "BACKDROP_MALFORMED");
+    }
+
+    [TestMethod]
+    [DataRow(Backdrop.City)]
+    [DataRow(Backdrop.Unspecified, DisplayName = "no image, which says nothing more")]
+    public async Task ChangeTripAmbience_TripOfAnotherGroup_IsRefusedAsTripNotFound(Backdrop backdrop)
+    {
+        using var server = new TripsServer();
+        var foreign = server.SeedWishOfSomeoneElse(NewId()).TripId;
+
+        var call = async () => await server.Trips.ChangeTripAmbienceAsync(new ChangeTripAmbienceRequest
+        {
+            TripId = foreign,
+            Ambience = new TripAmbience { Backdrop = backdrop, Presence = 60 },
+        });
 
         await ShouldBeRefusedAsync(call, StatusCode.NotFound, "TRIP_NOT_FOUND");
     }

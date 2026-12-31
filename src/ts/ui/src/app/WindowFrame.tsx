@@ -4,6 +4,8 @@ import { makeStaticStyles, makeStyles, mergeClasses, Text, tokens } from '@fluen
 import { useLocalization } from '@fluent/react';
 import { useMemo, useState, type ReactNode } from 'react';
 
+import { WindowBackdrop } from './ambience/WindowBackdrop';
+import { useOnBackdropClass } from './ambience/onBackdrop';
 import { TitleBarContext } from './titleBarContext';
 import { TITLE_BAR_HEIGHT } from './titleBarHeight';
 
@@ -22,6 +24,9 @@ const useStaticStyles = makeStaticStyles({
 
 const useStyles = makeStyles({
   window: {
+    position: 'relative',
+    // The backdrop stays inside, behind the page.
+    isolation: 'isolate',
     display: 'flex',
     flexDirection: 'column',
     height: '100vh',
@@ -66,6 +71,7 @@ const useStyles = makeStyles({
 export function WindowFrame({ children }: { readonly children: ReactNode }) {
   useStaticStyles();
   const styles = useStyles();
+  const onBackdrop = useOnBackdropClass();
   const { l10n } = useLocalization();
   const [pages, setPages] = useState<HTMLElement | null>(null);
   const [server, setServer] = useState<HTMLElement | null>(null);
@@ -73,7 +79,8 @@ export function WindowFrame({ children }: { readonly children: ReactNode }) {
 
   return (
     <div className={styles.window}>
-      <header className={styles.bar}>
+      <WindowBackdrop />
+      <header className={mergeClasses(styles.bar, onBackdrop)}>
         <div className={styles.free}>
           <span className={styles.name}>
             <svg className={styles.logo} width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden>

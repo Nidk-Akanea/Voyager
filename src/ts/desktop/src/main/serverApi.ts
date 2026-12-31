@@ -68,6 +68,7 @@ export const ALLOWED_METHODS: ReadonlySet<string> = new Set([
     'GetTrip',
     'RenameTrip',
     'ChangeAgreementThreshold',
+    'ChangeTripAmbience',
     'DeleteTrip',
     'AddTravelerToTrip',
     'RemoveTravelerFromTrip',

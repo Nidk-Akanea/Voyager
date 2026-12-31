@@ -15,6 +15,12 @@ public static class TripsErrors
     /// <summary>The field of the threshold of agreement of a trip.</summary>
     public const string AGREEMENT_THRESHOLD_FIELD = "agreement-threshold";
 
+    /// <summary>The field of the image behind a trip.</summary>
+    public const string BACKDROP_FIELD = "backdrop";
+
+    /// <summary>The field of how visible the image behind a trip is.</summary>
+    public const string BACKDROP_PRESENCE_FIELD = "backdrop-presence";
+
     /// <summary>The field of the name of a traveler or of a trip.</summary>
     public const string NAME_FIELD = "name";
 
@@ -129,7 +135,8 @@ public static class TripsErrors
     /// The value cannot be read: an identifier to create that is not a UUID, a date that is not a full, existing one, a
     /// type or a status of wish or an opinion that does not exist, a place in a list before the first, an address that is not
     /// the full one of a web page, coordinates that are not a pair of numbers, a period or a duration that says nothing,
-    /// says too much or does not exist, a note with a block of a kind that does not exist.
+    /// says too much or does not exist, a note with a block of a kind that does not exist, an image that is not in the
+    /// collection.
     /// </summary>
     public const string MALFORMED = "malformed";
 

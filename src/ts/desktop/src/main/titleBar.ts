@@ -6,7 +6,8 @@
 const TITLE_BAR_HEIGHT = 40;
 // The page shows through, behind the buttons.
 const NO_COLOR = '#00000000';
-// Must match colorNeutralForeground1 of the Fluent UI light and dark themes, which the page is drawn in.
+// Must match colorNeutralForeground1 of the Fluent UI light and dark themes, which the page is drawn in. In a trip, the page
+// tints that color without changing its luminance: these stand out on the image as well as its texts.
 const LIGHT_THEME_TEXT = '#242424';
 const DARK_THEME_TEXT = '#ffffff';
 

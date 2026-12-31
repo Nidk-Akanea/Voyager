@@ -48,6 +48,8 @@ internal static class TripsMapping
             CreatorId = trip.CreatorId.Value,
             Name = trip.Name,
             AgreementThreshold = trip.AgreementThreshold,
+            Backdrop = trip.Ambience.Backdrop,
+            BackdropPresence = trip.Ambience.Presence,
         };
 
     public static Trip ToTrip(TripRow row, IEnumerable<Guid> travelers) =>
@@ -57,6 +59,7 @@ internal static class TripsMapping
             new UserId(row.CreatorId),
             row.Name,
             row.AgreementThreshold,
+            TripAmbience.Restore(row.Backdrop, row.BackdropPresence),
             travelers.Select(id => new TravelerId(id)));
 
     public static WishAnswer ToAnswer(WishAnswerRow row) =>

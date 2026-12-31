@@ -19,6 +19,8 @@ const REASON_MESSAGES: ReadonlyMap<string, string> = new Map([
   ['NOT_THE_CREATOR', 'trips-refused-not-the-creator'],
   ['PROFILE_CANNOT_BE_DELETED', 'trips-refused-profile-cannot-be-deleted'],
   ['AGREEMENT_THRESHOLD_OUT_OF_RANGE', 'trips-refused-agreement-threshold-out-of-range'],
+  ['BACKDROP_MALFORMED', 'trips-refused-backdrop-malformed'],
+  ['BACKDROP_PRESENCE_OUT_OF_RANGE', 'trips-refused-backdrop-presence-out-of-range'],
   ['ID_ALREADY_USED', 'trips-refused-id-already-used'],
   ['PROFILE_ALREADY_EXISTS', 'trips-refused-profile-already-exists'],
   ['TEXT_REQUIRED', 'wishes-refused-text-required'],

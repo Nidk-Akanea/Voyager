@@ -57,7 +57,7 @@ export function AppShell() {
       <div hidden={tab === 'about'}>
         <ProfileGate>
           <div hidden={tab !== 'trips'}>
-            <TripsPage />
+            <TripsPage isShown={tab === 'trips'} />
           </div>
           <div hidden={tab !== 'travelers'}>
             <TravelersPage />

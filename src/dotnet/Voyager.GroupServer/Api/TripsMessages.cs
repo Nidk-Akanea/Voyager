@@ -9,6 +9,7 @@ using Voyager.Core.Shared;
 using Voyager.Core.Trips;
 
 using CoreAvatarFormat = Voyager.Core.Trips.AvatarFormat;
+using CoreBackdrop = Voyager.Core.Trips.Backdrop;
 using CoreTraveler = Voyager.Core.Trips.Traveler;
 using CoreTravelerDetails = Voyager.Core.Trips.TravelerDetails;
 using CoreTrip = Voyager.Core.Trips.Trip;
@@ -31,10 +32,12 @@ using CoreWishQuestion = Voyager.Core.Trips.WishQuestion;
 using CoreWishSeason = Voyager.Core.Trips.WishSeason;
 using CoreWishStatus = Voyager.Core.Trips.WishStatus;
 using WireAvatarFormat = Voyager.Contracts.Trips.V1.AvatarFormat;
+using WireBackdrop = Voyager.Contracts.Trips.V1.Backdrop;
 using WireDate = Google.Type.Date;
 using WireTraveler = Voyager.Contracts.Trips.V1.Traveler;
 using WireTravelerDetails = Voyager.Contracts.Trips.V1.TravelerDetails;
 using WireTrip = Voyager.Contracts.Trips.V1.Trip;
+using WireTripAmbience = Voyager.Contracts.Trips.V1.TripAmbience;
 using WireWish = Voyager.Contracts.Trips.V1.Wish;
 using WireWishAgreement = Voyager.Contracts.Trips.V1.WishAgreement;
 using WireWishAnswer = Voyager.Contracts.Trips.V1.WishAnswer;
@@ -230,6 +233,21 @@ internal static class TripsMessages
         _ => throw Malformed(TripsErrors.OPINION_FIELD),
     };
 
+    /// <summary>The image behind a trip a member chose.</summary>
+    /// <param name="backdrop">The image of the request.</param>
+    /// <returns>The image. One the server does not know, such as one of a newer app, is given as none of the collection:
+    /// the core refuses it, once it knows the caller may see the trip.</returns>
+    public static CoreBackdrop ToCore(WireBackdrop backdrop) => backdrop switch
+    {
+        WireBackdrop.Sea => CoreBackdrop.Sea,
+        WireBackdrop.SeaInTheEvening => CoreBackdrop.SeaInTheEvening,
+        WireBackdrop.Mountain => CoreBackdrop.Mountain,
+        WireBackdrop.Countryside => CoreBackdrop.Countryside,
+        WireBackdrop.Desert => CoreBackdrop.Desert,
+        WireBackdrop.City => CoreBackdrop.City,
+        _ => default,
+    };
+
     /// <summary>The version of an image the app asks for.</summary>
     /// <param name="size">The version of the request.</param>
     /// <returns>The version.</returns>
@@ -278,6 +296,11 @@ internal static class TripsMessages
             Name = trip.Name,
             CreatedByMe = trip.CreatorId == caller,
             AgreementThreshold = trip.AgreementThreshold,
+            Ambience = new WireTripAmbience
+            {
+                Backdrop = ToMessage(trip.Ambience.Backdrop),
+                Presence = trip.Ambience.Presence,
+            },
         };
 
         message.TravelerIds.AddRange(trip.Travelers.Select(traveler => ToText(traveler.Value)));
@@ -388,6 +411,17 @@ internal static class TripsMessages
     #endregion Public Methods
 
     #region Private Methods
+
+    private static WireBackdrop ToMessage(CoreBackdrop backdrop) => backdrop switch
+    {
+        CoreBackdrop.Sea => WireBackdrop.Sea,
+        CoreBackdrop.SeaInTheEvening => WireBackdrop.SeaInTheEvening,
+        CoreBackdrop.Mountain => WireBackdrop.Mountain,
+        CoreBackdrop.Countryside => WireBackdrop.Countryside,
+        CoreBackdrop.Desert => WireBackdrop.Desert,
+        CoreBackdrop.City => WireBackdrop.City,
+        _ => throw new ArgumentOutOfRangeException(nameof(backdrop), backdrop, "Unknown image behind a trip."),
+    };
 
     private static Grpc.Core.RpcException Malformed(string field) => Refusal.From(TripsErrors.Invalid(field, TripsErrors.MALFORMED));
 

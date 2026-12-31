@@ -40,6 +40,12 @@ internal sealed class InMemoryTripRepository : ITripRepository
         return Task.CompletedTask;
     }
 
+    public Task ChangeAmbienceAsync(TripId trip, TripAmbience ambience, CancellationToken cancellationToken)
+    {
+        Change(trip, found => found.WithAmbience(ambience));
+        return Task.CompletedTask;
+    }
+
     public Task DeleteAsync(TripId id, CancellationToken cancellationToken)
     {
         _trips.RemoveAll(trip => trip.Id == id);
