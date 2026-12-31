@@ -20,6 +20,8 @@ const useStyles = makeStyles({
     borderRadius: tokens.borderRadiusLarge,
     // Always there, so that the column does not move when a wish comes over it.
     outline: `${tokens.strokeWidthThick} solid transparent`,
+    // Over the column itself, not over the image of the trip, where it could be lost.
+    outlineOffset: `calc(-1 * ${tokens.strokeWidthThick})`,
   },
   target: {
     outlineColor: tokens.colorBrandStroke1,

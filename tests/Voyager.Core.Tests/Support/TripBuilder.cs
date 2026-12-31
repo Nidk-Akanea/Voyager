@@ -15,15 +15,19 @@ internal sealed class TripBuilder
     private UserId _creator = UserId.New();
     private string _name = "Summer in Brittany";
     private int _threshold = Trip.DEFAULT_AGREEMENT_THRESHOLD;
+    private TripAmbience _ambience = TripAmbience.Default;
     private TravelerId[] _travelers = [];
 
     #endregion Fields
 
     #region Public Methods
 
-    public Trip Build() => Trip.Restore(_id, _group, _creator, _name, _threshold, _travelers);
+    public Trip Build() => Trip.Restore(_id, _group, _creator, _name, _threshold, _ambience, _travelers);
 
     public TripBuilder WithAgreementThreshold(int threshold) => Set(() => _threshold = threshold);
+
+    public TripBuilder WithAmbience(Backdrop backdrop, int presence) =>
+        Set(() => _ambience = TripAmbience.Restore(backdrop, presence));
 
     public TripBuilder WithCreator(UserId creator) => Set(() => _creator = creator);
 

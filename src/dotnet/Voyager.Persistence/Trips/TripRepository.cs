@@ -51,6 +51,15 @@ public sealed class TripRepository(VoyagerDbContext database) : ITripRepository
                 cancellationToken);
 
     /// <inheritdoc />
+    public async Task ChangeAmbienceAsync(TripId trip, TripAmbience ambience, CancellationToken cancellationToken) =>
+        await database.Trips.Where(row => row.Id == trip.Value)
+            .ExecuteUpdateAsync(
+                changes => changes
+                    .SetProperty(row => row.Backdrop, ambience.Backdrop)
+                    .SetProperty(row => row.BackdropPresence, ambience.Presence),
+                cancellationToken);
+
+    /// <inheritdoc />
     public async Task DeleteAsync(TripId id, CancellationToken cancellationToken) =>
         // The rows of its travelers and its wishes go with it, by their foreign keys; the travelers themselves stay.
         await database.Trips.Where(row => row.Id == id.Value).ExecuteDeleteAsync(cancellationToken);

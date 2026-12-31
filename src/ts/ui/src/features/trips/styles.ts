@@ -20,6 +20,12 @@ export const useTripsStyles = makeStyles({
     gap: tokens.spacingVerticalL,
     maxWidth: '720px',
   },
+  // For what is read or filled in over the image of the trip: a background of its own.
+  card: {
+    padding: tokens.spacingHorizontalL,
+    backgroundColor: tokens.colorNeutralBackground1,
+    borderRadius: tokens.borderRadiusXLarge,
+  },
   list: {
     listStyleType: 'none',
     margin: 0,

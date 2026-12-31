@@ -2,11 +2,13 @@
 import { QueryClient } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { PluginOrigin, PluginRejectionReason, PluginStatus, type VoyagerClients } from '@voyager/grpc-client';
+import { Backdrop, PluginOrigin, PluginRejectionReason, PluginStatus, type VoyagerClients } from '@voyager/grpc-client';
 
+import { fakeTripsServer, withProfile } from '../features/trips/testing/fakeTripsServer';
 import type { PluginRuntime } from '../plugins/pluginRuntime';
+import { SetAmbienceContext, type Ambience } from './ambience/ambienceContext';
 import { AppProviders } from './AppProviders';
 import { AppShell } from './AppShell';
 import { ShellProviders } from './ShellProviders';
@@ -31,7 +33,11 @@ function plugin(id: string, status: PluginStatus) {
   };
 }
 
-function renderShell(plugins: readonly unknown[]) {
+function renderShell(
+  plugins: readonly unknown[],
+  tripClients: Partial<VoyagerClients> = {},
+  setAmbience: (ambience: Ambience | undefined) => void = () => undefined,
+) {
   const clients = {
     accounts: { getMyAccount: () => new Promise(() => undefined) },
     travelers: { listMyTravelers: () => new Promise(() => undefined) },
@@ -40,18 +46,46 @@ function renderShell(plugins: readonly unknown[]) {
       listPlugins: () => Promise.resolve({ plugins }),
       getDiagnosticFacts: () => Promise.resolve({ sources: [] }),
     },
+    ...tripClients,
   } as unknown as VoyagerClients;
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <ShellProviders locale="fr">
       <AppProviders locale="fr" clients={clients} queryClient={queryClient} pluginRuntime={RUNTIME}>
-        <AppShell />
+        <SetAmbienceContext.Provider value={setAmbience}>
+          <AppShell />
+        </SetAmbienceContext.Provider>
       </AppProviders>
     </ShellProviders>,
   );
 }
 
 describe('AppShell', () => {
+  it('gives the window the ambience of the open trip, on its tab only', async () => {
+    const server = fakeTripsServer();
+    const profile = withProfile(server);
+    server.trips.push({
+      id: '0190a0a0-0000-7000-8000-0000000000d1',
+      name: 'Bretagne',
+      createdByMe: true,
+      ambience: { backdrop: Backdrop.CITY, presence: 40 },
+      travelerIds: [profile.id],
+    });
+    const { accounts, travelers, trips, wishBoard } = server.clients;
+    const setAmbience = vi.fn<(ambience: Ambience | undefined) => void>();
+    renderShell([], { accounts, travelers, trips, wishBoard }, setAmbience);
+    const shown = () => setAmbience.mock.lastCall?.[0];
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ouvrir' }));
+    await expect.poll(shown).toEqual({ backdrop: Backdrop.CITY, presence: 40 });
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Voyageurs' }));
+    expect(shown()).toBeUndefined();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Voyages' }));
+    expect(shown()).toEqual({ backdrop: Backdrop.CITY, presence: 40 });
+  });
+
   it('opens on the trips, next to the travelers and "About"', () => {
     renderShell([plugin('diagnostics-clock', PluginStatus.LOADED)]);
 

@@ -4,6 +4,9 @@ using Voyager.Contracts.Trips.V1;
 using Voyager.Core.Trips;
 using Voyager.Core.Trips.UseCases;
 
+using CoreBackdrop = Voyager.Core.Trips.Backdrop;
+using WireBackdrop = Voyager.Contracts.Trips.V1.Backdrop;
+
 namespace Voyager.GroupServer.Api;
 
 /// <summary>
@@ -15,6 +18,7 @@ namespace Voyager.GroupServer.Api;
 /// <param name="getTrip">Gives a trip with its travelers.</param>
 /// <param name="renameTrip">Renames a trip.</param>
 /// <param name="changeAgreementThreshold">Changes the threshold of agreement of a trip.</param>
+/// <param name="changeTripAmbience">Changes the ambience of a trip.</param>
 /// <param name="deleteTrip">Deletes a trip.</param>
 /// <param name="addTravelerToTrip">Adds a traveler to a trip.</param>
 /// <param name="removeTravelerFromTrip">Takes a traveler out of a trip.</param>
@@ -25,6 +29,7 @@ public sealed partial class TripGrpcService(
     GetTrip getTrip,
     RenameTrip renameTrip,
     ChangeAgreementThreshold changeAgreementThreshold,
+    ChangeTripAmbience changeTripAmbience,
     DeleteTrip deleteTrip,
     AddTravelerToTrip addTravelerToTrip,
     RemoveTravelerFromTrip removeTravelerFromTrip,
@@ -35,6 +40,9 @@ public sealed partial class TripGrpcService(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Agreement threshold of trip {TripId} changed to {Threshold}")]
     private static partial void LogAgreementThresholdChanged(ILogger logger, Guid tripId, int threshold);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Ambience of trip {TripId} changed to {Backdrop} at {Presence} %")]
+    private static partial void LogAmbienceChanged(ILogger logger, Guid tripId, CoreBackdrop backdrop, int presence);
 
     // A creation sent again is logged again: it answers as the first time.
     [LoggerMessage(Level = LogLevel.Information, Message = "Trip {TripId} created in group {GroupId}")]
@@ -79,6 +87,22 @@ public sealed partial class TripGrpcService(
             await changeAgreementThreshold.ExecuteAsync(command, context.CancellationToken));
         LogAgreementThresholdChanged(logger, trip.Id.Value, command.Threshold);
         return new ChangeAgreementThresholdResponse { Trip = TripsMessages.ToMessage(trip, caller) };
+    }
+
+    /// <inheritdoc />
+    public override async Task<ChangeTripAmbienceResponse> ChangeTripAmbience(
+        ChangeTripAmbienceRequest request,
+        ServerCallContext context)
+    {
+        var caller = Caller.Of(context);
+        var command = new ChangeTripAmbience.Command(
+            caller,
+            TripsMessages.Trip(request.TripId),
+            TripsMessages.ToCore(request.Ambience?.Backdrop ?? WireBackdrop.Unspecified),
+            request.Ambience?.Presence ?? 0);
+        var trip = Refusal.ValueOrThrow(await changeTripAmbience.ExecuteAsync(command, context.CancellationToken));
+        LogAmbienceChanged(logger, trip.Id.Value, command.Backdrop, command.Presence);
+        return new ChangeTripAmbienceResponse { Trip = TripsMessages.ToMessage(trip, caller) };
     }
 
     /// <inheritdoc />

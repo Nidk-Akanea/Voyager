@@ -21,6 +21,7 @@ using Voyager.GroupServer.Api;
 using Voyager.GroupServer.Authentication;
 
 using CoreTrip = Voyager.Core.Trips.Trip;
+using CoreTripAmbience = Voyager.Core.Trips.TripAmbience;
 using CoreWish = Voyager.Core.Trips.Wish;
 using CoreWishAnswer = Voyager.Core.Trips.WishAnswer;
 using CoreWishDetails = Voyager.Core.Trips.WishDetails;
@@ -235,6 +236,7 @@ internal sealed class TripsServer : IDisposable
             author,
             "Weekend in Ghent",
             CoreTrip.DEFAULT_AGREEMENT_THRESHOLD,
+            CoreTripAmbience.Default,
             []);
         var wish = CoreWish.Restore(
             WishId.New(),

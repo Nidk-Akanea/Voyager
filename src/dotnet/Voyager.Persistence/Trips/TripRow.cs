@@ -1,3 +1,5 @@
+using Voyager.Core.Trips;
+
 namespace Voyager.Persistence.Trips;
 
 /// <summary>
@@ -6,6 +8,10 @@ namespace Voyager.Persistence.Trips;
 internal sealed class TripRow
 {
     public int AgreementThreshold { get; set; }
+
+    public Backdrop Backdrop { get; set; }
+
+    public int BackdropPresence { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
 

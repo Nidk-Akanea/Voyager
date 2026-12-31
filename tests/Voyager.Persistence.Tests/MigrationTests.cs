@@ -94,6 +94,20 @@ public sealed class MigrationTests
     }
 
     [TestMethod]
+    public async Task Migrate_TripMadeBeforeTheAmbience_HasTheSeaAtSixtyPercent()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        await using var context = database.CreateContext();
+        var trip = await database.SeedAsync(new TripBuilder().WithAmbience(Backdrop.City, 0).Build());
+
+        // Back to the tables before the ambience, which forgets it, then forward again.
+        await context.Database.MigrateAsync("WishAttachments");
+        await context.Database.MigrateAsync();
+
+        (await database.Trips.FindAsync(trip.Id, CancellationToken.None))!.Ambience.Should().Be(TripAmbience.Default);
+    }
+
+    [TestMethod]
     public async Task Migrate_NoteWrittenBeforeTheFormatting_ReadsTheSameAndGoesBack()
     {
         const string note = "Prix : 2 * 15, voir *ici*\n\n  - \"kayak\" \\ 1. \U0001F6F6\n**fin**";

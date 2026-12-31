@@ -34,6 +34,7 @@ public sealed class Trip
         UserId creatorId,
         string name,
         int agreementThreshold,
+        TripAmbience ambience,
         TravelerId[] travelers)
     {
         Id = id;
@@ -41,6 +42,7 @@ public sealed class Trip
         CreatorId = creatorId;
         Name = name;
         AgreementThreshold = agreementThreshold;
+        Ambience = ambience;
         _travelers = travelers;
         Travelers = Array.AsReadOnly(travelers);
     }
@@ -53,6 +55,9 @@ public sealed class Trip
     /// The part of the members of the group, in percent, who must agree with a wish before it is ready to be selected.
     /// </summary>
     public int AgreementThreshold { get; }
+
+    /// <summary>The image behind the trip and how visible it is, for the whole group.</summary>
+    public TripAmbience Ambience { get; }
 
     /// <summary>The member who created the trip: the only one who deletes it.</summary>
     public UserId CreatorId { get; }
@@ -92,7 +97,7 @@ public sealed class Trip
 
         TravelerId[] travelers = creatorTraveler is { } first ? [first] : [];
         return Result.Success(
-            new Trip(id, groupId, creatorId, checkedName.Value!, DEFAULT_AGREEMENT_THRESHOLD, travelers));
+            new Trip(id, groupId, creatorId, checkedName.Value!, DEFAULT_AGREEMENT_THRESHOLD, TripAmbience.Default, travelers));
     }
 
     /// <summary>
@@ -103,6 +108,7 @@ public sealed class Trip
     /// <param name="creatorId">The creator.</param>
     /// <param name="name">The name.</param>
     /// <param name="agreementThreshold">The threshold of agreement, in percent.</param>
+    /// <param name="ambience">The ambience.</param>
     /// <param name="travelers">The travelers, in the order they were added.</param>
     /// <returns>The trip.</returns>
     public static Trip Restore(
@@ -111,8 +117,9 @@ public sealed class Trip
         UserId creatorId,
         string name,
         int agreementThreshold,
+        TripAmbience ambience,
         IEnumerable<TravelerId> travelers) =>
-        new(id, groupId, creatorId, name, agreementThreshold, [.. travelers]);
+        new(id, groupId, creatorId, name, agreementThreshold, ambience, [.. travelers]);
 
     /// <summary>
     /// Changes the threshold of agreement of the group.
@@ -125,7 +132,7 @@ public sealed class Trip
     public Result<Trip> ChangeAgreementThreshold(int threshold) =>
         threshold is < MINIMUM_AGREEMENT_THRESHOLD or > MAXIMUM_AGREEMENT_THRESHOLD
             ? Result.Failure<Trip>(TripsErrors.Invalid(TripsErrors.AGREEMENT_THRESHOLD_FIELD, TripsErrors.OUT_OF_RANGE))
-            : Result.Success(new Trip(Id, GroupId, CreatorId, Name, threshold, _travelers));
+            : Result.Success(new Trip(Id, GroupId, CreatorId, Name, threshold, Ambience, _travelers));
 
     /// <summary>Whether a traveler is in the trip.</summary>
     /// <param name="travelerId">The traveler.</param>
@@ -142,8 +149,14 @@ public sealed class Trip
         var checkedName = ValidateName(name);
         return checkedName.IsFailure
             ? Result.Failure<Trip>(checkedName.Error)
-            : Result.Success(new Trip(Id, GroupId, CreatorId, checkedName.Value!, AgreementThreshold, _travelers));
+            : Result.Success(new Trip(Id, GroupId, CreatorId, checkedName.Value!, AgreementThreshold, Ambience, _travelers));
     }
+
+    /// <summary>Gives the trip another ambience.</summary>
+    /// <param name="ambience">The new ambience.</param>
+    /// <returns>The trip with the ambience, and nothing else changed.</returns>
+    public Trip WithAmbience(TripAmbience ambience) =>
+        new(Id, GroupId, CreatorId, Name, AgreementThreshold, ambience, _travelers);
 
     /// <summary>Adds a traveler, after the others.</summary>
     /// <param name="travelerId">The traveler.</param>
@@ -165,7 +178,7 @@ public sealed class Trip
         TextField.Validate(name, TripsErrors.NAME_FIELD, MAXIMUM_NAME_LENGTH, required: true);
 
     private Trip With(TravelerId[] travelers) =>
-        new(Id, GroupId, CreatorId, Name, AgreementThreshold, travelers);
+        new(Id, GroupId, CreatorId, Name, AgreementThreshold, Ambience, travelers);
 
     #endregion Private Methods
 }

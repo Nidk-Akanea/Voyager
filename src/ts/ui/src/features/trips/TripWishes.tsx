@@ -4,9 +4,9 @@
 // a place, their destination, and deletes them (specs docs/specs/projet-envies.md,
 // docs/specs/projet-tableau-et-avis-des-envies.md, docs/specs/projet-parcours-de-l-ebauche.md,
 // docs/specs/projet-details-d-une-envie.md and docs/specs/projet-images-et-pieces-jointes.md).
-import { Body1, Field, makeStyles, Select, Spinner, Title2, tokens } from '@fluentui/react-components';
+import { Body1, Field, makeStyles, mergeClasses, Select, Spinner, Title2, tokens } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
-import { useRef, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 
 import { WishKind, WishStatus, type Wish } from '@voyager/grpc-client';
 
@@ -69,7 +69,8 @@ interface MoveToConfirm {
   readonly status: WishStatus.SELECTED | WishStatus.REJECTED;
 }
 
-export function TripWishes({ tripId }: { readonly tripId: string }) {
+// Memoized: the slider of the ambience draws the page of the trip again at each step, and a board is long to draw.
+export const TripWishes = memo(function TripWishes({ tripId }: { readonly tripId: string }) {
   const shared = useTripsStyles();
   const styles = useStyles();
   const { l10n } = useLocalization();
@@ -161,7 +162,7 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
 
   return (
     <section className={styles.section} aria-label={l10n.getString('wishes-title')}>
-      <div className={shared.content}>
+      <div className={mergeClasses(shared.content, shared.card)}>
         <Title2 as="h2">{l10n.getString('wishes-title')}</Title2>
         <Body1>{l10n.getString('wishes-intro')}</Body1>
         <AddWishForm
@@ -432,4 +433,4 @@ export function TripWishes({ tripId }: { readonly tripId: string }) {
       )}
     </section>
   );
-}
+});

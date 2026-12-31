@@ -113,6 +113,18 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                         .HasDefaultValue(60)
                         .HasColumnName("agreement_threshold");
 
+                    b.Property<int>("Backdrop")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("backdrop");
+
+                    b.Property<int>("BackdropPresence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(60)
+                        .HasColumnName("backdrop_presence");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")

@@ -12,8 +12,10 @@ option csharp_namespace = "Voyager.Contracts.Trips.V1";
 // Refusals carry a google.rpc.ErrorInfo of the domain "voyager", whose reason the app translates:
 // - INVALID_ARGUMENT for a field that is refused, with its field in the metadata "field": NAME_REQUIRED, NAME_TOO_LONG,
 //   NICKNAME_TOO_LONG, DESCRIPTION_TOO_LONG, BIRTH_DATE_IN_THE_FUTURE, BIRTH_DATE_MALFORMED (not a full, existing
-//   date), AVATAR_NOT_AN_IMAGE, AVATAR_TOO_LARGE, AGREEMENT_THRESHOLD_OUT_OF_RANGE, ID_REQUIRED, ID_MALFORMED (an
-//   identifier to create that is not a UUID written with hyphens; an identifier that names something is just not found);
+//   date), AVATAR_NOT_AN_IMAGE, AVATAR_TOO_LARGE, AGREEMENT_THRESHOLD_OUT_OF_RANGE,
+//   BACKDROP_MALFORMED (not an image of the collection, or none given), BACKDROP_PRESENCE_OUT_OF_RANGE, ID_REQUIRED,
+//   ID_MALFORMED (an identifier to create that is not a UUID written with hyphens; an identifier that names something is
+//   just not found);
 // - NOT_FOUND: TRIP_NOT_FOUND (also for a trip of a group the caller is not in), TRAVELER_NOT_FOUND (also for a traveler
 //   the caller may not see or change), AVATAR_NOT_FOUND;
 // - PERMISSION_DENIED: NOT_A_MEMBER, NOT_THE_CREATOR, PROFILE_CANNOT_BE_DELETED;
@@ -46,8 +48,8 @@ service TravelerService {
   rpc GetTravelerAvatar(GetTravelerAvatarRequest) returns (GetTravelerAvatarResponse);
 }
 
-// The trips of the caller's groups. Any member sees them, renames them, changes their threshold of agreement and their
-// travelers; only the creator of a trip deletes it.
+// The trips of the caller's groups. Any member sees them, renames them, changes their threshold of agreement, their
+// ambience and their travelers; only the creator of a trip deletes it.
 service TripService {
   // Creates a trip in a group of the caller. The caller is its creator and, with a profile, its first traveler.
   rpc CreateTrip(CreateTripRequest) returns (CreateTripResponse);
@@ -60,6 +62,8 @@ service TripService {
   // Changes the threshold of agreement of a trip. The last change wins. The board of its wishes follows
   // (WishBoardService): the app reads it again.
   rpc ChangeAgreementThreshold(ChangeAgreementThresholdRequest) returns (ChangeAgreementThresholdResponse);
+  // Changes the ambience of a trip, for the whole group. The last change wins.
+  rpc ChangeTripAmbience(ChangeTripAmbienceRequest) returns (ChangeTripAmbienceResponse);
   // Deletes a trip for good. Only its creator may; its travelers stay.
   rpc DeleteTrip(DeleteTripRequest) returns (DeleteTripResponse);
   // Adds one of the caller's travelers to a trip, after the others. Adding one that is already there changes nothing.
@@ -130,6 +134,36 @@ message Trip {
   // Threshold of agreement: the part of the members of the group, in percent, who must agree with a wish before it is
   // ready to be selected. From 1 to 100; 60 for a new trip.
   int32 agreement_threshold = 6;
+  // Ambience: the image behind the trip and how visible it is.
+  TripAmbience ambience = 7;
+}
+
+// The ambience of a trip, the same for the whole group. The app draws its colors from the image.
+message TripAmbience {
+  // The image behind the trip.
+  Backdrop backdrop = 1;
+  // How visible the image is, in percent of what reading allows, which the app computes for each image. From 0, for no
+  // image, to 100; 60 for a new trip.
+  int32 presence = 2;
+}
+
+// The images delivered with Voyager to go behind a trip: the app holds the pictures. An app that does not know one shows a
+// plain background.
+enum Backdrop {
+  // Never sent by the server; refused in a request.
+  BACKDROP_UNSPECIFIED = 0;
+  // The sea in the daytime: the image of a new trip.
+  BACKDROP_SEA = 1;
+  // The sea in the evening.
+  BACKDROP_SEA_IN_THE_EVENING = 2;
+  // Mountains.
+  BACKDROP_MOUNTAIN = 3;
+  // The countryside.
+  BACKDROP_COUNTRYSIDE = 4;
+  // A desert.
+  BACKDROP_DESERT = 5;
+  // A city.
+  BACKDROP_CITY = 6;
 }
 
 // Request of TravelerService.CreateMyProfile.
@@ -295,6 +329,20 @@ message ChangeAgreementThresholdRequest {
 
 // Response of TripService.ChangeAgreementThreshold.
 message ChangeAgreementThresholdResponse {
+  // The changed trip.
+  Trip trip = 1;
+}
+
+// Request of TripService.ChangeTripAmbience.
+message ChangeTripAmbienceRequest {
+  // The trip.
+  string trip_id = 1;
+  // The new ambience, whole.
+  TripAmbience ambience = 2;
+}
+
+// Response of TripService.ChangeTripAmbience.
+message ChangeTripAmbienceResponse {
   // The changed trip.
   Trip trip = 1;
 }

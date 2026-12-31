@@ -371,6 +371,7 @@ public sealed class TravelerGrpcServiceTests
             Name = "Lisbon in spring",
             CreatedByMe = true,
             AgreementThreshold = 60,
+            Ambience = new TripAmbience { Backdrop = Backdrop.Sea, Presence = 60 },
             TravelerIds = { child.TravelerId },
         });
     }

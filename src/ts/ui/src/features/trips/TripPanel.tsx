@@ -22,6 +22,10 @@ const useStyles = makeStyles({
     top: TITLE_BAR_HEIGHT,
     height: `calc(100vh - ${TITLE_BAR_HEIGHT})`,
   },
+  // The page keeps its real colors behind: the ambience is chosen by looking at it.
+  clear: {
+    backgroundColor: 'transparent',
+  },
   body: {
     display: 'flex',
     flexDirection: 'column',
@@ -91,6 +95,7 @@ export function TripPanel({ title, onClose, children }: TripPanelProps) {
       position="end"
       size="medium"
       className={styles.panel}
+      backdrop={{ className: styles.clear }}
       onOpenChange={(_, data) => {
         if (data.open || data.type === 'backdropClick') {
           return;

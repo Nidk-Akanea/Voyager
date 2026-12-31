@@ -225,7 +225,7 @@ describe('the threshold of a trip', () => {
 
   it('changes for the trip, and the wishes follow', async () => {
     const { server } = serverWithKayak({ opinions: THREE_AGREE });
-    renderTrips(server, <TripDetails tripId={TRIP_ID} onClose={() => undefined} />);
+    renderTrips(server, <TripDetails isShown tripId={TRIP_ID} onClose={() => undefined} />);
     expect((await thresholdField()).value).toBe('60');
     await closeTripPanel();
     expect((await card()).getByText(READY)).toBeTruthy();
@@ -243,7 +243,7 @@ describe('the threshold of a trip', () => {
 
   it('stays as typed when the server does not answer', async () => {
     const { server } = serverWithKayak();
-    renderTrips(server, <TripDetails tripId={TRIP_ID} onClose={() => undefined} />);
+    renderTrips(server, <TripDetails isShown tripId={TRIP_ID} onClose={() => undefined} />);
     await thresholdField();
     vi.mocked(server.clients.trips.changeAgreementThreshold).mockRejectedValueOnce(
       refusal(Code.Unavailable, 'DATABASE_UNAVAILABLE'),
@@ -257,7 +257,7 @@ describe('the threshold of a trip', () => {
 
   it('keeps what is typed while a change is being sent', async () => {
     const { server } = serverWithKayak();
-    renderTrips(server, <TripDetails tripId={TRIP_ID} onClose={() => undefined} />);
+    renderTrips(server, <TripDetails isShown tripId={TRIP_ID} onClose={() => undefined} />);
     await thresholdField();
     const call = vi.mocked(server.clients.trips.changeAgreementThreshold);
     const send = call.getMockImplementation();
@@ -285,7 +285,7 @@ describe('the threshold of a trip', () => {
 
   it.each(['0', '101', '12.5', '99999999999'])('is refused at %s, which stays to be corrected', async (threshold) => {
     const { server } = serverWithKayak();
-    renderTrips(server, <TripDetails tripId={TRIP_ID} onClose={() => undefined} />);
+    renderTrips(server, <TripDetails isShown tripId={TRIP_ID} onClose={() => undefined} />);
 
     await changeTo(threshold);
 

@@ -10,7 +10,12 @@ import { LoadFailure } from './LoadFailure';
 import { useTripsStyles } from './styles';
 import { TripDetails } from './TripDetails';
 
-export function TripsPage() {
+export interface TripsPageProps {
+  /** False behind another tab, where the page stays without giving the window its ambience. */
+  readonly isShown?: boolean;
+}
+
+export function TripsPage({ isShown = true }: TripsPageProps) {
   const styles = useTripsStyles();
   const { l10n } = useLocalization();
   const account = useMyAccount();
@@ -21,6 +26,7 @@ export function TripsPage() {
     return (
       <TripDetails
         tripId={openTripId}
+        isShown={isShown}
         onClose={() => {
           setOpenTripId(undefined);
         }}

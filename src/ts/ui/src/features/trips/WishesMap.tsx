@@ -1,6 +1,6 @@
 // The wishes of a trip on a map: a marker for each one that has a position, but the rejected ones (spec
 // docs/specs/projet-details-d-une-envie.md, "La carte des envies"). Opened on demand: each map costs the server requests.
-import { Body1, Button, Caption1, makeStyles, Title3, tokens } from '@fluentui/react-components';
+import { Body1, Button, Caption1, makeStyles, mergeClasses, Title3, tokens } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import { useRef, useState } from 'react';
 
@@ -8,6 +8,7 @@ import { WishStatus, type Wish } from '@voyager/grpc-client';
 
 import { targetOfPoints } from '../maps/shownMap';
 import { MapView } from '../maps/MapView';
+import { useTripsStyles } from './styles';
 import { kindMessageId, WISH_KINDS } from './wishKinds';
 import { WishOnMap } from './WishOnMap';
 import { WishPin } from './WishPin';
@@ -48,6 +49,7 @@ export interface WishesMapProps {
 }
 
 export function WishesMap({ wishes, onOpenWish }: WishesMapProps) {
+  const shared = useTripsStyles();
   const styles = useStyles();
   const { l10n } = useLocalization();
   const [isOpen, setIsOpen] = useState(false);
@@ -61,7 +63,7 @@ export function WishesMap({ wishes, onOpenWish }: WishesMapProps) {
   const kinds = WISH_KINDS.filter((kind) => placed.some(({ wish }) => wish.kind === kind));
 
   return (
-    <section className={styles.section} aria-label={l10n.getString('wishes-map')}>
+    <section className={mergeClasses(styles.section, shared.card)} aria-label={l10n.getString('wishes-map')}>
       <Title3 as="h3">{l10n.getString('wishes-map')}</Title3>
       <div>
         <Button

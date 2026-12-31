@@ -117,6 +117,11 @@ sequenceDiagram
 - **Une fenêtre sans cadre** : la page dessine la bande du haut (`WindowFrame`), qui déplace la fenêtre ; Windows y pose
   ses vrais boutons (`titleBar.ts`), qui répondent même si la page est bloquée. Les écrans y placent les onglets et le
   sélecteur de serveur (`InTitleBar`).
+- **L'ambiance d'un voyage** (`src/ts/ui/src/app/ambience`) : le serveur garde l'image choisie et sa présence ; les images
+  de la collection sont livrées avec l'application. La page lit tous les pixels de l'image, en tire une teinte et
+  l'opacité au-delà de laquelle un texte serait difficile à lire (`backdropPalette.ts`), puis recolore les thèmes clair et
+  sombre de Fluent UI sans changer la luminance de leurs couleurs : les contrastes restent les leurs (`ambienceTheme.ts`).
+  L'écran d'un voyage demande son ambiance à la fenêtre (`useWindowAmbience`) ; hors d'un voyage, il n'y en a pas.
 - **Une vue par serveur** (`serverViews.ts`), chacune dans sa propre session Electron, en mémoire : le
   protocole de cette session ne transmet qu'à son serveur, donc les modules d'interface d'un serveur ne peuvent
   appeler que lui. Avec plusieurs serveurs, un sélecteur passe de l'un à l'autre.
@@ -370,6 +375,8 @@ erDiagram
         uuid creator_id "pas de clé vers un compte"
         text name
         int agreement_threshold "seuil d'accord en %, 60 au départ"
+        int backdrop "image de fond, la mer au départ"
+        int backdrop_presence "en %, 60 au départ"
         timestamptz created_at "ordre de création"
     }
     trip_travelers {

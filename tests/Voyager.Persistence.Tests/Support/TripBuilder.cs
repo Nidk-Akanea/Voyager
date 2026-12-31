@@ -6,6 +6,7 @@ namespace Voyager.Persistence.Tests.Support;
 /// <summary>Makes made-up trips: by default "Trip to Lisbon", in a new group, with no traveler.</summary>
 internal sealed class TripBuilder
 {
+    private TripAmbience _ambience = TripAmbience.Default;
     private UserId _creator = UserId.New();
     private GroupId _group = new(Guid.CreateVersion7());
     private TripId _id = new(Guid.CreateVersion7());
@@ -13,7 +14,7 @@ internal sealed class TripBuilder
     private int _threshold = Trip.DEFAULT_AGREEMENT_THRESHOLD;
     private TravelerId[] _travelers = [];
 
-    public Trip Build() => Trip.Restore(_id, _group, _creator, _name, _threshold, _travelers);
+    public Trip Build() => Trip.Restore(_id, _group, _creator, _name, _threshold, _ambience, _travelers);
 
     public TripBuilder InGroup(GroupId group)
     {
@@ -24,6 +25,12 @@ internal sealed class TripBuilder
     public TripBuilder WithAgreementThreshold(int threshold)
     {
         _threshold = threshold;
+        return this;
+    }
+
+    public TripBuilder WithAmbience(Backdrop backdrop, int presence)
+    {
+        _ambience = TripAmbience.Restore(backdrop, presence);
         return this;
     }
 
