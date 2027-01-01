@@ -13,9 +13,17 @@ import { useBackdropPalette } from './ambience/useBackdropPalette';
 import { ShellProviders } from './ShellProviders';
 import { useSystemDarkTheme } from './useSystemDarkTheme';
 
-export function SystemShell({ locale, children }: { readonly locale: Locale; readonly children: ReactNode }) {
+export interface SystemShellProps {
+  readonly locale: Locale;
+  /** The ambience while no screen gives one; plain by default. */
+  readonly defaultAmbience?: Ambience;
+  readonly children: ReactNode;
+}
+
+export function SystemShell({ locale, defaultAmbience, children }: SystemShellProps) {
   const isDark = useSystemDarkTheme();
-  const [ambience, setAmbience] = useState<Ambience>();
+  const [given, setAmbience] = useState<Ambience>();
+  const ambience = given ?? defaultAmbience;
   const read = useBackdropPalette(ambience?.image);
   const theme = useMemo(() => createAmbienceTheme(read?.palette.tint, isDark), [read, isDark]);
 

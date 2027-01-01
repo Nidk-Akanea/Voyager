@@ -115,7 +115,8 @@ par le **serveur du groupe**, qui est la seule source de vérité (ADR-0018).
 ### Partout
 
 1. **Le serveur du groupe est la seule source de vérité** : l'application de bureau affiche et saisit, et ne garde
-   rien de ces données sur le poste. Quand le serveur est injoignable, elle le dit et **rien n'est mis en
+   rien de ces données sur le poste (sauf, sans nom ni contenu, l'ordre des voyages ouverts :
+   [l'accueil](projet-accueil.md), « L'affiche », règle 4). Quand le serveur est injoignable, elle le dit et **rien n'est mis en
    attente** (ADR-0018, décision 3) ; l'hors-ligne n'existe que sur le mobile, plus tard.
 2. **Une création renvoyée deux fois** (une réponse perdue, par exemple) ne crée pas de doublon : le serveur
    reconnaît le même identifiant, le même auteur et le même contenu, et répond comme la première fois. Un

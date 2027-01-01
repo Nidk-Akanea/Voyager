@@ -110,7 +110,7 @@ Dans `ui`, rangement par fonctionnalité, en miroir des domaines :
 ```text
 ui/src/
 ├─ app/           coquille (bande du haut, WindowFrame), routes (pour l'instant des onglets, AppShell), fournisseurs (thème, données, i18n)
-│  └─ ambience/   image de fond d'un voyage, couleurs qu'on en tire, images de la collection
+│  └─ ambience/   image de fond de la fenêtre, couleurs qu'on en tire, images de la collection
 ├─ features/
 │  ├─ about/      page « À propos »
 │  ├─ trips/

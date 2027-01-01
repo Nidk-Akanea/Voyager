@@ -3,16 +3,17 @@
 import { create } from '@bufbuild/protobuf';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
-import { TripPictureSchema, WishImageSize, type ListTripPicturesResponse } from '@voyager/grpc-client';
+import { TripPictureSchema, WishImageSize, type ListTripPicturesResponse, type Trip } from '@voyager/grpc-client';
 
 import { useAppContext } from '../../app/appContext';
 import { showChangedTrip, TRIPS_KEY, useRefresh } from './api';
 import { dataUrl } from './dataUrl';
-import { isPictureNotFound } from './failures';
-import { prepareImage } from './prepareImage';
+import { FileNotReadableError, isPictureNotFound } from './failures';
+import { pictureChoice } from './pictureChoice';
+import { ImageRefusedError, prepareImage, type PreparedImage } from './prepareImage';
 import { wishesKey } from './wishesApi';
 
-const WEBP = 'image/webp';
+export const WEBP = 'image/webp';
 
 // Read again with the trips, after any change of them.
 function picturesKey(tripId: string) {
@@ -69,32 +70,77 @@ export interface ChosenPicture {
   readonly file: Blob;
 }
 
-/** Reduces an image the user chose and adds it to the trip, for the whole group. */
-export function useAddTripPicture(tripId: string) {
+/**
+ * Reduces an image the user chose.
+ * @throws ImageRefusedError when the file cannot become an image.
+ * @throws FileNotReadableError when it can no longer be read: moved, or on a disk that is gone.
+ */
+export async function reduceChosenFile(file: Blob): Promise<PreparedImage> {
+  try {
+    return await prepareImage(file);
+  } catch (error) {
+    throw error instanceof ImageRefusedError ? error : new FileNotReadableError();
+  }
+}
+
+/** Gives an image, once reduced, to a trip, for the whole group; the same identifier is added once. */
+function useSendPicture() {
   const { clients } = useAppContext();
   const queryClient = useQueryClient();
+  return async (tripId: string, pictureId: string, prepared: PreparedImage) => {
+    await clients.tripPictures.addTripPicture({ tripId, pictureId, ...prepared });
+    // Already here: no need to ask the server for them.
+    queryClient.setQueryData(contentKey(pictureId, WishImageSize.FULL), dataUrl(prepared.image, WEBP));
+    queryClient.setQueryData(contentKey(pictureId, WishImageSize.THUMBNAIL), dataUrl(prepared.thumbnail, WEBP));
+    queryClient.setQueryData<ListTripPicturesResponse>(
+      picturesKey(tripId),
+      (known) =>
+        known && {
+          ...known,
+          pictures: [
+            ...known.pictures.filter((picture) => picture.pictureId !== pictureId),
+            create(TripPictureSchema, { pictureId }),
+          ],
+        },
+    );
+  };
+}
+
+/** Reduces an image the user chose and adds it to the trip, for the whole group. */
+export function useAddTripPicture(tripId: string) {
+  const queryClient = useQueryClient();
+  const send = useSendPicture();
   return useMutation({
     mutationFn: async ({ pictureId, file }: ChosenPicture) => {
-      const prepared = await prepareImage(file);
-      await clients.tripPictures.addTripPicture({ tripId, pictureId, ...prepared });
-      // Already here: no need to ask the server for them.
-      queryClient.setQueryData(contentKey(pictureId, WishImageSize.FULL), dataUrl(prepared.image, WEBP));
-      queryClient.setQueryData(contentKey(pictureId, WishImageSize.THUMBNAIL), dataUrl(prepared.thumbnail, WEBP));
-      queryClient.setQueryData<ListTripPicturesResponse>(
-        picturesKey(tripId),
-        (known) =>
-          known && {
-            ...known,
-            pictures: [
-              ...known.pictures.filter((picture) => picture.pictureId !== pictureId),
-              create(TripPictureSchema, { pictureId }),
-            ],
-          },
-      );
+      await send(tripId, pictureId, await reduceChosenFile(file));
     },
     onSettled: () => {
       readFilesAgain(queryClient, tripId);
     },
+  });
+}
+
+/** An image the user chose for a trip that does not exist yet: reduced, and still only on this computer. */
+export interface OwnPicture {
+  readonly pictureId: string;
+  readonly prepared: PreparedImage;
+}
+
+/** Puts an image of the user behind the trip they just created; gives the trip as it then is. Can be tried again. */
+export function useSetFirstPicture() {
+  const { clients } = useAppContext();
+  const refresh = useRefresh();
+  const send = useSendPicture();
+  return useMutation({
+    mutationFn: async ({ trip, picture }: { readonly trip: Trip; readonly picture: OwnPicture }) => {
+      await send(trip.tripId, picture.pictureId, picture.prepared);
+      const changed = await clients.trips.changeTripAmbience({
+        tripId: trip.tripId,
+        ambience: { ...pictureChoice(picture.pictureId), presence: trip.ambience?.presence },
+      });
+      return changed.trip ?? trip;
+    },
+    onSettled: refresh,
   });
 }
 

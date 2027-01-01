@@ -4,6 +4,7 @@ import { Spinner } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import type { ReactNode } from 'react';
 
+import { useOnBackdropClass } from '../../app/ambience/onBackdrop';
 import { useMyAccount, useMyTravelers } from './api';
 import { CreateProfile } from './CreateProfile';
 import { LoadFailure } from './LoadFailure';
@@ -12,11 +13,14 @@ import { useTripsStyles } from './styles';
 /** Draws its children once the user has a profile on the server. */
 export function ProfileGate({ children }: { readonly children: ReactNode }) {
   const styles = useTripsStyles();
+  const onBackdrop = useOnBackdropClass();
   const { l10n } = useLocalization();
   const account = useMyAccount();
   const travelers = useMyTravelers();
 
-  if (account.isError || travelers.isError) {
+  // What is known stays on screen when reading it again fails: the user may be filling in a form below.
+  const isKnown = account.data !== undefined && travelers.data !== undefined;
+  if (!isKnown && (account.isError || travelers.isError)) {
     return (
       <main className={styles.page}>
         <LoadFailure
@@ -29,10 +33,10 @@ export function ProfileGate({ children }: { readonly children: ReactNode }) {
       </main>
     );
   }
-  if (account.data === undefined || travelers.data === undefined) {
+  if (!isKnown) {
     return (
       <main className={styles.page}>
-        <Spinner label={l10n.getString('trips-loading')} />
+        <Spinner className={onBackdrop} label={l10n.getString('trips-loading')} />
       </main>
     );
   }

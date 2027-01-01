@@ -6,6 +6,12 @@ export const TRIP_STAGES = ['draft', 'costing', 'planning', 'quotes', 'final', '
 
 export type TripStage = (typeof TRIP_STAGES)[number];
 
+/**
+ * The stage a trip is at: the furthest one where its group started something (spec of the home, "L'affiche", rule 2).
+ * Always the draft as long as it is the only one built; the core will say once there are others.
+ */
+export const CURRENT_STAGE: TripStage = 'draft';
+
 export const STAGE_NAMES: Readonly<Record<TripStage, string>> = {
   draft: 'trips-stage-draft',
   costing: 'trips-stage-costing',

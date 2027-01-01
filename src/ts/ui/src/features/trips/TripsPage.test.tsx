@@ -3,10 +3,11 @@ import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { Code } from '@voyager/grpc-client';
+import { Backdrop, Code } from '@voyager/grpc-client';
 
 import { fakeTripsServer, refusal, withProfile, type FakeTripsServer } from './testing/fakeTripsServer';
 import { closeTripPanel, openTripSettings, openTripTravelers } from './testing/openTripPanel';
+import { findPoster, openTrip } from './testing/posters';
 import { renderTrips } from './testing/renderTrips';
 import { TripsPage } from './TripsPage';
 
@@ -26,69 +27,106 @@ function serverWithChild(): FakeTripsServer {
   return server;
 }
 
-async function openTrip(name: string) {
-  await userEvent.click(within(await screen.findByRole('listitem', { name })).getByRole('button', { name: 'Ouvrir' }));
-  return screen.findByRole('heading', { level: 1, name });
+/** Types the name on "On part où ?" and sends it; a name that ends with Enter is sent by the keyboard. */
+async function createTrip(name: string) {
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Nom du voyage' }), name);
+  if (!name.endsWith('{Enter}')) {
+    await userEvent.click(screen.getByRole('button', { name: 'Créer' }));
+  }
 }
 
 describe('TripsPage', () => {
-  it('says when the group has no trip yet', async () => {
+  it('starts on "On part où ?" when the group has no trip yet', async () => {
     renderTrips(serverWithChild(), <TripsPage />);
 
-    expect(await screen.findByText('Le groupe n’a pas encore de voyage.')).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'On part où ?' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Retour aux voyages' })).toBeNull();
   });
 
-  it('creates a trip, with the user as its only traveler', async () => {
+  it('creates a trip on the sea, with the user as its only traveler, and opens it', async () => {
     const server = serverWithChild();
     renderTrips(server, <TripsPage />);
 
-    await userEvent.type(await screen.findByRole('textbox', { name: 'Nom du nouveau voyage' }), 'Été en Bretagne');
-    await userEvent.click(screen.getByRole('button', { name: 'Créer le voyage' }));
+    await createTrip('Été en Bretagne');
 
-    const trip = await screen.findByRole('listitem', { name: 'Été en Bretagne' });
-    expect(within(trip).getByText('1 voyageur')).toBeTruthy();
-    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Nom du nouveau voyage' }).value).toBe('');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Été en Bretagne' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '1 voyageur' })).toBeTruthy();
+    expect(server.trips).toMatchObject([{ ambience: { backdrop: Backdrop.SEA } }]);
+  });
+
+  it('creates a trip with the ambience chosen', async () => {
+    const server = serverWithChild();
+    renderTrips(server, <TripsPage />);
+
+    await userEvent.click(await screen.findByRole('radio', { name: 'Montagne' }));
+    await createTrip('Tour des Écrins{Enter}');
+
+    await screen.findByRole('heading', { level: 1, name: 'Tour des Écrins' });
+    expect(server.trips).toMatchObject([{ name: 'Tour des Écrins', ambience: { backdrop: Backdrop.MOUNTAIN } }]);
   });
 
   it('gives each new trip its own identifier', async () => {
     const server = serverWithChild();
     renderTrips(server, <TripsPage />);
 
-    for (const name of ['Été en Bretagne', 'Hiver à Lyon']) {
-      await userEvent.type(await screen.findByRole('textbox', { name: 'Nom du nouveau voyage' }), name);
-      await userEvent.click(screen.getByRole('button', { name: 'Créer le voyage' }));
-      await screen.findByRole('listitem', { name });
-    }
+    await createTrip('Été en Bretagne');
+    await userEvent.click(await screen.findByRole('button', { name: 'Retour aux voyages' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Nouveau voyage' }));
+    await createTrip('Hiver à Lyon');
 
+    await screen.findByRole('heading', { level: 1, name: 'Hiver à Lyon' });
     expect(new Set(server.trips.map((trip) => trip.id)).size).toBe(2);
   });
 
-  it('shows a trip whose answer was lost, and creates a new one when the user sends a changed name', async () => {
+  it('goes back to the home from "On part où ?" without creating anything', async () => {
     const server = serverWithChild();
+    server.trips.push({ id: 't1', name: 'Rome', createdByMe: true, travelerIds: [] });
     renderTrips(server, <TripsPage />);
-    const name = await screen.findByRole('textbox', { name: 'Nom du nouveau voyage' });
-    const create = screen.getByRole('button', { name: 'Créer le voyage' });
 
-    await userEvent.type(name, 'Rome');
-    server.loseNextAnswer = true;
-    await userEvent.click(create);
-    expect(await screen.findByText(/la demande n’a peut-être pas abouti/)).toBeTruthy();
-    // Read again after the failure: the trip was created after all.
+    await userEvent.click(await screen.findByRole('button', { name: 'Nouveau voyage' }));
+    expect(screen.queryByRole('listitem', { name: 'Rome' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Retour aux voyages' }));
+
     expect(await screen.findByRole('listitem', { name: 'Rome' })).toBeTruthy();
+    expect(server.trips).toHaveLength(1);
+  });
 
-    await userEvent.type(name, ' 2027');
-    await userEvent.click(create);
+  it('opens the trip whose answer was lost when the user sends it again, and never creates it twice', async () => {
+    const server = serverWithChild();
+    server.trips.push({ id: 't1', name: 'Rome', createdByMe: true, travelerIds: [] });
+    renderTrips(server, <TripsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Nouveau voyage' }));
+
+    server.loseNextAnswer = true;
+    await createTrip('Lisbonne');
+    expect(await screen.findByText(/la demande n’a peut-être pas abouti/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Créer' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lisbonne' })).toBeTruthy();
+    expect(server.trips.map((trip) => trip.name)).toEqual(['Rome', 'Lisbonne']);
+  });
+
+  it('creates a new trip when the user changes the name of one whose answer was lost', async () => {
+    const server = serverWithChild();
+    server.trips.push({ id: 't1', name: 'Rome', createdByMe: true, travelerIds: [] });
+    renderTrips(server, <TripsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Nouveau voyage' }));
+
+    server.loseNextAnswer = true;
+    await createTrip('Lisbonne');
+    await screen.findByText(/la demande n’a peut-être pas abouti/);
+    await createTrip(' 2027');
     expect(await screen.findByText(/a bien été enregistré/)).toBeTruthy();
-    await userEvent.click(create);
+    await userEvent.click(screen.getByRole('button', { name: 'Créer' }));
 
-    expect(await screen.findByRole('listitem', { name: 'Rome 2027' })).toBeTruthy();
-    expect(server.trips.map((trip) => trip.name)).toEqual(['Rome', 'Rome 2027']);
+    await screen.findByRole('heading', { level: 1, name: 'Lisbonne 2027' });
+    expect(server.trips.map((trip) => trip.name)).toEqual(['Rome', 'Lisbonne', 'Lisbonne 2027']);
   });
 
   it('says why a trip is refused', async () => {
     renderTrips(serverWithChild(), <TripsPage />);
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Créer le voyage' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Créer' }));
 
     expect(await screen.findByText('Le nom est obligatoire.')).toBeTruthy();
   });
@@ -277,7 +315,7 @@ describe('TripsPage', () => {
 
     await openTrip('Été en Bretagne');
     await openTripSettings();
-    const name = screen.getByRole('textbox', { name: 'Nom du voyage' });
+    const name = await screen.findByRole('textbox', { name: 'Nom du voyage' });
     await userEvent.clear(name);
     await userEvent.type(name, 'Bretagne 2027');
     await userEvent.click(screen.getByRole('button', { name: 'Renommer' }));
@@ -319,7 +357,7 @@ describe('TripsPage', () => {
     await screen.findByRole('listitem', { name: 'Été en Bretagne' });
 
     server.trips.splice(0, 1);
-    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir' }));
+    await userEvent.click(await findPoster('Été en Bretagne'));
 
     expect(await screen.findByText('Ce voyage n’existe plus.')).toBeTruthy();
   });
@@ -328,9 +366,9 @@ describe('TripsPage', () => {
     const server = serverWithChild();
     renderTrips(server, <TripsPage />);
 
-    await userEvent.type(await screen.findByRole('textbox', { name: 'Nom du nouveau voyage' }), 'Été en Bretagne');
+    await screen.findByRole('button', { name: 'Créer' });
     server.nextFailure = refusal(Code.Unavailable, 'DATABASE_UNAVAILABLE');
-    await userEvent.click(screen.getByRole('button', { name: 'Créer le voyage' }));
+    await createTrip('Été en Bretagne');
 
     expect(await screen.findByText(/Le serveur ne répond pas/)).toBeTruthy();
     expect(server.trips).toEqual([]);

@@ -122,7 +122,8 @@ sequenceDiagram
   en mémoire. La page lit tous les pixels de l'image, en tire une teinte et
   l'opacité au-delà de laquelle un texte serait difficile à lire (`backdropPalette.ts`), puis recolore les thèmes clair et
   sombre de Fluent UI sans changer la luminance de leurs couleurs : les contrastes restent les leurs (`ambienceTheme.ts`).
-  L'écran d'un voyage demande son ambiance à la fenêtre (`useWindowAmbience`) ; hors d'un voyage, il n'y en a pas.
+  L'écran d'un voyage demande son ambiance à la fenêtre (`useWindowAmbience`) ; les autres pages ont la mer
+  (`homeAmbience.ts`), et l'écran de démarrage n'en a pas.
 - **Une vue par serveur** (`serverViews.ts`), chacune dans sa propre session Electron, en mémoire : le
   protocole de cette session ne transmet qu'à son serveur, donc les modules d'interface d'un serveur ne peuvent
   appeler que lui. Avec plusieurs serveurs, un sélecteur passe de l'un à l'autre.
@@ -206,7 +207,8 @@ installer (voir plus haut). Hors-ligne, ou sans release publiée, elle continue 
 le journal). Une application lancée depuis un simple dossier (non installée) ne cherche rien.
 
 **Données du poste**, dans `%LOCALAPPDATA%\Voyager`, que la désinstallation laisse : la liste des serveurs
-(`servers.json`), les modules d'interface téléchargés (`servers\<serveur>\plugins`) et les journaux.
+(`servers.json`), les modules d'interface téléchargés (`servers\<serveur>\plugins`), l'ordre des voyages ouverts sur
+ce poste (`servers\<serveur>\opened-trips.json` : des identifiants seulement, jamais un nom ni une date) et les journaux.
 
 **Journaux** : un fichier pour l'application (`desktop.log`), dans `%LOCALAPPDATA%\Voyager\logs`. Les chemins
 y sont masqués (`~` pour le dossier personnel) et la règle « aucune donnée personnelle » s'applique. Rien

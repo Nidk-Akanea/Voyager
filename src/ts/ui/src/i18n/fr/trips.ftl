@@ -5,7 +5,6 @@ trips-cancel = Annuler
 trips-save = Enregistrer
 trips-change = Modifier
 trips-delete = Supprimer
-trips-open = Ouvrir
 trips-back = Retour aux voyages
 trips-close = Fermer
 trips-unsent = Ce que vous avez saisi n’a pas été envoyé. Tout sera perdu si vous fermez.
@@ -36,16 +35,42 @@ trips-travelers-delete-title = Supprimer { $name } ?
 trips-travelers-delete-warning = C’est définitif : ce voyageur disparaîtra de vos voyageurs et de tous les voyages où il figure.
 trips-travelers-delete-trips = Il sera retiré de ces voyages :
 
-trips-trips-title = Voyages du groupe
-trips-trips-none = Le groupe n’a pas encore de voyage.
-trips-trips-new-name = Nom du nouveau voyage
-trips-trips-create = Créer le voyage
+trips-trips-title = Vos voyages
 trips-trips-traveler-count =
     { $count ->
         [0] Aucun voyageur
         [one] 1 voyageur
        *[other] { $count } voyageurs
     }
+
+trips-phases = Moments des voyages
+trips-phase-preparing = En préparation
+trips-phase-ready = Prêts à partir
+trips-phase-done = Réalisés
+trips-phase-trip-count =
+    { $count ->
+        [one] 1 voyage
+       *[other] { $count } voyages
+    }
+
+trips-poster-awaited-opinions =
+    { $count ->
+        [one] 1 envie attend votre avis
+       *[other] { $count } envies attendent votre avis
+    }
+
+trips-new = Nouveau voyage
+trips-new-title = On part où ?
+trips-new-name-hint = Donnez un nom à votre voyage
+trips-new-create = Créer
+trips-new-picture = Votre image
+trips-new-picture-choose = Votre image…
+trips-new-picture-change = Changer
+trips-new-picture-preparing = Préparation…
+trips-new-picture-hint = Le groupe verra votre image une fois le voyage créé, sans la date ni le lieu de la photo.
+trips-new-picture-sending = Le voyage est créé. Envoi de votre image…
+trips-new-picture-not-sent = Le voyage est créé, mais votre image n’est pas encore derrière lui.
+trips-new-open-without-picture = Ouvrir sans l’image
 
 trips-stages = Étapes du voyage
 trips-stage-draft = Ébauche

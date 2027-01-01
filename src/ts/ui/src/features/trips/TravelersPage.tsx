@@ -1,11 +1,12 @@
 // "Mes voyageurs": the people the user declared, profile included; to declare, change and delete them (spec, the
 // traveler).
-import { Button, Spinner, Title2 } from '@fluentui/react-components';
+import { Button, mergeClasses, Spinner, Title2 } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import { useState } from 'react';
 
 import type { Traveler } from '@voyager/grpc-client';
 
+import { useOnBackdropClass } from '../../app/ambience/onBackdrop';
 import { useMyTravelers } from './api';
 import { ChangeTravelerForm } from './ChangeTravelerForm';
 import { DeclareTravelerForm } from './DeclareTravelerForm';
@@ -22,6 +23,7 @@ type Action =
 
 export function TravelersPage() {
   const styles = useTripsStyles();
+  const onBackdrop = useOnBackdropClass();
   const { l10n } = useLocalization();
   const travelers = useMyTravelers();
   const [action, setAction] = useState<Action>();
@@ -31,7 +33,9 @@ export function TravelersPage() {
 
   return (
     <main className={styles.page}>
-      <Title2 as="h1">{l10n.getString('trips-travelers-title')}</Title2>
+      <Title2 as="h1" className={onBackdrop}>
+        {l10n.getString('trips-travelers-title')}
+      </Title2>
       <div>
         <Button
           appearance="primary"
@@ -46,10 +50,10 @@ export function TravelersPage() {
       {action?.kind === 'change' && (
         <ChangeTravelerForm key={action.traveler.travelerId} traveler={action.traveler} onDone={close} />
       )}
-      {travelers.isPending && <Spinner label={l10n.getString('trips-loading')} />}
+      {travelers.isPending && <Spinner className={onBackdrop} label={l10n.getString('trips-loading')} />}
       {travelers.isError && <LoadFailure error={travelers.error} onRetry={() => void travelers.refetch()} />}
       {travelers.data !== undefined && (
-        <ul className={styles.list}>
+        <ul className={mergeClasses(styles.list, styles.card)}>
           {travelers.data.map((traveler) => (
             <TravelerRow
               key={traveler.travelerId}

@@ -1,12 +1,17 @@
-// "Voyages": the trips of the user's group, to create and open them (spec, the trip). The user works in their only group
-// for now: choosing among several comes with the groups (spec, the trip, rule 2).
-import { MessageBar, MessageBarBody, Spinner, Title2 } from '@fluentui/react-components';
+// "Voyages": the home of the user's group, and the trip opened from it (specs of the trip and its travelers, the trip; of
+// the home). The user works in their only group for now: choosing among several comes with the groups (spec, the trip,
+// rule 2).
+import { MessageBar, MessageBarBody, Spinner } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import { useState } from 'react';
 
+import type { Trip } from '@voyager/grpc-client';
+
+import { useOnBackdropClass } from '../../app/ambience/onBackdrop';
 import { useMyAccount } from './api';
 import { GroupTrips } from './GroupTrips';
 import { LoadFailure } from './LoadFailure';
+import { useMarkTripOpened } from './openedTrips';
 import { useTripsStyles } from './styles';
 import { TripDetails } from './TripDetails';
 
@@ -17,34 +22,47 @@ export interface TripsPageProps {
 
 export function TripsPage({ isShown = true }: TripsPageProps) {
   const styles = useTripsStyles();
+  const onBackdrop = useOnBackdropClass();
   const { l10n } = useLocalization();
   const account = useMyAccount();
-  const [openTripId, setOpenTripId] = useState<string>();
+  const markOpened = useMarkTripOpened();
+  // As the home knew it: its page reads it again.
+  const [openTrip, setOpenTrip] = useState<Trip>();
   const groupId = account.data?.groups[0]?.groupId;
 
-  if (openTripId !== undefined) {
+  if (openTrip !== undefined) {
     return (
       <TripDetails
-        tripId={openTripId}
+        tripId={openTrip.tripId}
+        knownAmbience={openTrip.ambience}
         isShown={isShown}
         onClose={() => {
-          setOpenTripId(undefined);
+          setOpenTrip(undefined);
         }}
       />
     );
   }
-
+  if (groupId !== undefined) {
+    return (
+      <GroupTrips
+        groupId={groupId}
+        isShown={isShown}
+        onOpen={(trip) => {
+          markOpened(trip.tripId);
+          setOpenTrip(trip);
+        }}
+      />
+    );
+  }
   return (
     <main className={styles.page}>
-      <Title2 as="h1">{l10n.getString('trips-trips-title')}</Title2>
-      {account.isPending && <Spinner label={l10n.getString('trips-loading')} />}
+      {account.isPending && <Spinner className={onBackdrop} label={l10n.getString('trips-loading')} />}
       {account.isError && <LoadFailure error={account.error} onRetry={() => void account.refetch()} />}
-      {account.data !== undefined && groupId === undefined && (
+      {account.data !== undefined && (
         <MessageBar intent="warning">
           <MessageBarBody>{l10n.getString('trips-no-group')}</MessageBarBody>
         </MessageBar>
       )}
-      {groupId !== undefined && <GroupTrips groupId={groupId} onOpen={setOpenTripId} />}
     </main>
   );
 }

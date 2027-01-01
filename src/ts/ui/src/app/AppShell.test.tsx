@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Backdrop, PluginOrigin, PluginRejectionReason, PluginStatus, type VoyagerClients } from '@voyager/grpc-client';
 
 import { fakeTripsServer, withProfile } from '../features/trips/testing/fakeTripsServer';
+import { openTrip } from '../features/trips/testing/posters';
 import type { PluginRuntime } from '../plugins/pluginRuntime';
 import { SetAmbienceContext, type Ambience } from './ambience/ambienceContext';
 import { collectionImage } from './ambience/backdropCollection';
@@ -77,7 +78,7 @@ describe('AppShell', () => {
     renderShell([], { accounts, travelers, trips, wishBoard }, setAmbience);
     const shown = () => setAmbience.mock.lastCall?.[0];
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Ouvrir' }));
+    await openTrip('Bretagne');
     await expect.poll(shown).toEqual({ image: collectionImage(Backdrop.CITY), presence: 40 });
 
     await userEvent.click(screen.getByRole('tab', { name: 'Voyageurs' }));

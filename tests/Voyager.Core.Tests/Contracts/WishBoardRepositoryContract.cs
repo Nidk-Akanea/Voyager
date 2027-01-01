@@ -244,6 +244,46 @@ public abstract class WishBoardRepositoryContract
     }
 
     [TestMethod]
+    public async Task CountAwaitingOpinion_CountsTheUndecidedWishesWithoutTheOpinionOfTheMember()
+    {
+        var trip = await NewTripAsync();
+        await AddAsync(trip, "New");
+        await GiveAsync(await AddAsync(trip, "Only theirs"), Opinion(_memberB, WishOpinionLevel.LoveIt));
+        await GiveAsync(await AddAsync(trip, "Mine"), Opinion(_me, WishOpinionLevel.NotForMe));
+        foreach (var status in new[] { WishStatus.ToWorkOn, WishStatus.Selected, WishStatus.Rejected })
+        {
+            await TakeToAsync(await AddAsync(trip, $"{status}"), status);
+        }
+
+        (await CountAwaitingAsync(trip)).Should().Equal(new Dictionary<TripId, int> { [trip] = 3 });
+    }
+
+    [TestMethod]
+    public async Task CountAwaitingOpinion_CountsEachTripApartAndOnlyThoseAsked()
+    {
+        var trip = await NewTripAsync();
+        var other = await NewTripAsync();
+        var notAsked = await NewTripAsync();
+        await AddAsync(trip, "Kayak");
+        await AddAsync(other, "Sailing");
+        await AddAsync(other, "Tram 28");
+        await AddAsync(notAsked, "Elsewhere");
+
+        (await CountAwaitingAsync(trip, other)).Should().BeEquivalentTo(
+            new Dictionary<TripId, int> { [trip] = 1, [other] = 2 });
+    }
+
+    [TestMethod]
+    public async Task CountAwaitingOpinion_NothingAwaited_IsEmpty()
+    {
+        var trip = await NewTripAsync();
+        await GiveAsync(await AddAsync(trip, "Kayak"), Opinion(_me, WishOpinionLevel.LoveIt));
+
+        (await CountAwaitingAsync(trip)).Should().BeEmpty();
+        (await CountAwaitingAsync()).Should().BeEmpty();
+    }
+
+    [TestMethod]
     public async Task WithdrawOpinion_RemovesOnlyTheOneOfTheMember()
     {
         var kayak = await AddAsync(await NewTripAsync(), "Kayak");
@@ -350,6 +390,9 @@ public abstract class WishBoardRepositoryContract
 
     private Task<bool> ChangeStatusAsync(WishId wish, WishStatus status, bool confirmed = false) =>
         Board.ChangeStatusAsync(wish, status, confirmed, CancellationToken.None);
+
+    private Task<IReadOnlyDictionary<TripId, int>> CountAwaitingAsync(params TripId[] trips) =>
+        Board.CountAwaitingOpinionAsync(trips, _me, CancellationToken.None);
 
     // Along the path a wish follows from new; the last step is confirmed.
     private async Task TakeToAsync(WishId wish, WishStatus status)

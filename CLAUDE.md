@@ -69,11 +69,15 @@ Détails : [docs/vision.md](docs/vision.md). Vocabulaire : [docs/glossaire.md](d
   et le serveur refuse d'écraser celui d'un autre (`ABORTED`) ; la fenêtre ne se ferme pas sur des changements non
   enregistrés sans le demander (`closeGuard.ts`) ; puis les images du groupe au fond d'un voyage (`TripPicture`,
   `ITripPictureRepository`, `TripPictureService`, `TripPictureChoices`, `AddTripPicture`, `ambienceChoice.ts`).
+  De l'accueil ([spec](docs/specs/projet-accueil.md)), la première tranche est faite : la mer derrière les pages sans
+  ambiance (`homeAmbience.ts`), le chemin des trois moments (`TripPhases`), les affiches (`TripPoster`, `GroupTripsView`)
+  dans l'ordre des voyages ouverts sur ce poste (`openedTrips.ts`, gardé par le processus principal), et « On part où ? »
+  (`NewTripPage`, avec une image de la collection ou à soi, `useOwnPicture`) ; les icônes sont nommées par leur sens dans `components/icons.ts`.
   Aucune release publiée.
-- **La suite** : le design ([spec](docs/specs/projet-design-et-ambiance.md), validée), à reprendre avec
-  l'utilisateur, à qui le rendu actuel ne convient pas (la vue carte est mise de côté), et seulement ensuite le
-  chiffrage ; et décider si l'on retire du serveur ce qui servait au tri à la main des envies (Q68 du
-  [backlog](docs/backlog.md)).
+- **La suite** : les tranches 2 (dates, billets, cartes postales) et 3 (chercher) de
+  l'[accueil](docs/specs/projet-accueil.md), puis la vue des envies, à redessiner avec l'utilisateur, à qui le rendu
+  actuel ne convient pas (la vue carte est mise de côté), et seulement ensuite le chiffrage ; et décider si
+  l'on retire du serveur ce qui servait au tri à la main des envies (Q68 du [backlog](docs/backlog.md)).
 - **Décisions prises** : ADR 0002 à 0013 et 0015 à 0023 ([index](docs/adr/README.md)) ; l'ADR-0014 est
   proposée, révisée au lot 2c de la bascule.
 

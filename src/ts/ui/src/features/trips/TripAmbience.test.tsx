@@ -13,6 +13,7 @@ import { ImageRefusedError, prepareImage } from './prepareImage';
 import { bytesOf } from './testing/fakeImages';
 import { fakeTripsServer, refusal, withProfile, type FakeTripsServer } from './testing/fakeTripsServer';
 import { said } from './testing/said';
+import { openTrip as openPoster } from './testing/posters';
 import { openTripSettings } from './testing/openTripPanel';
 import { renderTrips } from './testing/renderTrips';
 import { TripsPage } from './TripsPage';
@@ -57,8 +58,7 @@ async function openTrip(server: FakeTripsServer, isShown = true) {
     </SetAmbienceContext.Provider>
   );
   renderTrips(server, page(isShown));
-  await userEvent.click(await screen.findByRole('button', { name: 'Ouvrir' }));
-  await screen.findByRole('heading', { level: 1, name: 'Bretagne' });
+  await openPoster('Bretagne');
   return { shown: () => setAmbience.mock.lastCall?.[0] };
 }
 

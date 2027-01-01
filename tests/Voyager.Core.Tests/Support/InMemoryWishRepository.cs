@@ -332,6 +332,17 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
 
     public Task<Wish?> FindAsync(WishId id, CancellationToken cancellationToken) => Task.FromResult(Find(id));
 
+    public Task<IReadOnlyDictionary<TripId, int>> CountAwaitingOpinionAsync(
+        IReadOnlyCollection<TripId> trips,
+        UserId member,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<TripId, int>>(_wishes
+            .Where(wish => trips.Contains(wish.TripId)
+                && WishBoard.AwaitingOpinions.Contains(wish.Standing.Status)
+                && wish.Standing.OpinionOf(member) is null)
+            .GroupBy(wish => wish.TripId)
+            .ToDictionary(ofTrip => ofTrip.Key, ofTrip => ofTrip.Count()));
+
     public async Task<bool> GiveOpinionAsync(WishId wish, WishOpinion opinion, CancellationToken cancellationToken)
     {
         await OtherMemberAsync();

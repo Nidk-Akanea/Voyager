@@ -4,6 +4,8 @@ import { Button, mergeClasses, MessageBar, MessageBarBody, Spinner } from '@flue
 import { useLocalization } from '@fluent/react';
 import { useRef, useState } from 'react';
 
+import type { TripAmbience } from '@voyager/grpc-client';
+
 import { useWindowAmbience } from '../../app/ambience/ambienceContext';
 import { useShownAmbience, type AmbienceChoice } from './ambienceChoice';
 import { useTrip } from './api';
@@ -17,20 +19,22 @@ import type { LeaveWishPage } from './WishPage';
 
 export interface TripDetailsProps {
   readonly tripId: string;
+  /** The ambience of the trip as far as the screen before knew, until the trip is read. */
+  readonly knownAmbience?: TripAmbience;
   /** False behind another tab. */
   readonly isShown: boolean;
   /** Goes back to the list of the trips. */
   readonly onClose: () => void;
 }
 
-export function TripDetails({ tripId, isShown, onClose }: TripDetailsProps) {
+export function TripDetails({ tripId, knownAmbience, isShown, onClose }: TripDetailsProps) {
   const styles = useTripsStyles();
   const { l10n } = useLocalization();
   const trip = useTrip(tripId);
   // Chosen in the settings and not saved: the user sees it, the others do not.
   const [previewedAmbience, setPreviewedAmbience] = useState<AmbienceChoice>();
   const isGone = trip.isError && isTripNotFound(trip.error);
-  const ambience = useShownAmbience(tripId, previewedAmbience ?? trip.data?.trip?.ambience);
+  const ambience = useShownAmbience(tripId, previewedAmbience ?? trip.data?.trip?.ambience ?? knownAmbience);
   useWindowAmbience(isShown && !isGone ? ambience : undefined);
 
   // The page of a wish asks what to do with what is not saved there.

@@ -25,6 +25,12 @@ export const SELECT_SERVER_CHANNEL = 'voyager:select-server';
  */
 export const SAVE_ATTACHMENT_CHANNEL = 'voyager:save-attachment';
 
+/** Returns the identifiers of the trips of this server opened on this computer, the last one first; views only. */
+export const LIST_OPENED_TRIPS_CHANNEL = 'voyager:list-opened-trips';
+
+/** Keeps that a trip of this server, named by its identifier, was just opened; views only. */
+export const MARK_TRIP_OPENED_CHANNEL = 'voyager:mark-trip-opened';
+
 /** Says whether the page holds something that is not saved (boolean); views only. */
 export const SET_UNSAVED_CHANGES_CHANNEL = 'voyager:set-unsaved-changes';
 

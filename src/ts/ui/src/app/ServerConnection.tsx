@@ -15,6 +15,7 @@ import type { ReactNode } from 'react';
 
 import { describeServerProblem } from '@voyager/grpc-client';
 
+import { useOnBackdropClass } from './ambience/onBackdrop';
 import { useServerConnection } from './useServerConnection';
 
 const useStyles = makeStyles({
@@ -40,13 +41,14 @@ const PROBLEM_MESSAGES = {
 
 export function ServerConnection({ children }: { readonly children: ReactNode }) {
   const styles = useStyles();
+  const onBackdrop = useOnBackdropClass();
   const { l10n } = useLocalization();
   const connection = useServerConnection();
 
   if (connection.isPending) {
     return (
       <main className={styles.page}>
-        <Spinner label={l10n.getString('app-server-connecting')} />
+        <Spinner className={onBackdrop} label={l10n.getString('app-server-connecting')} />
       </main>
     );
   }

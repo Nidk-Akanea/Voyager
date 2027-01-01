@@ -8,11 +8,12 @@ import type { Trip } from '@voyager/grpc-client';
 
 import { BACKDROP_COLLECTION } from '../../app/ambience/backdropCollection';
 import { AddTripPicture } from './AddTripPicture';
-import { collectionChoice, isSameChoice, pictureChoice, type AmbienceChoice } from './ambienceChoice';
+import { collectionChoice, isSameChoice, type AmbienceChoice } from './ambienceChoice';
 import { useChangeTripAmbience } from './api';
 import { BackdropChoice, BackdropGallery } from './BackdropChoice';
 import { isPictureNotFound } from './failures';
 import { FailureBar } from './FailureBar';
+import { pictureChoice } from './pictureChoice';
 import { useTripsStyles } from './styles';
 import { useTripPanelWork } from './tripPanelWork';
 import { TripPictureChoices } from './TripPictureChoices';

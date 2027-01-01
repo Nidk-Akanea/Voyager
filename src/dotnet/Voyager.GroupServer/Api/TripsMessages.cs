@@ -41,6 +41,7 @@ using WireDate = Google.Type.Date;
 using WireFileVolume = Voyager.Contracts.Trips.V1.TripFileVolume;
 using WireTraveler = Voyager.Contracts.Trips.V1.Traveler;
 using WireTravelerDetails = Voyager.Contracts.Trips.V1.TravelerDetails;
+using WireTravelerSummary = Voyager.Contracts.Trips.V1.TravelerSummary;
 using WireTrip = Voyager.Contracts.Trips.V1.Trip;
 using WireTripAmbience = Voyager.Contracts.Trips.V1.TripAmbience;
 using WireTripPicture = Voyager.Contracts.Trips.V1.TripPicture;
@@ -349,7 +350,18 @@ internal static class TripsMessages
         Nickname = traveler.Nickname ?? string.Empty,
         BirthDate = traveler.BirthDate is { } date ? new WireDate { Year = date.Year, Month = date.Month, Day = date.Day } : null,
         Description = traveler.Description ?? string.Empty,
-        AvatarFormat = traveler.Avatar is { } avatar ? ToMessage(avatar.Format) : WireAvatarFormat.Unspecified,
+        AvatarFormat = AvatarFormatOf(traveler),
+    };
+
+    /// <summary>What the home shows of a traveler: neither the birth date nor the description.</summary>
+    /// <param name="traveler">The traveler.</param>
+    /// <returns>The message.</returns>
+    public static WireTravelerSummary ToSummary(CoreTraveler traveler) => new()
+    {
+        TravelerId = ToText(traveler.Id.Value),
+        Name = traveler.Name,
+        Nickname = traveler.Nickname ?? string.Empty,
+        AvatarFormat = AvatarFormatOf(traveler),
     };
 
     /// <summary>A trip, as the caller sees it.</summary>
@@ -478,6 +490,11 @@ internal static class TripsMessages
         _ => throw new ArgumentOutOfRangeException(nameof(format), format, "An avatar format has no counterpart in the gRPC message."),
     };
 
+    /// <summary>An identifier as the messages carry it.</summary>
+    /// <param name="id">The identifier.</param>
+    /// <returns>The UUID, with hyphens.</returns>
+    public static string ToText(Guid id) => id.ToString(UUID_FORMAT, CultureInfo.InvariantCulture);
+
     #endregion Public Methods
 
     #region Private Methods
@@ -493,9 +510,10 @@ internal static class TripsMessages
         _ => throw new ArgumentOutOfRangeException(nameof(backdrop), backdrop, "Unknown image behind a trip."),
     };
 
-    private static Grpc.Core.RpcException Malformed(string field) => Refusal.From(TripsErrors.Invalid(field, TripsErrors.MALFORMED));
+    private static WireAvatarFormat AvatarFormatOf(CoreTraveler traveler) =>
+        traveler.Avatar is { } avatar ? ToMessage(avatar.Format) : WireAvatarFormat.Unspecified;
 
-    private static string ToText(Guid id) => id.ToString(UUID_FORMAT, CultureInfo.InvariantCulture);
+    private static Grpc.Core.RpcException Malformed(string field) => Refusal.From(TripsErrors.Invalid(field, TripsErrors.MALFORMED));
 
     private static WireWishOpinion ToMessage(CoreWishOpinion opinion, UserId caller, Func<UserId, string> displayNameOf) => new()
     {

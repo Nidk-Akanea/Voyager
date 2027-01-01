@@ -13,6 +13,12 @@ internal sealed class PerCallWishBoardRepository(TestDatabase database) : IWishB
         CancellationToken cancellationToken) =>
         CallAsync(board => board.ChangeStatusAsync(wish, decide, cancellationToken));
 
+    public Task<IReadOnlyDictionary<TripId, int>> CountAwaitingOpinionAsync(
+        IReadOnlyCollection<TripId> trips,
+        UserId member,
+        CancellationToken cancellationToken) =>
+        CallAsync(board => board.CountAwaitingOpinionAsync(trips, member, cancellationToken));
+
     public Task<bool> GiveOpinionAsync(WishId wish, WishOpinion opinion, CancellationToken cancellationToken) =>
         CallAsync(board => board.GiveOpinionAsync(wish, opinion, cancellationToken));
 

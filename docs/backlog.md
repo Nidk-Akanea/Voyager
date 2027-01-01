@@ -225,7 +225,16 @@ E0 (cadrage) et E9 (plateforme modulaire) sont transverses et commencent tout de
   - [ ] Tranche 4 : la vue carte de l'ébauche, mise de côté (choix de l'utilisateur, 2027-01-01)
   - [x] Tranche 5 : une image de fond ajoutée par le groupe (`TripPictureService`, dans `voyager.trips.v1`)
 - [ ] Reprendre le design avec l'utilisateur, avant le chiffrage : le rendu et l'usage actuels ne lui conviennent pas
-  (2027-01-01). Partir de ce qui gêne, puis de maquettes
+  (2027-01-01). Partir de ce qui gêne, puis de maquettes. Dans l'ordre demandé : l'accueil, les icônes à la place du
+  texte, des cartes plus légères, puis la vue des envies
+  - [ ] L'accueil, un moment à la fois (affiches, billets, cartes postales) :
+    [projet-accueil](specs/projet-accueil.md) (validée le 2027-01-01, d'après les maquettes)
+    - [x] Tranche 1 : la mer derrière la page, le chemin des trois moments, les affiches, « On part où ? » (avec une image à soi)
+    - [ ] Tranche 2 : les dates, déclarer un voyage prêt, les billets, le voyage en cours, les cartes postales
+    - [ ] Tranche 3 : chercher un voyage
+  - [ ] Une taille intermédiaire pour les images du groupe : une affiche charge aujourd'hui l'image entière (2 Mo au
+    plus), et la miniature (320 px) serait floue. À mesurer quand un groupe aura beaucoup de voyages avec sa photo
+  - [ ] La vue des envies, plus fonctionnelle et plus belle, avec des images (spec à écrire, maquettes commencées)
 - [ ] Si Q68 le confirme, retirer du serveur ce qui servait au tri à la main : `ListWishes`, `MoveWish` et les places
   en base
 

@@ -20,6 +20,7 @@ export function renderTrips(
         locale={locale}
         clients={server.clients}
         saveAttachment={server.saveAttachment}
+        openedTrips={server.openedTrips}
         windowClosing={server.windowClosing}
         queryClient={queryClient}
       >

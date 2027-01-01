@@ -16,7 +16,10 @@ public sealed class CreateTrip(ITripRepository trips, ITravelerRepository travel
     /// <summary>Creates the trip.</summary>
     /// <param name="command">What the member typed.</param>
     /// <param name="cancellationToken">Stops the work.</param>
-    /// <returns>The trip; or why it is refused: not a member, invalid name, or an identifier already used.</returns>
+    /// <returns>
+    /// The trip; or why it is refused: not a member, invalid name, an image that is not in the collection, or an
+    /// identifier already used.
+    /// </returns>
     public async Task<Result<Trip>> ExecuteAsync(Command command, CancellationToken cancellationToken)
     {
         if (!await groups.IsMemberAsync(command.Caller, command.Group, cancellationToken))
@@ -30,7 +33,7 @@ public sealed class CreateTrip(ITripRepository trips, ITravelerRepository travel
         }
 
         var profile = await travelers.FindProfileAsync(command.Caller, cancellationToken);
-        var created = Trip.Create(command.Id, command.Group, command.Caller, command.Name, profile?.Id);
+        var created = Trip.Create(command.Id, command.Group, command.Caller, command.Name, profile?.Id, command.Backdrop);
         if (created.IsFailure)
         {
             return created;
@@ -42,9 +45,13 @@ public sealed class CreateTrip(ITripRepository trips, ITravelerRepository travel
             return created;
         }
 
-        // Not kept: the identifier is used. Sent again, the same group, creator and name are the same creation.
+        // Not kept: the identifier is used. Sent again, the same group, creator, name and ambience are the same creation.
         var existing = await trips.FindAsync(command.Id, cancellationToken);
-        return existing is not null && existing.GroupId == trip.GroupId && existing.CreatorId == trip.CreatorId && existing.Name == trip.Name
+        return existing is not null
+            && existing.GroupId == trip.GroupId
+            && existing.CreatorId == trip.CreatorId
+            && existing.Name == trip.Name
+            && existing.Ambience == trip.Ambience
             ? Result.Success(existing)
             : Result.Failure<Trip>(TripsErrors.IdAlreadyUsed);
     }
@@ -58,7 +65,8 @@ public sealed class CreateTrip(ITripRepository trips, ITravelerRepository travel
     /// <param name="Id">The identifier of the trip, created by the caller.</param>
     /// <param name="Group">The group of the trip.</param>
     /// <param name="Name">The name, as typed.</param>
-    public sealed record Command(UserId Caller, TripId Id, GroupId Group, string? Name);
+    /// <param name="Backdrop">The image of the collection behind the trip; null when the member chose none.</param>
+    public sealed record Command(UserId Caller, TripId Id, GroupId Group, string? Name, Backdrop? Backdrop);
 
     #endregion Types
 }

@@ -86,8 +86,15 @@ public sealed class Trip
     /// <param name="creatorId">The member who creates it.</param>
     /// <param name="name">The name, as typed.</param>
     /// <param name="creatorTraveler">The profile of the creator, who is a traveler of the trip from the start; null for none.</param>
-    /// <returns>The trip, or why its name is refused.</returns>
-    public static Result<Trip> Create(TripId id, GroupId groupId, UserId creatorId, string? name, TravelerId? creatorTraveler)
+    /// <param name="backdrop">The image of the collection behind the trip; null for that of <see cref="TripAmbience.Default"/>.</param>
+    /// <returns>The trip; or why it is refused: its name, or an image that is not in the collection.</returns>
+    public static Result<Trip> Create(
+        TripId id,
+        GroupId groupId,
+        UserId creatorId,
+        string? name,
+        TravelerId? creatorTraveler,
+        Backdrop? backdrop)
     {
         var checkedName = ValidateName(name);
         if (checkedName.IsFailure)
@@ -95,9 +102,15 @@ public sealed class Trip
             return Result.Failure<Trip>(checkedName.Error);
         }
 
+        var ambience = TripAmbience.Create(backdrop ?? TripAmbience.Default.Backdrop, TripAmbience.DEFAULT_PRESENCE);
+        if (ambience.IsFailure)
+        {
+            return Result.Failure<Trip>(ambience.Error);
+        }
+
         TravelerId[] travelers = creatorTraveler is { } first ? [first] : [];
         return Result.Success(
-            new Trip(id, groupId, creatorId, checkedName.Value!, DEFAULT_AGREEMENT_THRESHOLD, TripAmbience.Default, travelers));
+            new Trip(id, groupId, creatorId, checkedName.Value!, DEFAULT_AGREEMENT_THRESHOLD, ambience.Value, travelers));
     }
 
     /// <summary>
