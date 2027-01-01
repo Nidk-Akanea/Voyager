@@ -10,7 +10,7 @@ namespace Voyager.Persistence.Tests.Support;
 
 /// <summary>
 /// A database of its own on the shared server, migrated like the real one and dropped at the end. Each operation made
-/// through <see cref="Travelers"/>, <see cref="Trips"/>, <see cref="Wishes"/>, <see cref="WishBoard"/>,
+/// through <see cref="Travelers"/>, <see cref="Trips"/>, <see cref="TripPictures"/>, <see cref="Wishes"/>, <see cref="WishBoard"/>,
 /// <see cref="WishAttachments"/>, <see cref="WishImages"/>, <see cref="WishLinks"/> and <see cref="WishQuestions"/> has
 /// its own <see cref="VoyagerDbContext"/>, as each request of the server has: two calls started together are two
 /// members at the same time.
@@ -25,6 +25,7 @@ internal sealed class TestDatabase : IAsyncDisposable
         ConnectionString = connectionString;
         Travelers = new PerCallTravelerRepository(this);
         Trips = new PerCallTripRepository(this);
+        TripPictures = new PerCallTripPictureRepository(this);
         Wishes = new PerCallWishRepository(this);
         WishBoard = new PerCallWishBoardRepository(this);
         WishAttachments = new PerCallWishAttachmentRepository(this);
@@ -41,6 +42,9 @@ internal sealed class TestDatabase : IAsyncDisposable
 
     /// <summary>The trips, each call on a new context.</summary>
     public ITripRepository Trips { get; }
+
+    /// <summary>The pictures of the trips, each call on a new context.</summary>
+    public ITripPictureRepository TripPictures { get; }
 
     /// <summary>The status of the wishes and the opinions on them, each call on a new context.</summary>
     public IWishBoardRepository WishBoard { get; }

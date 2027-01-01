@@ -18,6 +18,10 @@ public sealed class VoyagerDbContext(DbContextOptions<VoyagerDbContext> options)
 
     internal DbSet<TravelerRow> Travelers => Set<TravelerRow>();
 
+    internal DbSet<TripPictureFileRow> TripPictureFiles => Set<TripPictureFileRow>();
+
+    internal DbSet<TripPictureRow> TripPictures => Set<TripPictureRow>();
+
     internal DbSet<TripRow> Trips => Set<TripRow>();
 
     internal DbSet<TripTravelerRow> TripTravelers => Set<TripTravelerRow>();
@@ -50,6 +54,8 @@ public sealed class VoyagerDbContext(DbContextOptions<VoyagerDbContext> options)
         modelBuilder.ApplyConfiguration(new MapUsageConfiguration());
         modelBuilder.ApplyConfiguration(new TravelerConfiguration());
         modelBuilder.ApplyConfiguration(new TripConfiguration());
+        modelBuilder.ApplyConfiguration(new TripPictureConfiguration());
+        modelBuilder.ApplyConfiguration(new TripPictureFileConfiguration());
         modelBuilder.ApplyConfiguration(new TripTravelerConfiguration());
         modelBuilder.ApplyConfiguration(new WishConfiguration());
         modelBuilder.ApplyConfiguration(new WishOpinionConfiguration());

@@ -44,7 +44,7 @@ public sealed class GetWishImage(
     /// <param name="Wish">The wish.</param>
     /// <param name="Image">The image.</param>
     /// <param name="Size">Which one of its files.</param>
-    public sealed record Command(UserId Caller, WishId Wish, WishImageId Image, WishImageSize Size);
+    public sealed record Command(UserId Caller, WishId Wish, WishImageId Image, ImageSize Size);
 
     #endregion Types
 }

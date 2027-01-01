@@ -152,12 +152,6 @@ public sealed class Trip
             : Result.Success(new Trip(Id, GroupId, CreatorId, checkedName.Value!, AgreementThreshold, Ambience, _travelers));
     }
 
-    /// <summary>Gives the trip another ambience.</summary>
-    /// <param name="ambience">The new ambience.</param>
-    /// <returns>The trip with the ambience, and nothing else changed.</returns>
-    public Trip WithAmbience(TripAmbience ambience) =>
-        new(Id, GroupId, CreatorId, Name, AgreementThreshold, ambience, _travelers);
-
     /// <summary>Adds a traveler, after the others.</summary>
     /// <param name="travelerId">The traveler.</param>
     /// <returns>The trip with the traveler; this same trip when it was already there.</returns>

@@ -8,11 +8,14 @@ import { Backdrop } from '@voyager/grpc-client';
 import { SystemShell } from '../SystemShell';
 import { WindowFrame } from '../WindowFrame';
 import { useWindowAmbience, type Ambience } from './ambienceContext';
+import { collectionImage } from './backdropCollection';
 import type { BackdropPalette } from './backdropPalette';
 import { readBackdrop } from './readBackdrop';
 
 vi.mock('./readBackdrop', () => ({ readBackdrop: vi.fn() }));
 
+const MOUNTAIN = collectionImage(Backdrop.MOUNTAIN);
+const CITY = collectionImage(Backdrop.CITY);
 const USUAL_BUTTON = '#0f6cbd';
 const PALETTE: BackdropPalette = { tint: { hue: 2.4, chroma: 0.12 }, mostVisible: { light: 0.8, dark: 0.4 } };
 
@@ -50,7 +53,7 @@ function buttonColor(): string {
 
 describe('useWindowAmbience', () => {
   it('shows the image as much as asked, within what reading allows, and takes its colors', async () => {
-    render(page({ backdrop: Backdrop.MOUNTAIN, presence: 50 }));
+    render(page({ image: MOUNTAIN, presence: 50 }));
 
     const image = await screen.findByTestId('window-backdrop');
     expect(image.style.backgroundImage).toContain('mountain.webp');
@@ -59,7 +62,7 @@ describe('useWindowAmbience', () => {
   });
 
   it('shows no image at 0 %, and keeps its colors', async () => {
-    render(page({ backdrop: Backdrop.MOUNTAIN, presence: 0 }));
+    render(page({ image: MOUNTAIN, presence: 0 }));
 
     await waitFor(() => {
       expect(buttonColor()).not.toBe(USUAL_BUTTON);
@@ -68,7 +71,7 @@ describe('useWindowAmbience', () => {
   });
 
   it('goes back to the usual look once the screen has no ambience', async () => {
-    const { rerender } = render(page({ backdrop: Backdrop.MOUNTAIN, presence: 50 }));
+    const { rerender } = render(page({ image: MOUNTAIN, presence: 50 }));
     await screen.findByTestId('window-backdrop');
 
     rerender(page(undefined));
@@ -78,7 +81,7 @@ describe('useWindowAmbience', () => {
   });
 
   it('keeps the image on screen until the next one is ready', async () => {
-    const { rerender } = render(page({ backdrop: Backdrop.MOUNTAIN, presence: 50 }));
+    const { rerender } = render(page({ image: MOUNTAIN, presence: 50 }));
     await screen.findByTestId('window-backdrop');
     let finish: (palette: BackdropPalette) => void = () => undefined;
     vi.mocked(readBackdrop).mockReturnValue(
@@ -87,7 +90,7 @@ describe('useWindowAmbience', () => {
       }),
     );
 
-    rerender(page({ backdrop: Backdrop.CITY, presence: 50 }));
+    rerender(page({ image: CITY, presence: 50 }));
     expect(screen.getByTestId('window-backdrop').style.backgroundImage).toContain('mountain.webp');
 
     finish(PALETTE);
@@ -100,7 +103,7 @@ describe('useWindowAmbience', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.mocked(readBackdrop).mockRejectedValue(new Error('unreadable'));
 
-    render(page({ backdrop: Backdrop.MOUNTAIN, presence: 50 }));
+    render(page({ image: MOUNTAIN, presence: 50 }));
 
     await waitFor(() => {
       expect(warn).toHaveBeenCalled();
@@ -110,9 +113,32 @@ describe('useWindowAmbience', () => {
   });
 
   it('stays plain for an image this version does not have', () => {
-    render(page({ backdrop: Backdrop.UNSPECIFIED, presence: 50 }));
+    render(page({ image: collectionImage(Backdrop.UNSPECIFIED), presence: 50 }));
 
     expect(readBackdrop).not.toHaveBeenCalled();
     expect(screen.queryByTestId('window-backdrop')).toBeNull();
+  });
+
+  it('stays plain while the first image is on its way, and keeps the one on screen while another is', async () => {
+    const { rerender } = render(page({ image: 'loading', presence: 50 }));
+    expect(screen.queryByTestId('window-backdrop')).toBeNull();
+
+    rerender(page({ image: MOUNTAIN, presence: 50 }));
+    await screen.findByTestId('window-backdrop');
+    rerender(page({ image: 'loading', presence: 50 }));
+
+    expect(screen.getByTestId('window-backdrop').style.backgroundImage).toContain('mountain.webp');
+  });
+
+  it('never writes the content of a picture of the group to the log', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.mocked(readBackdrop).mockRejectedValue(new Error('unreadable'));
+
+    render(page({ image: { id: 'picture-1', url: 'data:image/webp;base64,c2VjcmV0' }, presence: 50 }));
+
+    await waitFor(() => {
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('picture-1'), 'unreadable');
+    });
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('base64');
   });
 });

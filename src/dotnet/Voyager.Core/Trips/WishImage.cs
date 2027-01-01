@@ -5,7 +5,7 @@ using Voyager.Core.Shared;
 namespace Voyager.Core.Trips;
 
 /// <summary>
-/// What is known of an image a member added to a wish; its files are kept apart (<see cref="WishImageFiles"/>). It is
+/// What is known of an image a member added to a wish; its files are kept apart (<see cref="ImageFiles"/>). It is
 /// immutable: another caption makes another one, or says why it is refused.
 /// </summary>
 /// <remarks>Personal data, since a caption may name someone: this is not a record, whose text would show it.</remarks>
@@ -56,7 +56,7 @@ public sealed class WishImage
     /// <summary>When it was added, not when the photo was taken.</summary>
     public Instant CreatedAt { get; }
 
-    /// <summary>What tells its files from any others (<see cref="WishImageFiles.ComputeFingerprint"/>).</summary>
+    /// <summary>What tells its files from any others (<see cref="ImageFiles.ComputeFingerprint"/>).</summary>
     public string Fingerprint { get; }
 
     /// <summary>The height of the image to look at, in pixels.</summary>
@@ -80,7 +80,7 @@ public sealed class WishImage
     /// <param name="createdAt">When. Kept to the microsecond, as the storage does.</param>
     /// <param name="files">Its files, already checked.</param>
     /// <returns>The image; or why it is refused.</returns>
-    public static Result<WishImage> Create(WishImageId id, UserId author, Instant createdAt, WishImageFiles files)
+    public static Result<WishImage> Create(WishImageId id, UserId author, Instant createdAt, ImageFiles files)
     {
         ArgumentNullException.ThrowIfNull(files);
         return id.Value == Guid.Empty

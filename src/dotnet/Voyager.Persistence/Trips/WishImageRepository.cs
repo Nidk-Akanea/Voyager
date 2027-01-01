@@ -25,13 +25,13 @@ public sealed class WishImageRepository(VoyagerDbContext database) : IWishImageR
     public Task<Result<Unit>> AddAsync(
         WishId wish,
         WishImage image,
-        WishImageFiles files,
+        ImageFiles files,
         CancellationToken cancellationToken) =>
         _table.ChangeAsync(
             wish,
             async found =>
             {
-                var added = found.Images.Add(image, await _table.WeighFilesAsync(found.TripId, cancellationToken));
+                var added = found.Images.Add(image, await _table.Trips.WeighFilesAsync(found.TripId, cancellationToken));
                 if (added.IsFailure)
                 {
                     return Result.Failure<Unit>(added.Error);
@@ -79,7 +79,7 @@ public sealed class WishImageRepository(VoyagerDbContext database) : IWishImageR
     public async Task<ReadOnlyMemory<byte>?> ReadAsync(
         WishId wish,
         WishImageId image,
-        WishImageSize size,
+        ImageSize size,
         CancellationToken cancellationToken) =>
         FileBytes.ToMemory(await database.WishImageFiles
             .Where(file => file.ImageId == image.Value && file.Size == size)
@@ -96,7 +96,7 @@ public sealed class WishImageRepository(VoyagerDbContext database) : IWishImageR
     private async Task<Result<Unit>> WriteAsync(
         WishId wish,
         WishImage image,
-        WishImageFiles files,
+        ImageFiles files,
         CancellationToken cancellationToken)
     {
         var added = await database.Database.ExecuteSqlAsync(
@@ -118,8 +118,8 @@ public sealed class WishImageRepository(VoyagerDbContext database) : IWishImageR
             $"""
             INSERT INTO wish_image_files (image_id, size, content)
             VALUES
-                ({image.Id.Value}, {(int)WishImageSize.Full}, {FileBytes.ToArray(files.Full.Content)}),
-                ({image.Id.Value}, {(int)WishImageSize.Thumbnail}, {FileBytes.ToArray(files.Thumbnail.Content)})
+                ({image.Id.Value}, {(int)ImageSize.Full}, {FileBytes.ToArray(files.Full.Content)}),
+                ({image.Id.Value}, {(int)ImageSize.Thumbnail}, {FileBytes.ToArray(files.Thumbnail.Content)})
             """,
             cancellationToken);
         return Result.Success();

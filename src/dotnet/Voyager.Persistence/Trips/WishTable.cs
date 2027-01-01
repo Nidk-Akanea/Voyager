@@ -16,6 +16,13 @@ namespace Voyager.Persistence.Trips;
 /// <param name="database">The database of the request.</param>
 internal sealed class WishTable(VoyagerDbContext database)
 {
+    #region Properties
+
+    /// <summary>The trips of the wishes.</summary>
+    public TripTable Trips { get; } = new(database);
+
+    #endregion Properties
+
     #region Public Methods
 
     /// <summary>
@@ -39,7 +46,7 @@ internal sealed class WishTable(VoyagerDbContext database)
         }
 
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
-        if (!await LockTripAsync(before.TripId, cancellationToken)
+        if (!await Trips.LockAsync(before.TripId, cancellationToken)
             || await FindAsync(id, cancellationToken) is not { } found
             || found.TripId != before.TripId
             || !await change(found))
@@ -101,40 +108,6 @@ internal sealed class WishTable(VoyagerDbContext database)
             wishes => wishes.Where(row => row.TripId == trip.Value).OrderBy(row => row.Position).ThenBy(row => row.Id),
             cancellationToken);
         return [.. rows.Select(TripsMapping.ToWish)];
-    }
-
-    /// <summary>
-    /// Locks a trip until the end of the transaction. NO KEY UPDATE rather than UPDATE: it stops the other changes of the
-    /// wishes and the deletion of the trip, but not the additions of travelers, whose foreign key only needs the trip to
-    /// stay.
-    /// </summary>
-    /// <param name="trip">The trip.</param>
-    /// <param name="cancellationToken">Stops the wait.</param>
-    /// <returns>True once the trip is locked; false when it is gone.</returns>
-    public async Task<bool> LockTripAsync(TripId trip, CancellationToken cancellationToken)
-    {
-        var locked = await database.Trips
-            .FromSql($"SELECT * FROM trips WHERE id = {trip.Value} FOR NO KEY UPDATE")
-            .AsNoTracking()
-            .ToListAsync(cancellationToken);
-        return locked.Count > 0;
-    }
-
-    /// <summary>
-    /// Weighs the files of a trip, of every kind, without reading them: the same count as
-    /// <see cref="TripFileVolume.Of"/>.
-    /// </summary>
-    /// <param name="trip">The trip, locked: no other file is added meanwhile.</param>
-    /// <param name="cancellationToken">Stops the reading.</param>
-    /// <returns>What they weigh.</returns>
-    public async Task<TripFileVolume> WeighFilesAsync(TripId trip, CancellationToken cancellationToken)
-    {
-        var wishes = database.Wishes.Where(wish => wish.TripId == trip.Value);
-        var images = await wishes.SelectMany(wish => wish.Images)
-            .SumAsync(image => (long)image.ByteCount, cancellationToken);
-        var attachments = await wishes.SelectMany(wish => wish.Attachments)
-            .SumAsync(attachment => (long)attachment.ByteCount, cancellationToken);
-        return new TripFileVolume(images + attachments);
     }
 
     #endregion Public Methods

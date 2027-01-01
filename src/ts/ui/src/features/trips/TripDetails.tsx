@@ -4,7 +4,8 @@ import { Button, mergeClasses, MessageBar, MessageBarBody, Spinner } from '@flue
 import { useLocalization } from '@fluent/react';
 import { useRef, useState } from 'react';
 
-import { useWindowAmbience, type Ambience } from '../../app/ambience/ambienceContext';
+import { useWindowAmbience } from '../../app/ambience/ambienceContext';
+import { useShownAmbience, type AmbienceChoice } from './ambienceChoice';
 import { useTrip } from './api';
 import { isTripNotFound } from './failures';
 import { LoadFailure } from './LoadFailure';
@@ -27,9 +28,10 @@ export function TripDetails({ tripId, isShown, onClose }: TripDetailsProps) {
   const { l10n } = useLocalization();
   const trip = useTrip(tripId);
   // Chosen in the settings and not saved: the user sees it, the others do not.
-  const [previewedAmbience, setPreviewedAmbience] = useState<Ambience>();
+  const [previewedAmbience, setPreviewedAmbience] = useState<AmbienceChoice>();
   const isGone = trip.isError && isTripNotFound(trip.error);
-  useWindowAmbience(isShown && !isGone ? (previewedAmbience ?? trip.data?.trip?.ambience) : undefined);
+  const ambience = useShownAmbience(tripId, previewedAmbience ?? trip.data?.trip?.ambience);
+  useWindowAmbience(isShown && !isGone ? ambience : undefined);
 
   // The page of a wish asks what to do with what is not saved there.
   const leaveRequestRef = useRef<LeaveWishPage>(undefined);

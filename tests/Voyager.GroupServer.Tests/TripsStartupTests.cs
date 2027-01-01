@@ -85,6 +85,7 @@ public sealed class TripsStartupTests
             .Where(endpoint => endpoint.Metadata.GetMetadata<GrpcMethodMetadata>() is not null)
             .ToList();
 
+        methods.Should().Contain(endpoint => endpoint.DisplayName!.Contains("TripPictureService", StringComparison.Ordinal));
         methods.Should().Contain(endpoint => endpoint.DisplayName!.Contains("WishService", StringComparison.Ordinal));
         methods.Should().Contain(endpoint => endpoint.DisplayName!.Contains("WishBoardService", StringComparison.Ordinal));
         methods.Should().Contain(endpoint => endpoint.DisplayName!.Contains("WishQuestionService", StringComparison.Ordinal));

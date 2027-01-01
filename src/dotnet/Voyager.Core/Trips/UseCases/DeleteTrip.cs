@@ -3,8 +3,8 @@ using Voyager.Core.Shared;
 namespace Voyager.Core.Trips.UseCases;
 
 /// <summary>
-/// Deletes a trip for good, with its wishes, which only make sense for it. Only its creator does; its travelers are not
-/// deleted.
+/// Deletes a trip for good, with its wishes and the pictures of the group, which only make sense for it. Only its creator
+/// does; its travelers are not deleted.
 /// </summary>
 /// <param name="trips">Where the trips are kept.</param>
 /// <param name="groups">Who is in which group.</param>

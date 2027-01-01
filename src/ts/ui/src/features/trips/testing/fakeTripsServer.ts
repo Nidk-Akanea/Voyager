@@ -23,6 +23,7 @@ import {
 import type { SaveAttachment } from '../../../app/appContext';
 import type { WindowClosing } from '../../../app/closeGuard';
 import { fakeMaps, type FakeMaps } from '../../maps/testing/fakeMaps';
+import { fakePictures, type StoredPicture } from './fakePictures';
 import { fakeWishes, type StoredWish } from './fakeWishes';
 import { refusal } from './refusal';
 
@@ -49,7 +50,9 @@ export interface StoredTrip {
   /** 60 unless the test says otherwise, as for a new trip. */
   agreementThreshold?: number;
   /** The sea at 60 % unless the test says otherwise, as for a new trip. */
-  ambience?: { backdrop: Backdrop; presence: number };
+  ambience?: { backdrop: Backdrop; pictureId?: string; presence: number };
+  /** From the oldest. */
+  pictures?: StoredPicture[];
   travelerIds: string[];
 }
 
@@ -269,6 +272,18 @@ export function fakeTripsServer(): FakeTripsServer {
         return { content: avatar, format: AvatarFormat.PNG };
       }),
     },
+    tripPictures: fakePictures(
+      findTrip,
+      answer,
+      () => server.fileVolume,
+      ({ tripId, pictureId }) => {
+        const trip = findTrip(tripId);
+        if (trip.ambience?.pictureId === pictureId) {
+          trip.ambience = { ...trip.ambience, pictureId: '' };
+        }
+        return tripMessage(trip);
+      },
+    ),
     trips: {
       createTrip: answer((request: { tripId: string; name: string }) => {
         const existing = server.trips.find((candidate) => candidate.id === request.tripId);
@@ -309,11 +324,17 @@ export function fakeTripsServer(): FakeTripsServer {
         trip.agreementThreshold = request.agreementThreshold;
         return { trip: tripMessage(trip) };
       }),
-      changeTripAmbience: answer((request: { tripId: string; ambience: { backdrop: Backdrop; presence: number } }) => {
-        const trip = findTrip(request.tripId);
-        trip.ambience = { ...request.ambience };
-        return { trip: tripMessage(trip) };
-      }),
+      changeTripAmbience: answer(
+        (request: { tripId: string; ambience: { backdrop: Backdrop; pictureId: string; presence: number } }) => {
+          const trip = findTrip(request.tripId);
+          const { pictureId } = request.ambience;
+          if (pictureId !== '' && trip.pictures?.some(({ id }) => id === pictureId) !== true) {
+            throw refusal(Code.NotFound, 'PICTURE_NOT_FOUND');
+          }
+          trip.ambience = { ...request.ambience };
+          return { trip: tripMessage(trip) };
+        },
+      ),
       deleteTrip: answer((request: { tripId: string }) => {
         const trip = findTrip(request.tripId);
         if (!trip.createdByMe) {

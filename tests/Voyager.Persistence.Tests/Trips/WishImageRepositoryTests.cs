@@ -21,7 +21,7 @@ public sealed class WishImageRepositoryTests : WishImageRepositoryContract
 {
     private const int ATTEMPTS = 20;
 
-    private static readonly WishImageFiles _files = WebPBuilder.Files();
+    private static readonly ImageFiles _files = WebPBuilder.Files();
 
     private static TestDatabase _database = null!;
 

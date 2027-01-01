@@ -6,8 +6,8 @@ import { useState } from 'react';
 
 import type { Trip } from '@voyager/grpc-client';
 
-import type { Ambience } from '../../app/ambience/ambienceContext';
 import { AgreementThresholdForm } from './AgreementThresholdForm';
+import type { AmbienceChoice } from './ambienceChoice';
 import { DeleteTripDialog } from './DeleteTripDialog';
 import { RenameTripForm } from './RenameTripForm';
 import { TripAmbienceForm } from './TripAmbienceForm';
@@ -16,8 +16,8 @@ import { TripPanel } from './TripPanel';
 export interface TripSettingsProps {
   readonly trip: Trip;
   /** The ambience chosen in the settings and not saved. */
-  readonly previewedAmbience: Ambience | undefined;
-  readonly onPreviewAmbience: (ambience: Ambience | undefined) => void;
+  readonly previewedAmbience: AmbienceChoice | undefined;
+  readonly onPreviewAmbience: (ambience: AmbienceChoice | undefined) => void;
   readonly onClose: () => void;
   readonly onDeleted: () => void;
 }

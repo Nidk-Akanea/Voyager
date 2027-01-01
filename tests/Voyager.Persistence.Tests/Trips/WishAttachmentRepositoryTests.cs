@@ -22,7 +22,7 @@ public sealed class WishAttachmentRepositoryTests : WishAttachmentRepositoryCont
     private const int ATTEMPTS = 20;
 
     private static readonly WishAttachmentFile _file = PdfBuilder.File();
-    private static readonly WishImageFiles _images = WebPBuilder.Files();
+    private static readonly ImageFiles _images = WebPBuilder.Files();
 
     private static TestDatabase _database = null!;
 

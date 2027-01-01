@@ -1,7 +1,9 @@
 // What the screens of the trips say when a call fails: the reason the server gave (trips.proto, wishes.proto,
-// wish_board.proto, wish_questions.proto, wish_links.proto, wish_images.proto and wish_attachments.proto list them), or
-// that the server does not answer.
+// wish_board.proto, wish_questions.proto, wish_links.proto, wish_images.proto, wish_attachments.proto and
+// trip_pictures.proto list them), or that the server does not answer.
 import { Code, ConnectError, describeServerProblem, refusalReason } from '@voyager/grpc-client';
+
+import { ImageRefusedError, type ImageRefusal } from './prepareImage';
 
 /** The message of each reason of these contracts the user can do something about. */
 const REASON_MESSAGES: ReadonlyMap<string, string> = new Map([
@@ -81,7 +83,17 @@ const REASON_MESSAGES: ReadonlyMap<string, string> = new Map([
   ['ATTACHMENT_NAME_TOO_LONG', 'wishes-refused-attachment-name-too-long'],
   ['TOO_MANY_ATTACHMENTS', 'wishes-refused-too-many-attachments'],
   ['ATTACHMENT_NOT_FOUND', 'wishes-refused-attachment-not-found'],
+  ['TOO_MANY_PICTURES', 'trips-refused-too-many-pictures'],
+  ['PICTURE_NOT_FOUND', 'trips-refused-picture-not-found'],
 ]);
+
+/** The message of each reason the app has to refuse an image, before it is sent. */
+const IMAGE_REFUSALS: Readonly<Record<ImageRefusal, string>> = {
+  'too-heavy': 'wishes-image-refused-too-heavy',
+  heic: 'wishes-image-refused-heic',
+  'not-accepted': 'wishes-image-refused-not-accepted',
+  unreadable: 'wishes-image-refused-unreadable',
+};
 
 /** A file the user chose that can no longer be read on their computer: they moved it, or changed it. */
 export class FileNotReadableError extends Error {
@@ -95,6 +107,9 @@ export class FileNotReadableError extends Error {
 export function failureMessageId(error: unknown): string {
   if (error instanceof FileNotReadableError) {
     return 'wishes-refused-file-not-readable';
+  }
+  if (error instanceof ImageRefusedError) {
+    return IMAGE_REFUSALS[error.refusal];
   }
   const reason = refusalReason(error);
   const message = reason === undefined ? undefined : REASON_MESSAGES.get(reason);
@@ -115,6 +130,11 @@ export function failureMessageId(error: unknown): string {
  */
 export function isIdAlreadyUsed(error: unknown): boolean {
   return refusalReason(error) === 'ID_ALREADY_USED';
+}
+
+/** Whether trying the same call again may work: neither the server nor the app refused what it asks. */
+export function canRetry(error: unknown): boolean {
+  return refusalReason(error) === undefined && !(error instanceof ImageRefusedError);
 }
 
 /** Whether the server said that the trip asked for does not exist, or no longer does. */
@@ -145,6 +165,11 @@ export function isTooManyMustHaves(error: unknown): boolean {
 /** Whether the image is not there, or no longer is. */
 export function isImageNotFound(error: unknown): boolean {
   return refusalReason(error) === 'IMAGE_NOT_FOUND';
+}
+
+/** Whether the picture is not one of the trip, or no longer is. */
+export function isPictureNotFound(error: unknown): boolean {
+  return refusalReason(error) === 'PICTURE_NOT_FOUND';
 }
 
 /** Whether the wish has as many images, or attached files, as it can. */

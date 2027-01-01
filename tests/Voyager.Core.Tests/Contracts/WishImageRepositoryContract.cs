@@ -171,24 +171,24 @@ public abstract class WishImageRepositoryContract
     private async Task ChangeAsync(WishId wish, Func<WishImages, Result<WishImages>> change) =>
         (await Images.ChangeAsync(wish, change, CancellationToken.None)).IsSuccess.Should().BeTrue();
 
-    private WishImage Image(WishImageFiles files, int minutes = 0, WishImageId? id = null) =>
+    private WishImage Image(ImageFiles files, int minutes = 0, WishImageId? id = null) =>
         WishImage.Create(id ?? WishImageId.New(), _me, _now + Duration.FromMinutes(minutes), files).Value;
 
     private async Task<IReadOnlyList<WishImage>> ImagesOfAsync(WishId wish) =>
         (await Wishes.FindAsync(wish, CancellationToken.None))?.Images.All
         ?? throw new AssertFailedException("The wish is expected to exist.");
 
-    private async Task SaveAsync(WishId wish, WishImage image, WishImageFiles files) =>
+    private async Task SaveAsync(WishId wish, WishImage image, ImageFiles files) =>
         (await Images.AddAsync(wish, image, files, CancellationToken.None)).IsSuccess.Should().BeTrue();
 
-    private async Task ShouldHaveFilesAsync(WishId wish, WishImageId image, WishImageFiles files)
+    private async Task ShouldHaveFilesAsync(WishId wish, WishImageId image, ImageFiles files)
     {
-        var full = await Images.ReadAsync(wish, image, WishImageSize.Full, CancellationToken.None);
-        var thumbnail = await Images.ReadAsync(wish, image, WishImageSize.Thumbnail, CancellationToken.None);
+        var full = await Images.ReadAsync(wish, image, ImageSize.Full, CancellationToken.None);
+        var thumbnail = await Images.ReadAsync(wish, image, ImageSize.Thumbnail, CancellationToken.None);
         full!.Value.ToArray().Should().Equal(files.Full.Content.ToArray());
         thumbnail!.Value.ToArray().Should().Equal(files.Thumbnail.Content.ToArray());
     }
 
     private async Task ShouldHaveNoFileAsync(WishId wish, WishImageId image) =>
-        (await Images.ReadAsync(wish, image, WishImageSize.Full, CancellationToken.None)).Should().BeNull();
+        (await Images.ReadAsync(wish, image, ImageSize.Full, CancellationToken.None)).Should().BeNull();
 }

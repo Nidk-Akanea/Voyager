@@ -94,7 +94,7 @@ public sealed class GetWishBoardTests
             opinions: WishOpinion.Restore(member, WishOpinionLevel.LoveIt, comment: null));
 
     private Task<Result<WishBoardView>> Execute(UserId caller, TripId trip) =>
-        new GetWishBoard(_world.Wishes, _world.Trips, _world.Groups)
+        new GetWishBoard(_world.Wishes, _world.Trips, _world.Pictures, _world.Groups)
             .ExecuteAsync(new GetWishBoard.Command(caller, trip), CancellationToken.None);
 
     // The only wish of the trip.

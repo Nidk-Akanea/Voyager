@@ -15,6 +15,7 @@
     <Compile Include="..\Voyager.Core.Tests\Support\InMemoryMapUsage.cs" Link="Support\InMemoryMapUsage.cs" />
     <Compile Include="..\Voyager.Core.Tests\Support\InMemoryTravelerRepository.cs" Link="Support\InMemoryTravelerRepository.cs" />
     <Compile Include="..\Voyager.Core.Tests\Support\InMemoryTripRepository.cs" Link="Support\InMemoryTripRepository.cs" />
+    <Compile Include="..\Voyager.Core.Tests\Support\InMemoryTripPictureRepository.cs" Link="Support\InMemoryTripPictureRepository.cs" />
     <Compile Include="..\Voyager.Core.Tests\Support\InMemoryWishRepository.cs" Link="Support\InMemoryWishRepository.cs" />
     <Compile Include="..\Voyager.Core.Tests\Support\TestImages.cs" Link="Support\TestImages.cs" />
     <Compile Include="..\Voyager.Core.Tests\Support\PdfBuilder.cs" Link="Support\PdfBuilder.cs" />

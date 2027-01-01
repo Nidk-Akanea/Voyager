@@ -12,5 +12,5 @@ internal sealed class WishImageFileRow
 
     public Guid ImageId { get; set; }
 
-    public WishImageSize Size { get; set; }
+    public ImageSize Size { get; set; }
 }

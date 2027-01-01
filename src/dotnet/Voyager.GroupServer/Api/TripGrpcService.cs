@@ -44,6 +44,11 @@ public sealed partial class TripGrpcService(
     [LoggerMessage(Level = LogLevel.Information, Message = "Ambience of trip {TripId} changed to {Backdrop} at {Presence} %")]
     private static partial void LogAmbienceChanged(ILogger logger, Guid tripId, CoreBackdrop backdrop, int presence);
 
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Ambience of trip {TripId} changed to picture {PictureId} at {Presence} %")]
+    private static partial void LogAmbienceChangedToPicture(ILogger logger, Guid tripId, Guid pictureId, int presence);
+
     // A creation sent again is logged again: it answers as the first time.
     [LoggerMessage(Level = LogLevel.Information, Message = "Trip {TripId} created in group {GroupId}")]
     private static partial void LogTripCreated(ILogger logger, Guid tripId, Guid groupId);
@@ -98,10 +103,19 @@ public sealed partial class TripGrpcService(
         var command = new ChangeTripAmbience.Command(
             caller,
             TripsMessages.Trip(request.TripId),
+            string.IsNullOrEmpty(request.Ambience?.PictureId) ? null : TripsMessages.Picture(request.Ambience.PictureId),
             TripsMessages.ToCore(request.Ambience?.Backdrop ?? WireBackdrop.Unspecified),
             request.Ambience?.Presence ?? 0);
         var trip = Refusal.ValueOrThrow(await changeTripAmbience.ExecuteAsync(command, context.CancellationToken));
-        LogAmbienceChanged(logger, trip.Id.Value, command.Backdrop, command.Presence);
+        if (command.Picture is { } picture)
+        {
+            LogAmbienceChangedToPicture(logger, trip.Id.Value, picture.Value, command.Presence);
+        }
+        else
+        {
+            LogAmbienceChanged(logger, trip.Id.Value, command.Backdrop, command.Presence);
+        }
+
         return new ChangeTripAmbienceResponse { Trip = TripsMessages.ToMessage(trip, caller) };
     }
 

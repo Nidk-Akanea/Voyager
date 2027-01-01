@@ -125,7 +125,7 @@ public abstract class WishAttachmentRepositoryContract
         var oneMore = WishImage.Create(WishImageId.New(), _me, _now, images).Value;
         (await Images.AddAsync(sailing, oneMore, images, CancellationToken.None))
             .ShouldFailWith(TripsErrors.NoRoomLeft);
-        TripFileVolume.Of(await Wishes.ListByTripAsync(trip, CancellationToken.None))
+        TripFileVolume.Of(await Wishes.ListByTripAsync(trip, CancellationToken.None), TripPictures.None)
             .UsedBytes.Should().Be(TripFileVolume.MAXIMUM_BYTES, "the storage and the board count the same files");
 
         // Half of the room of a trip, once a small file is added too.

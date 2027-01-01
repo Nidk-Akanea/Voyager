@@ -11,6 +11,8 @@ internal sealed class TripRow
 
     public Backdrop Backdrop { get; set; }
 
+    public Guid? BackdropPictureId { get; set; }
+
     public int BackdropPresence { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }

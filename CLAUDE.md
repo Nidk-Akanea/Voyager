@@ -60,18 +60,20 @@ Détails : [docs/vision.md](docs/vision.md). Vocabulaire : [docs/glossaire.md](d
   `prepareImage.ts`), puis les pièces jointes en PDF (`WishAttachments`, `IWishAttachmentRepository`,
   `WishAttachmentService`), enregistrées sur le poste par le processus principal
   (`saveAttachment.ts`). L'ébauche est complète.
-  Du design ([spec](docs/specs/projet-design-et-ambiance.md)), trois tranches sont faites : la fenêtre sans cadre, avec
+  Du design ([spec](docs/specs/projet-design-et-ambiance.md)), quatre tranches sont faites : la fenêtre sans cadre, avec
   les boutons de Windows (`titleBar.ts`, `WindowFrame`, `InTitleBar`), le chemin des sept étapes (`TripStages`), et les
   panneaux des réglages et des voyageurs (`TripHeader`, `TripPanel`, `TripSettings`, `TripTravelers`) ; puis l'ambiance
   (`TripAmbience`, `ChangeTripAmbience`, `TripAmbienceForm`, et `src/ts/ui/src/app/ambience` : les six images, les couleurs
   calculées, le fond de la fenêtre) ; puis la page d'une envie (`WishPage`), à la place du tableau, avec un seul
   « Enregistrer » (`wishEdits.ts`, `saveWish.ts`) : chaque changement part avec ce que le membre avait lu (`ReadValue`),
   et le serveur refuse d'écraser celui d'un autre (`ABORTED`) ; la fenêtre ne se ferme pas sur des changements non
-  enregistrés sans le demander (`closeGuard.ts`).
+  enregistrés sans le demander (`closeGuard.ts`) ; puis les images du groupe au fond d'un voyage (`TripPicture`,
+  `ITripPictureRepository`, `TripPictureService`, `TripPictureChoices`, `AddTripPicture`, `ambienceChoice.ts`).
   Aucune release publiée.
-- **La suite** : le design ([spec](docs/specs/projet-design-et-ambiance.md), validée), dont il reste
-  la vue carte et une image du groupe, et seulement ensuite le chiffrage ; et décider si l'on retire du serveur ce
-  qui servait au tri à la main des envies (Q68 du [backlog](docs/backlog.md)).
+- **La suite** : le design ([spec](docs/specs/projet-design-et-ambiance.md), validée), à reprendre avec
+  l'utilisateur, à qui le rendu actuel ne convient pas (la vue carte est mise de côté), et seulement ensuite le
+  chiffrage ; et décider si l'on retire du serveur ce qui servait au tri à la main des envies (Q68 du
+  [backlog](docs/backlog.md)).
 - **Décisions prises** : ADR 0002 à 0013 et 0015 à 0023 ([index](docs/adr/README.md)) ; l'ADR-0014 est
   proposée, révisée au lot 2c de la bascule.
 

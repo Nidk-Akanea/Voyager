@@ -2,6 +2,7 @@
 // voyage", rule 2). Drawn for Voyager: nobody else has rights on them.
 import { Backdrop } from '@voyager/grpc-client';
 
+import type { BackdropImage } from './ambienceContext';
 import cityThumbnail from './images/city.small.webp';
 import city from './images/city.webp';
 import countrysideThumbnail from './images/countryside.small.webp';
@@ -15,34 +16,33 @@ import seaInTheEvening from './images/sea-in-the-evening.webp';
 import seaThumbnail from './images/sea.small.webp';
 import sea from './images/sea.webp';
 
-export interface CollectionImage {
+export interface CollectionImage extends BackdropImage {
   readonly backdrop: Backdrop;
   /** The message that names it. */
-  readonly nameId: string;
-  readonly url: string;
+  readonly id: string;
   readonly thumbnailUrl: string;
 }
 
 export const BACKDROP_COLLECTION: readonly CollectionImage[] = [
-  { backdrop: Backdrop.SEA, nameId: 'trips-backdrop-sea', url: sea, thumbnailUrl: seaThumbnail },
+  { backdrop: Backdrop.SEA, id: 'trips-backdrop-sea', url: sea, thumbnailUrl: seaThumbnail },
   {
     backdrop: Backdrop.SEA_IN_THE_EVENING,
-    nameId: 'trips-backdrop-sea-in-the-evening',
+    id: 'trips-backdrop-sea-in-the-evening',
     url: seaInTheEvening,
     thumbnailUrl: seaInTheEveningThumbnail,
   },
-  { backdrop: Backdrop.MOUNTAIN, nameId: 'trips-backdrop-mountain', url: mountain, thumbnailUrl: mountainThumbnail },
+  { backdrop: Backdrop.MOUNTAIN, id: 'trips-backdrop-mountain', url: mountain, thumbnailUrl: mountainThumbnail },
   {
     backdrop: Backdrop.COUNTRYSIDE,
-    nameId: 'trips-backdrop-countryside',
+    id: 'trips-backdrop-countryside',
     url: countryside,
     thumbnailUrl: countrysideThumbnail,
   },
-  { backdrop: Backdrop.DESERT, nameId: 'trips-backdrop-desert', url: desert, thumbnailUrl: desertThumbnail },
-  { backdrop: Backdrop.CITY, nameId: 'trips-backdrop-city', url: city, thumbnailUrl: cityThumbnail },
+  { backdrop: Backdrop.DESERT, id: 'trips-backdrop-desert', url: desert, thumbnailUrl: desertThumbnail },
+  { backdrop: Backdrop.CITY, id: 'trips-backdrop-city', url: city, thumbnailUrl: cityThumbnail },
 ];
 
-/** Where an image is; undefined for one of a newer version of Voyager, which this one does not have. */
-export function backdropUrl(backdrop: Backdrop | undefined): string | undefined {
-  return BACKDROP_COLLECTION.find((image) => image.backdrop === backdrop)?.url;
+/** The image of the collection; undefined for one of a newer version of Voyager, which this one does not have. */
+export function collectionImage(backdrop: Backdrop): CollectionImage | undefined {
+  return BACKDROP_COLLECTION.find((image) => image.backdrop === backdrop);
 }

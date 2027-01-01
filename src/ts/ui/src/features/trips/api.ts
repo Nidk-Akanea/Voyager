@@ -2,18 +2,19 @@
 // the user (proto/voyager/accounts/v1/accounts.proto). Nothing is kept on the computer: the screens show what the server
 // says when they read it (spec of the trip and its travelers, "Partout").
 import { create } from '@bufbuild/protobuf';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import {
   AvatarFormat,
   TravelerDetailsSchema,
-  type Backdrop,
   type GetTripResponse,
   type Traveler,
   type TravelerDetails,
+  type Trip,
 } from '@voyager/grpc-client';
 
 import { useAppContext } from '../../app/appContext';
+import type { AmbienceChoice } from './ambienceChoice';
 import { fromInputValue } from './calendarDate';
 import { dataUrl } from './dataUrl';
 
@@ -86,7 +87,7 @@ function avatarChangeOf(avatar: AvatarChange) {
  * user was doing closes at once, and the screens follow when the server has answered. The avatars are not read again
  * here (see {@link useAvatar}).
  */
-function useRefresh() {
+export function useRefresh() {
   const queryClient = useQueryClient();
   return () => {
     void queryClient.invalidateQueries({ queryKey: MY_TRAVELERS_KEY });
@@ -249,17 +250,24 @@ export function useRenameTrip() {
   });
 }
 
+/**
+ * Shows a trip as the server just gave it. At once: reading it again takes a moment, during which the image of before would
+ * come back.
+ */
+export function showChangedTrip(queryClient: QueryClient, tripId: string, trip: Trip | undefined): void {
+  queryClient.setQueryData<GetTripResponse>(tripKey(tripId), (known) => known && { ...known, trip });
+}
+
 /** Changes the image behind a trip and how visible it is, for the whole group; the last change wins. */
 export function useChangeTripAmbience(tripId: string) {
   const { clients } = useAppContext();
   const queryClient = useQueryClient();
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: ({ backdrop, presence }: { backdrop: Backdrop; presence: number }) =>
-      clients.trips.changeTripAmbience({ tripId, ambience: { backdrop, presence } }),
+    mutationFn: ({ backdrop, pictureId, presence }: AmbienceChoice) =>
+      clients.trips.changeTripAmbience({ tripId, ambience: { backdrop, pictureId, presence } }),
     onSuccess: ({ trip }) => {
-      // At once: reading the trip again takes a moment, during which the image of before would come back.
-      queryClient.setQueryData<GetTripResponse>(tripKey(tripId), (known) => known && { ...known, trip });
+      showChangedTrip(queryClient, tripId, trip);
     },
     onSettled: refresh,
   });

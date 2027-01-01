@@ -49,6 +49,7 @@ internal static class TripsMapping
             Name = trip.Name,
             AgreementThreshold = trip.AgreementThreshold,
             Backdrop = trip.Ambience.Backdrop,
+            BackdropPictureId = trip.Ambience.Picture?.Value,
             BackdropPresence = trip.Ambience.Presence,
         };
 
@@ -59,7 +60,10 @@ internal static class TripsMapping
             new UserId(row.CreatorId),
             row.Name,
             row.AgreementThreshold,
-            TripAmbience.Restore(row.Backdrop, row.BackdropPresence),
+            TripAmbience.Restore(
+                row.Backdrop,
+                row.BackdropPictureId is { } picture ? new TripPictureId(picture) : null,
+                row.BackdropPresence),
             travelers.Select(id => new TravelerId(id)));
 
     public static WishAnswer ToAnswer(WishAnswerRow row) =>

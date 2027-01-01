@@ -30,7 +30,7 @@ internal sealed class TripBuilder
 
     public TripBuilder WithAmbience(Backdrop backdrop, int presence)
     {
-        _ambience = TripAmbience.Restore(backdrop, presence);
+        _ambience = TripAmbience.Restore(backdrop, null, presence);
         return this;
     }
 

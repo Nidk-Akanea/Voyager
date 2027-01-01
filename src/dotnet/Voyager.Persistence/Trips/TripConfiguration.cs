@@ -33,7 +33,15 @@ internal sealed class TripConfiguration : IEntityTypeConfiguration<TripRow>
             .HasColumnName("backdrop_presence")
             .HasDefaultValue(TripAmbience.DEFAULT_PRESENCE)
             .HasSentinel(-1);
+        builder.Property(row => row.BackdropPictureId).HasColumnName("backdrop_picture_id");
         builder.Property(row => row.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("clock_timestamp()").ValueGeneratedOnAdd();
+
+        // Removing the picture behind the trip leaves its image of the collection (TripAmbience).
+        builder.HasOne<TripPictureRow>()
+            .WithMany()
+            .HasForeignKey(row => row.BackdropPictureId)
+            .OnDelete(DeleteBehavior.SetNull);
+        builder.HasIndex(row => row.BackdropPictureId).HasDatabaseName("ix_trips_backdrop_picture_id");
 
         // The trips of a group, in the order they were created.
         builder.HasIndex(row => new { row.GroupId, row.CreatedAt }).HasDatabaseName("ix_trips_group_id_created_at");

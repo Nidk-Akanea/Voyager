@@ -7,6 +7,7 @@ import { AccountService } from './gen/voyager/accounts/v1/accounts_pb.js';
 import { DiagnosticsService } from './gen/voyager/diagnostics/v1/diagnostics_pb.js';
 import { MapService } from './gen/voyager/maps/v1/maps_pb.js';
 import { PluginHostService } from './gen/voyager/pluginhost/v1/pluginhost_pb.js';
+import { TripPictureService } from './gen/voyager/trips/v1/trip_pictures_pb.js';
 import { TravelerService, TripService } from './gen/voyager/trips/v1/trips_pb.js';
 import { WishAttachmentService } from './gen/voyager/trips/v1/wish_attachments_pb.js';
 import { WishBoardService } from './gen/voyager/trips/v1/wish_board_pb.js';
@@ -86,6 +87,7 @@ export function createServerClientsAt(
     pluginHost: createClient(PluginHostService, transport),
     travelers: createClient(TravelerService, transport),
     trips: createClient(TripService, transport),
+    tripPictures: createClient(TripPictureService, transport),
     wishes: createClient(WishService, transport),
     wishBoard: createClient(WishBoardService, transport),
     wishAttachments: createClient(WishAttachmentService, transport),

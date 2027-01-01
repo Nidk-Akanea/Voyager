@@ -2,6 +2,7 @@
 // blinks; none is shown while there is nothing to keep.
 import { useEffect, useState } from 'react';
 
+import type { BackdropImage } from './ambienceContext';
 import type { BackdropPalette } from './backdropPalette';
 import { readBackdrop } from './readBackdrop';
 
@@ -10,28 +11,28 @@ export interface ReadBackdrop {
   readonly palette: BackdropPalette;
 }
 
-export function useBackdropPalette(url: string | undefined): ReadBackdrop | undefined {
+export function useBackdropPalette(image: BackdropImage | 'loading' | undefined): ReadBackdrop | undefined {
   const [read, setRead] = useState<ReadBackdrop>();
-  if (url === undefined && read !== undefined) {
+  if (image === undefined && read !== undefined) {
     // The next trip must not start with the image of this one.
     setRead(undefined);
   }
 
   useEffect(() => {
-    if (url === undefined) {
+    if (image === undefined || image === 'loading') {
       return;
     }
     let isWanted = true;
-    readBackdrop(url).then(
+    readBackdrop(image).then(
       (palette) => {
         if (isWanted) {
-          setRead({ url, palette });
+          setRead({ url: image.url, palette });
         }
       },
       (error: unknown) => {
         // The page stays usable on its plain background.
         console.warn(
-          `The image ${url} behind the trip could not be read:`,
+          `The image ${image.id} behind the trip could not be read:`,
           error instanceof Error ? error.message : error,
         );
         if (isWanted) {
@@ -42,7 +43,7 @@ export function useBackdropPalette(url: string | undefined): ReadBackdrop | unde
     return () => {
       isWanted = false;
     };
-  }, [url]);
+  }, [image]);
 
-  return url === undefined ? undefined : read;
+  return image === undefined ? undefined : read;
 }

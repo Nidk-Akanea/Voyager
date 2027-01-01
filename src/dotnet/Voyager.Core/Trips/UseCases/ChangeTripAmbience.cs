@@ -16,8 +16,8 @@ public sealed class ChangeTripAmbience(ITripRepository trips, IGroupMembership g
     /// <param name="command">Which trip and its new ambience.</param>
     /// <param name="cancellationToken">Stops the work.</param>
     /// <returns>
-    /// The changed trip; or why it is refused: <see cref="TripsErrors.TripNotFound"/>, or what
-    /// <see cref="TripAmbience.Create"/> refuses.
+    /// The changed trip; or why it is refused: <see cref="TripsErrors.TripNotFound"/>,
+    /// <see cref="TripsErrors.PictureNotFound"/>, or what <c>TripAmbience.Create</c> refuses.
     /// </returns>
     public async Task<Result<Trip>> ExecuteAsync(Command command, CancellationToken cancellationToken)
     {
@@ -27,15 +27,18 @@ public sealed class ChangeTripAmbience(ITripRepository trips, IGroupMembership g
             return access;
         }
 
-        var ambience = TripAmbience.Create(command.Backdrop, command.Presence);
+        var ambience = command.Picture is { } picture
+            ? TripAmbience.Create(picture, command.Presence)
+            : TripAmbience.Create(command.Backdrop, command.Presence);
         if (ambience.IsFailure)
         {
             return Result.Failure<Trip>(ambience.Error);
         }
 
-        var changed = access.Value.WithAmbience(ambience.Value);
-        await trips.ChangeAmbienceAsync(command.Id, changed.Ambience, cancellationToken);
-        return await TripAccess.ReloadAsync(trips, command.Id, cancellationToken);
+        var changed = await trips.ChangeAmbienceAsync(command.Id, ambience.Value, cancellationToken);
+        return changed.IsFailure
+            ? Result.Failure<Trip>(changed.Error)
+            : await TripAccess.ReloadAsync(trips, command.Id, cancellationToken);
     }
 
     #endregion Public Methods
@@ -45,9 +48,10 @@ public sealed class ChangeTripAmbience(ITripRepository trips, IGroupMembership g
     /// <summary>Which trip to change, and its new ambience.</summary>
     /// <param name="Caller">The member who asks.</param>
     /// <param name="Id">The trip.</param>
-    /// <param name="Backdrop">The image behind the trip.</param>
+    /// <param name="Picture">The picture of the group behind the trip; null for an image of the collection.</param>
+    /// <param name="Backdrop">The image of the collection behind the trip; ignored with a picture.</param>
     /// <param name="Presence">How visible the image is, in percent.</param>
-    public sealed record Command(UserId Caller, TripId Id, Backdrop Backdrop, int Presence);
+    public sealed record Command(UserId Caller, TripId Id, TripPictureId? Picture, Backdrop Backdrop, int Presence);
 
     #endregion Types
 }

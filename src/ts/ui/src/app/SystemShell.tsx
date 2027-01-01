@@ -9,7 +9,6 @@ import {
   type ShownBackdrop,
 } from './ambience/ambienceContext';
 import { backgroundOf, createAmbienceTheme } from './ambience/ambienceTheme';
-import { backdropUrl } from './ambience/backdropCollection';
 import { useBackdropPalette } from './ambience/useBackdropPalette';
 import { ShellProviders } from './ShellProviders';
 import { useSystemDarkTheme } from './useSystemDarkTheme';
@@ -17,7 +16,7 @@ import { useSystemDarkTheme } from './useSystemDarkTheme';
 export function SystemShell({ locale, children }: { readonly locale: Locale; readonly children: ReactNode }) {
   const isDark = useSystemDarkTheme();
   const [ambience, setAmbience] = useState<Ambience>();
-  const read = useBackdropPalette(backdropUrl(ambience?.backdrop));
+  const read = useBackdropPalette(ambience?.image);
   const theme = useMemo(() => createAmbienceTheme(read?.palette.tint, isDark), [read, isDark]);
 
   const presence = ambience?.presence ?? 0;

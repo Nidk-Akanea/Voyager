@@ -25,7 +25,10 @@ internal sealed class ChangingTripRepository(InMemoryTripRepository inner) : ITr
     public Task ChangeAgreementThresholdAsync(TripId trip, int threshold, CancellationToken cancellationToken) =>
         inner.ChangeAgreementThresholdAsync(trip, threshold, cancellationToken);
 
-    public Task ChangeAmbienceAsync(TripId trip, TripAmbience ambience, CancellationToken cancellationToken) =>
+    public Task<Result<Unit>> ChangeAmbienceAsync(
+        TripId trip,
+        TripAmbience ambience,
+        CancellationToken cancellationToken) =>
         inner.ChangeAmbienceAsync(trip, ambience, cancellationToken);
 
     public Task DeleteAsync(TripId id, CancellationToken cancellationToken) => inner.DeleteAsync(id, cancellationToken);

@@ -6,17 +6,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { VoyagerClients } from '@voyager/grpc-client';
 
 import { dataUrl } from './dataUrl';
-import { FileNotReadableError } from './failures';
+import { failureMessageId, FileNotReadableError } from './failures';
 import { newId } from './newId';
-import { ImageRefusedError, prepareImage, type ImageRefusal } from './prepareImage';
+import { ImageRefusedError, prepareImage } from './prepareImage';
 import { PdfRefusedError, readPdf, type PdfRefusal } from './readPdf';
 
-const IMAGE_REFUSALS: Readonly<Record<ImageRefusal, string>> = {
-  'too-heavy': 'wishes-image-refused-too-heavy',
-  heic: 'wishes-image-refused-heic',
-  'not-accepted': 'wishes-image-refused-not-accepted',
-  unreadable: 'wishes-image-refused-unreadable',
-};
 const PDF_REFUSALS: Readonly<Record<PdfRefusal, string>> = {
   'too-heavy': 'wishes-refused-attachment-too-large',
   'not-a-pdf': 'wishes-refused-attachment-not-a-pdf',
@@ -80,7 +74,7 @@ function refusalMessageId(error: unknown): string {
   if (error instanceof PdfRefusedError) {
     return PDF_REFUSALS[error.refusal];
   }
-  return error instanceof ImageRefusedError ? IMAGE_REFUSALS[error.refusal] : 'wishes-refused-file-not-readable';
+  return error instanceof ImageRefusedError ? failureMessageId(error) : 'wishes-refused-file-not-readable';
 }
 
 /** Holds the files the user adds, prepared one after the other, until they are saved or given up. */

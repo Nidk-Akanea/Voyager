@@ -1,6 +1,8 @@
 // Reads the image behind a trip and what the app draws from it, once per image: the pixels are only needed for that.
+import type { BackdropImage } from './ambienceContext';
 import { computePalette, type BackdropPalette } from './backdropPalette';
 
+/** By the identifier of the image. */
 const known = new Map<string, Promise<BackdropPalette>>();
 
 async function read(url: string): Promise<BackdropPalette> {
@@ -19,15 +21,15 @@ async function read(url: string): Promise<BackdropPalette> {
 }
 
 /** Fails when the image cannot be read; asking again then tries again. */
-export function readBackdrop(url: string): Promise<BackdropPalette> {
-  const already = known.get(url);
+export function readBackdrop({ id, url }: BackdropImage): Promise<BackdropPalette> {
+  const already = known.get(id);
   if (already !== undefined) {
     return already;
   }
   const reading = read(url).catch((error: unknown) => {
-    known.delete(url);
+    known.delete(id);
     throw error;
   });
-  known.set(url, reading);
+  known.set(id, reading);
   return reading;
 }
