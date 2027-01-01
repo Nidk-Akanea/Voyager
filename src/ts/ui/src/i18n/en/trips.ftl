@@ -5,7 +5,6 @@ trips-cancel = Cancel
 trips-save = Save
 trips-change = Edit
 trips-delete = Delete
-trips-open = Open
 trips-back = Back to the trips
 trips-close = Close
 trips-unsent = What you entered was not sent. It will be lost if you close.
@@ -36,16 +35,42 @@ trips-travelers-delete-title = Delete { $name }?
 trips-travelers-delete-warning = This is final: this traveler will disappear from your travelers and from every trip they are in.
 trips-travelers-delete-trips = They will be taken out of these trips:
 
-trips-trips-title = Trips of the group
-trips-trips-none = The group has no trips yet.
-trips-trips-new-name = Name of the new trip
-trips-trips-create = Create the trip
+trips-trips-title = Your trips
 trips-trips-traveler-count =
     { $count ->
         [0] No traveler
         [one] 1 traveler
        *[other] { $count } travelers
     }
+
+trips-phases = Moments of the trips
+trips-phase-preparing = In preparation
+trips-phase-ready = Ready to leave
+trips-phase-done = Done
+trips-phase-trip-count =
+    { $count ->
+        [one] 1 trip
+       *[other] { $count } trips
+    }
+
+trips-poster-awaited-opinions =
+    { $count ->
+        [one] 1 wish awaits your opinion
+       *[other] { $count } wishes await your opinion
+    }
+
+trips-new = New trip
+trips-new-title = Where to?
+trips-new-name-hint = Name your trip
+trips-new-create = Create
+trips-new-picture = Your image
+trips-new-picture-choose = Your image…
+trips-new-picture-change = Change
+trips-new-picture-preparing = Preparing…
+trips-new-picture-hint = The group will see your image once the trip is created, without the date or the place of the photo.
+trips-new-picture-sending = The trip is created. Sending your image…
+trips-new-picture-not-sent = The trip is created, but your image is not behind it yet.
+trips-new-open-without-picture = Open without the image
 
 trips-stages = Stages of the trip
 trips-stage-draft = Draft

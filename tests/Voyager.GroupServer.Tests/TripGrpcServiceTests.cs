@@ -69,6 +69,59 @@ public sealed class TripGrpcServiceTests
     }
 
     [TestMethod]
+    public async Task CreateTrip_WithABackdrop_ReturnsATripWithIt()
+    {
+        using var server = new TripsServer();
+
+        var response = await server.Trips.CreateTripAsync(new CreateTripRequest
+        {
+            TripId = NewId(),
+            GroupId = DevelopmentGroup,
+            Name = "Tour of the Alps",
+            Backdrop = Backdrop.Mountain,
+        });
+
+        response.Trip.Ambience.Should().Be(new TripAmbience { Backdrop = Backdrop.Mountain, Presence = 60 });
+    }
+
+    [TestMethod]
+    public async Task CreateTrip_BackdropOfANewerApp_IsRefusedOnTheBackdropField()
+    {
+        using var server = new TripsServer();
+
+        var call = async () => await server.Trips.CreateTripAsync(new CreateTripRequest
+        {
+            TripId = NewId(),
+            GroupId = DevelopmentGroup,
+            Name = "Tour of the Alps",
+            Backdrop = (Backdrop)999,
+        });
+
+        await ShouldBeRefusedAsync(call, StatusCode.InvalidArgument, "BACKDROP_MALFORMED");
+    }
+
+    [TestMethod]
+    public async Task ListTrips_TripWithTravelersAndWishes_ReturnsWhatTheHomeShows()
+    {
+        using var server = new TripsServer();
+        var profile = await server.CreateProfileAsync();
+        var quiet = await server.CreateTripAsync();
+        var (awaited, _) = server.SeedWishOfSomeoneElse(DevelopmentGroup);
+
+        var response = await server.Trips.ListTripsAsync(new ListTripsRequest { GroupId = DevelopmentGroup });
+
+        response.Trips.Select(trip => trip.TripId).Should().Equal(quiet.TripId, awaited);
+        response.Travelers.Should().Equal(new TravelerSummary
+        {
+            TravelerId = profile.TravelerId,
+            Name = profile.Name,
+            Nickname = profile.Nickname,
+            AvatarFormat = profile.AvatarFormat,
+        });
+        response.AwaitedOpinions.Should().Equal(new Dictionary<string, int> { [awaited] = 1 });
+    }
+
+    [TestMethod]
     public async Task GetTrip_SeveralTravelers_ReturnsThemInFullInTheOrderOfTheTrip()
     {
         using var server = new TripsServer();

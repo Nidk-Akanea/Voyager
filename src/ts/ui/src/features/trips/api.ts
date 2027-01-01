@@ -7,9 +7,11 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import {
   AvatarFormat,
   TravelerDetailsSchema,
+  type Backdrop,
   type GetTripResponse,
   type Traveler,
   type TravelerDetails,
+  type TravelerSummary,
   type Trip,
 } from '@voyager/grpc-client';
 
@@ -46,8 +48,11 @@ export interface TravelerDraft {
 export type AvatarChange =
   { readonly kind: 'keep' } | { readonly kind: 'replace'; readonly content: Uint8Array } | { readonly kind: 'remove' };
 
+/** What is enough to draw a traveler: in full, or as the home knows them. */
+export type DrawnTraveler = Traveler | TravelerSummary;
+
 /** What the screens show of a traveler: their nickname when they have one, their name otherwise. */
-export function shownName(traveler: Traveler): string {
+export function shownName(traveler: DrawnTraveler): string {
   return traveler.nickname === '' ? traveler.name : traveler.nickname;
 }
 
@@ -119,7 +124,7 @@ export function useMyTravelers() {
  * again when the user changes it or its format changes. A new image of the same format put by another member shows at
  * the next start: the contract does not yet say when an avatar changed (backlog, "Avatars et performance").
  */
-export function useAvatar(traveler: Traveler) {
+export function useAvatar(traveler: DrawnTraveler) {
   const { clients } = useAppContext();
   return useQuery({
     queryKey: [...AVATAR_KEY, traveler.travelerId, traveler.avatarFormat],
@@ -149,12 +154,12 @@ export function useTripsOfTraveler(travelerId: string) {
   });
 }
 
-/** The trips of a group, in the order they were created. */
+/** The trips of a group, in the order they were created, with what the home shows of each. */
 export function useTrips(groupId: string) {
   const { clients } = useAppContext();
   return useQuery({
     queryKey: [...TRIPS_KEY, 'of-group', groupId],
-    queryFn: async ({ signal }) => (await clients.trips.listTrips({ groupId }, { signal })).trips,
+    queryFn: ({ signal }) => clients.trips.listTrips({ groupId }, { signal }),
   });
 }
 
@@ -234,8 +239,8 @@ export function useCreateTrip() {
   const { clients } = useAppContext();
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: ({ id, value }: Creation<{ groupId: string; name: string }>) =>
-      clients.trips.createTrip({ tripId: id, groupId: value.groupId, name: value.name }),
+    mutationFn: ({ id, value }: Creation<{ groupId: string; name: string; backdrop: Backdrop }>) =>
+      clients.trips.createTrip({ tripId: id, ...value }),
     onSettled: refresh,
   });
 }

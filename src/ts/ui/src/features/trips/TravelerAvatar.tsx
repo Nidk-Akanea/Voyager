@@ -1,14 +1,12 @@
 // The avatar of a traveler, or their initials when they have none (spec, the traveler, rule 3).
 import { Avatar } from '@fluentui/react-components';
 
-import type { Traveler } from '@voyager/grpc-client';
-
-import { shownName, useAvatar } from './api';
+import { shownName, useAvatar, type DrawnTraveler } from './api';
 
 export interface TravelerAvatarProps {
-  readonly traveler: Traveler;
+  readonly traveler: DrawnTraveler;
   /** In pixels; 40 by default. */
-  readonly size?: 24 | 40;
+  readonly size?: 24 | 28 | 40;
 }
 
 export function TravelerAvatar({ traveler, size = 40 }: TravelerAvatarProps) {

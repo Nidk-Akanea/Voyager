@@ -54,6 +54,24 @@ public sealed class WishBoardRepository(VoyagerDbContext database) : IWishBoardR
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyDictionary<TripId, int>> CountAwaitingOpinionAsync(
+        IReadOnlyCollection<TripId> trips,
+        UserId member,
+        CancellationToken cancellationToken)
+    {
+        var tripIds = trips.Select(trip => trip.Value).ToArray();
+        var statuses = WishBoard.AwaitingOpinions.ToArray();
+        var counts = await database.Wishes
+            .Where(row => tripIds.Contains(row.TripId)
+                && statuses.Contains(row.Status)
+                && !row.Opinions.Any(opinion => opinion.MemberId == member.Value))
+            .GroupBy(row => row.TripId)
+            .Select(ofTrip => new { TripId = ofTrip.Key, Count = ofTrip.Count() })
+            .ToListAsync(cancellationToken);
+        return counts.ToDictionary(row => new TripId(row.TripId), row => row.Count);
+    }
+
+    /// <inheritdoc />
     public Task<bool> GiveOpinionAsync(WishId wish, WishOpinion opinion, CancellationToken cancellationToken) =>
         _table.ChangeAsync(
             wish,

@@ -42,6 +42,8 @@ import {
   GET_CURRENT_SERVER_CHANNEL,
   GET_SERVERS_CHANNEL,
   GET_STARTUP_STATE_CHANNEL,
+  LIST_OPENED_TRIPS_CHANNEL,
+  MARK_TRIP_OPENED_CHANNEL,
   SAVE_ATTACHMENT_CHANNEL,
   SELECT_SERVER_CHANNEL,
   SET_UNSAVED_CHANGES_CHANNEL,
@@ -55,6 +57,7 @@ import { buildContentSecurityPolicy, findImportMapSource } from './contentSecuri
 import { describeError, errorCode } from './describeError';
 import { MAXIMUM_FILE_BYTES, prepareInterfaceModules } from './interfaceModules';
 import { configureLogging, desktopLog } from './logging';
+import { createOpenedTrips, type OpenedTrips } from './openedTrips';
 import { createAttachmentSaver, writeWholeFile } from './saveAttachment';
 import { denyAllPermissions, lockDownWebContents } from './security';
 import type { ServedPlugins } from './servedPlugins';
@@ -127,7 +130,8 @@ function shippedPluginsDirectory(): string {
 
 /**
  * The data of each group server on this machine, one folder per identifier: `<id>/plugins` holds the interface modules
- * downloaded from it (ADR-0018, decision 5). In development, under artifacts.
+ * downloaded from it (ADR-0018, decision 5), and `<id>/opened-trips.json` the trips opened here (openedTrips.ts). In
+ * development, under artifacts.
  */
 function serversDataDirectory(): string {
   return app.isPackaged
@@ -596,6 +600,31 @@ function start(): void {
       throw new Error('The app knows no such server.');
     }
   });
+
+  const openedTripsByServer = new Map(
+    servers.map(({ id }) => [
+      id,
+      createOpenedTrips({
+        file: join(serversDataDirectory(), id, 'opened-trips.json'),
+        log: {
+          warn: (message) => {
+            desktopLog.warn(`Server ${id}: ${message}`);
+          },
+        },
+      }),
+    ]),
+  );
+  /** The opened trips of the server of the view that asks: a view never reaches those of another server. */
+  const openedTripsOf = (event: IpcMainInvokeEvent): OpenedTrips => {
+    checkCaller(event, 'view');
+    const opened = openedTripsByServer.get(views?.serverOf(event.sender.id)?.id ?? '');
+    if (opened === undefined) {
+      throw new Error('Only the view of a server has opened trips.');
+    }
+    return opened;
+  };
+  ipcMain.handle(LIST_OPENED_TRIPS_CHANNEL, (event) => openedTripsOf(event).list());
+  ipcMain.handle(MARK_TRIP_OPENED_CHANNEL, (event, tripId: unknown) => openedTripsOf(event).markOpened(tripId));
 
   ipcMain.handle(SET_UNSAVED_CHANGES_CHANNEL, (event, hasUnsavedChanges: unknown): void => {
     checkCaller(event, 'view');

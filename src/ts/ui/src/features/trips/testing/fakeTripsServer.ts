@@ -10,17 +10,20 @@ import {
   ConnectError,
   GetMyAccountResponseSchema,
   GetTripResponseSchema,
+  ListTripsResponseSchema,
   TravelerSchema,
+  TravelerSummarySchema,
   TripSchema,
   type CalendarDate,
   type Traveler,
   type TravelerDetails,
+  type TravelerSummary,
   type Trip,
   type TripFileVolume,
   type VoyagerClients,
 } from '@voyager/grpc-client';
 
-import type { SaveAttachment } from '../../../app/appContext';
+import type { OpenedTrips, SaveAttachment } from '../../../app/appContext';
 import type { WindowClosing } from '../../../app/closeGuard';
 import { fakeMaps, type FakeMaps } from '../../maps/testing/fakeMaps';
 import { fakePictures, type StoredPicture } from './fakePictures';
@@ -63,6 +66,8 @@ export interface StoredTrip {
 export interface FakeTripsServer {
   readonly travelers: StoredTraveler[];
   readonly trips: StoredTrip[];
+  /** How many wishes await the opinion of the user, by trip; none unless the test says so. */
+  readonly awaitedOpinions: Record<string, number>;
   /** How many members the group has. */
   memberCount: number;
   /** What the files of any trip weigh; nothing said unless the test does. */
@@ -73,6 +78,10 @@ export interface FakeTripsServer {
   nextFailure?: ConnectError;
   loseNextAnswer?: boolean;
   readonly clients: VoyagerClients;
+  /** The identifiers of the trips opened on the computer, the last one first. */
+  openedTripIds: string[];
+  /** Keeps them, as the desktop app does. */
+  readonly openedTrips: OpenedTrips;
   /** Saves an attached file on the computer, as the desktop app does. */
   readonly saveAttachment: Mock<SaveAttachment>;
   /** The closing of the window, as the desktop app holds it. */
@@ -90,6 +99,11 @@ function travelerMessage(traveler: StoredTraveler): Traveler {
     description: traveler.description,
     avatarFormat: traveler.avatar === undefined ? AvatarFormat.UNSPECIFIED : AvatarFormat.PNG,
   });
+}
+
+function summaryMessage(traveler: StoredTraveler): TravelerSummary {
+  const { travelerId, name, nickname, avatarFormat } = travelerMessage(traveler);
+  return create(TravelerSummarySchema, { travelerId, name, nickname, avatarFormat });
 }
 
 function thresholdOf(trip: StoredTrip): number {
@@ -139,10 +153,19 @@ export function fakeTripsServer(): FakeTripsServer {
   const server: FakeTripsServer = {
     travelers: [],
     trips: [],
+    awaitedOpinions: {},
     memberCount: 5,
     wishes: [],
     maps: fakeMaps(),
     clients: undefined as unknown as VoyagerClients,
+    openedTripIds: [],
+    openedTrips: {
+      list: () => Promise.resolve(server.openedTripIds),
+      markOpened: (tripId) => {
+        server.openedTripIds = [tripId, ...server.openedTripIds.filter((other) => other !== tripId)];
+        return Promise.resolve();
+      },
+    },
     saveAttachment: vi.fn<SaveAttachment>().mockResolvedValue('saved'),
     windowClosing: fakeWindowClosing(),
   };
@@ -285,7 +308,7 @@ export function fakeTripsServer(): FakeTripsServer {
       },
     ),
     trips: {
-      createTrip: answer((request: { tripId: string; name: string }) => {
+      createTrip: answer((request: { tripId: string; name: string; backdrop: Backdrop }) => {
         const existing = server.trips.find((candidate) => candidate.id === request.tripId);
         if (existing !== undefined) {
           if (existing.name !== request.name.trim()) {
@@ -298,12 +321,20 @@ export function fakeTripsServer(): FakeTripsServer {
           id: request.tripId,
           name: checkName(request.name),
           createdByMe: true,
+          ambience: { backdrop: request.backdrop, presence: 60 },
           travelerIds: profile === undefined ? [] : [profile.id],
         };
         server.trips.push(trip);
         return { trip: tripMessage(trip) };
       }),
-      listTrips: answer(() => ({ trips: server.trips.map(tripMessage) })),
+      listTrips: answer(() => {
+        const inATrip = new Set(server.trips.flatMap((trip) => trip.travelerIds));
+        return create(ListTripsResponseSchema, {
+          trips: server.trips.map(tripMessage),
+          travelers: server.travelers.filter(({ id }) => inATrip.has(id)).map(summaryMessage),
+          awaitedOpinions: server.awaitedOpinions,
+        });
+      }),
       getTrip: answer((request: { tripId: string }) => {
         const trip = findTrip(request.tripId);
         return create(GetTripResponseSchema, {

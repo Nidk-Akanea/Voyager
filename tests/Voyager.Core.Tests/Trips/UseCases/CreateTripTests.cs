@@ -69,10 +69,10 @@ public sealed class CreateTripTests
         var id = TripId.New();
         await Execute(_world.Me, id, _world.Group, "Summer in Brittany");
 
-        var list = await new ListTrips(_world.Trips, _world.Groups)
+        var list = await new ListTrips(_world.Trips, _world.Travelers, _world.Wishes, _world.Groups)
             .ExecuteAsync(new ListTrips.Command(_world.MemberB, _world.Group), CancellationToken.None);
 
-        list.ShouldSucceed().Select(trip => trip.Id).Should().Equal(id);
+        list.ShouldSucceed().Trips.Select(trip => trip.Id).Should().Equal(id);
     }
 
     [TestMethod]
@@ -159,6 +159,46 @@ public sealed class CreateTripTests
     }
 
     [TestMethod]
+    public async Task ExecuteAsync_NoBackdrop_HasTheAmbienceOfANewTrip()
+    {
+        var result = await Execute(_world.Me, TripId.New(), _world.Group, "Summer in Brittany");
+
+        result.ShouldSucceed().Ambience.Should().Be(TripAmbience.Default);
+    }
+
+    [TestMethod]
+    public async Task ExecuteAsync_BackdropOfTheCollection_IsBehindTheTripWithTheUsualPresence()
+    {
+        var id = TripId.New();
+
+        await Execute(_world.Me, id, _world.Group, "Tour of the Alps", Backdrop.Mountain);
+
+        var ambience = _world.Trips.Find(id)!.Ambience;
+        ambience.Backdrop.Should().Be(Backdrop.Mountain);
+        ambience.Presence.Should().Be(TripAmbience.DEFAULT_PRESENCE);
+    }
+
+    [TestMethod]
+    public async Task ExecuteAsync_BackdropThatIsNotInTheCollection_IsRefusedAndNothingIsKept()
+    {
+        var result = await Execute(_world.Me, TripId.New(), _world.Group, "Tour of the Alps", default(Backdrop));
+
+        result.ShouldFailWith(TripsErrors.Invalid(TripsErrors.BACKDROP_FIELD, TripsErrors.MALFORMED));
+        _world.Trips.All.Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public async Task ExecuteAsync_SameIdentifierWithAnotherBackdrop_IsRefusedAsIdAlreadyUsed()
+    {
+        var id = TripId.New();
+        await Execute(_world.Me, id, _world.Group, "Tour of the Alps");
+
+        var second = await Execute(_world.Me, id, _world.Group, "Tour of the Alps", Backdrop.Mountain);
+
+        second.ShouldFailWith(TripsErrors.IdAlreadyUsed);
+    }
+
+    [TestMethod]
     public async Task ExecuteAsync_SameIdentifierAndNameFromAnotherCreator_IsRefusedAsIdAlreadyUsed()
     {
         var id = TripId.New();
@@ -199,9 +239,9 @@ public sealed class CreateTripTests
 
     #region Private Methods
 
-    private Task<Result<Trip>> Execute(UserId caller, TripId id, GroupId group, string? name) =>
+    private Task<Result<Trip>> Execute(UserId caller, TripId id, GroupId group, string? name, Backdrop? backdrop = null) =>
         new CreateTrip(_world.Trips, _world.Travelers, _world.Groups)
-            .ExecuteAsync(new CreateTrip.Command(caller, id, group, name), CancellationToken.None);
+            .ExecuteAsync(new CreateTrip.Command(caller, id, group, name, backdrop), CancellationToken.None);
 
     #endregion Private Methods
 }

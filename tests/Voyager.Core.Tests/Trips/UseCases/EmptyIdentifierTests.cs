@@ -38,7 +38,7 @@ public sealed class EmptyIdentifierTests
     public async Task CreateTrip_EmptyIdentifier_IsRefused()
     {
         var result = await new CreateTrip(_world.Trips, _world.Travelers, _world.Groups).ExecuteAsync(
-            new CreateTrip.Command(_world.Me, new TripId(Guid.Empty), _world.Group, "Été en Bretagne"),
+            new CreateTrip.Command(_world.Me, new TripId(Guid.Empty), _world.Group, "Été en Bretagne", Backdrop: null),
             CancellationToken.None);
 
         result.ShouldFailWith(_expected);

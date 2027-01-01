@@ -13,7 +13,8 @@ option csharp_namespace = "Voyager.Contracts.Trips.V1";
 // - INVALID_ARGUMENT for a field that is refused, with its field in the metadata "field": NAME_REQUIRED, NAME_TOO_LONG,
 //   NICKNAME_TOO_LONG, DESCRIPTION_TOO_LONG, BIRTH_DATE_IN_THE_FUTURE, BIRTH_DATE_MALFORMED (not a full, existing
 //   date), AVATAR_NOT_AN_IMAGE, AVATAR_TOO_LARGE, AGREEMENT_THRESHOLD_OUT_OF_RANGE,
-//   BACKDROP_MALFORMED (not an image of the collection, or none given), BACKDROP_PRESENCE_OUT_OF_RANGE, ID_REQUIRED,
+//   BACKDROP_MALFORMED (not an image of the collection, or none given, except to create a trip),
+//   BACKDROP_PRESENCE_OUT_OF_RANGE, ID_REQUIRED,
 //   ID_MALFORMED (an identifier to create that is not a UUID written with hyphens; an identifier that names something is
 //   just not found);
 // - NOT_FOUND: TRIP_NOT_FOUND (also for a trip of a group the caller is not in), TRAVELER_NOT_FOUND (also for a traveler
@@ -54,7 +55,7 @@ service TravelerService {
 service TripService {
   // Creates a trip in a group of the caller. The caller is its creator and, with a profile, its first traveler.
   rpc CreateTrip(CreateTripRequest) returns (CreateTripResponse);
-  // Lists the trips of a group of the caller, in the order they were created.
+  // Lists the trips of a group of the caller, in the order they were created, with what the home shows of each.
   rpc ListTrips(ListTripsRequest) returns (ListTripsResponse);
   // Returns a trip with its travelers in full, as every member of its group sees them. Without their avatars.
   rpc GetTrip(GetTripRequest) returns (GetTripResponse);
@@ -92,6 +93,18 @@ message Traveler {
   // Format of the avatar, to ask with TravelerService.GetTravelerAvatar. AVATAR_FORMAT_UNSPECIFIED when there is none:
   // the screens show the initials.
   AvatarFormat avatar_format = 8;
+}
+
+// A traveler as the home shows them: an avatar. Nothing more is sent: the rest is read with their trip.
+message TravelerSummary {
+  // Identifier of the traveler, a UUID.
+  string traveler_id = 1;
+  // As in Traveler.
+  string name = 2;
+  // As in Traveler.
+  string nickname = 3;
+  // As in Traveler.
+  AvatarFormat avatar_format = 4;
 }
 
 // Format of an avatar, recognized by what the file holds.
@@ -154,7 +167,7 @@ message TripAmbience {
 // The images delivered with Voyager to go behind a trip: the app holds the pictures. An app that does not know one shows a
 // plain background.
 enum Backdrop {
-  // Never sent by the server; refused in a request.
+  // Never sent by the server; refused in a request, except to create a trip, where it gives the sea.
   BACKDROP_UNSPECIFIED = 0;
   // The sea in the daytime: the image of a new trip.
   BACKDROP_SEA = 1;
@@ -275,6 +288,8 @@ message CreateTripRequest {
   string group_id = 2;
   // Name, as typed.
   string name = 3;
+  // The image of the collection behind the trip. Not set when the user chose none: the sea.
+  Backdrop backdrop = 4;
 }
 
 // Response of TripService.CreateTrip.
@@ -293,6 +308,11 @@ message ListTripsRequest {
 message ListTripsResponse {
   // The trips of the group, in the order they were created.
   repeated Trip trips = 1;
+  // Their travelers, once each, in no order of their own (see Trip.traveler_ids).
+  repeated TravelerSummary travelers = 2;
+  // How many wishes of a trip await the opinion of the caller: those new or to work on that have none of theirs. By
+  // identifier of trip; a trip without any is left out.
+  map<string, int32> awaited_opinions = 3;
 }
 
 // Request of TripService.GetTrip.

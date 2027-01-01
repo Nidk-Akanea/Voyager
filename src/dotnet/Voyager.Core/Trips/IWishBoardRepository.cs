@@ -34,6 +34,19 @@ public interface IWishBoardRepository
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// Counts the wishes that await the opinion of a member: those whose status awaits opinions
+    /// (<see cref="WishBoard.AwaitingOpinions"/>) and that have none of this member.
+    /// </summary>
+    /// <param name="trips">The trips.</param>
+    /// <param name="member">The member.</param>
+    /// <param name="cancellationToken">Stops the reading.</param>
+    /// <returns>How many for each trip; a trip without any is left out.</returns>
+    Task<IReadOnlyDictionary<TripId, int>> CountAwaitingOpinionAsync(
+        IReadOnlyCollection<TripId> trips,
+        UserId member,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Keeps the opinion of a member on a wish, in place of the one they had, as a single change that checks again that
     /// it is allowed (<see cref="WishBoard.Allows"/>). The opinions of the others do not change.
     /// </summary>

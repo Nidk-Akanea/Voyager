@@ -1,7 +1,7 @@
 // The ambience of a trip as the contract gives it (trips.proto, TripAmbience), and the image of it the window shows.
 import { useMemo } from 'react';
 
-import { Backdrop, WishImageSize, type TripAmbience } from '@voyager/grpc-client';
+import { WishImageSize, type Backdrop, type TripAmbience } from '@voyager/grpc-client';
 
 import type { Ambience } from '../../app/ambience/ambienceContext';
 import { collectionImage } from '../../app/ambience/backdropCollection';
@@ -13,11 +13,6 @@ export type AmbienceChoice = Pick<TripAmbience, 'backdrop' | 'pictureId' | 'pres
 /** An image of the collection. */
 export function collectionChoice(backdrop: Backdrop): Omit<AmbienceChoice, 'presence'> {
   return { backdrop, pictureId: '' };
-}
-
-/** A picture of the group; the server then decides on the image of the collection that replaces it, if it is removed. */
-export function pictureChoice(pictureId: string): Omit<AmbienceChoice, 'presence'> {
-  return { backdrop: Backdrop.UNSPECIFIED, pictureId };
 }
 
 export function isSameChoice(one: AmbienceChoice, other: AmbienceChoice | undefined): boolean {

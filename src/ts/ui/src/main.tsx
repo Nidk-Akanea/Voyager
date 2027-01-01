@@ -2,6 +2,7 @@
 import { createRoot } from 'react-dom/client';
 
 import './app/bridge';
+import { HOME_AMBIENCE } from './app/ambience/homeAmbience';
 import { AppShell } from './app/AppShell';
 import { ServerGate } from './app/ServerGate';
 import { StartupScreen } from './app/StartupScreen';
@@ -43,7 +44,7 @@ function start(): void {
   }
 
   root.render(
-    <SystemShell locale={locale}>
+    <SystemShell locale={locale} defaultAmbience={HOME_AMBIENCE}>
       <WindowFrame>
         <ServerGate bridge={window.voyager} locale={locale}>
           <AppShell />

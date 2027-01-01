@@ -8,6 +8,7 @@ import { createServerClients, type VoyagerClients } from '@voyager/grpc-client';
 
 import type { Locale } from '../i18n/localization';
 import { AppProviders } from './AppProviders';
+import { useOnBackdropClass } from './ambience/onBackdrop';
 import type { ServerBridge } from './bridge';
 import { ServerConnection } from './ServerConnection';
 import { ServerSelector } from './ServerSelector';
@@ -39,6 +40,7 @@ export interface ServerGateProps {
  */
 export function ServerGate({ bridge, locale, createClients = createServerClients, children }: ServerGateProps) {
   const styles = useStyles();
+  const onBackdrop = useOnBackdropClass();
   const { l10n } = useLocalization();
   const known = useServers(bridge);
   const server = known?.current;
@@ -47,7 +49,7 @@ export function ServerGate({ bridge, locale, createClients = createServerClients
   if (known === undefined) {
     return (
       <main className={styles.page}>
-        <Spinner label={l10n.getString('app-starting')} />
+        <Spinner className={onBackdrop} label={l10n.getString('app-starting')} />
       </main>
     );
   }
@@ -70,6 +72,7 @@ export function ServerGate({ bridge, locale, createClients = createServerClients
       appVersion={known.appVersion}
       clients={clients}
       saveAttachment={bridge.saveAttachment}
+      openedTrips={bridge.openedTrips}
       windowClosing={bridge.windowClosing}
     >
       <ServerSelector servers={known.servers} current={server} bridge={bridge} />

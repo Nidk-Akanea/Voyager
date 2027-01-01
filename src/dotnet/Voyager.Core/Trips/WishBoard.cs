@@ -14,6 +14,11 @@ public static class WishBoard
     /// </summary>
     public const int MAXIMUM_MUST_HAVES = 3;
 
+    /// <summary>
+    /// The statuses of the wishes the group has not decided on: those a member without an opinion is awaited on.
+    /// </summary>
+    public static readonly IReadOnlyList<WishStatus> AwaitingOpinions = [WishStatus.New, WishStatus.ToWorkOn];
+
     private static readonly WishStatus[] _columns =
         [WishStatus.New, WishStatus.ToWorkOn, WishStatus.Selected, WishStatus.Rejected];
 

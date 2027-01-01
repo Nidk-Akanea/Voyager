@@ -80,6 +80,25 @@ describe('useWindowAmbience', () => {
     expect(buttonColor()).toBe(USUAL_BUTTON);
   });
 
+  it('shows the ambience of the window while the screen has none', async () => {
+    const window = (ambience: Ambience | undefined) => (
+      <SystemShell locale="fr" defaultAmbience={{ image: CITY, presence: 100 }}>
+        <WindowFrame>
+          <Screen ambience={ambience} />
+        </WindowFrame>
+      </SystemShell>
+    );
+    const imageFile = () => screen.queryByTestId('window-backdrop')?.style.backgroundImage;
+    const { rerender } = render(window(undefined));
+    await expect.poll(imageFile).toContain('city.webp');
+
+    rerender(window({ image: MOUNTAIN, presence: 50 }));
+    await expect.poll(imageFile).toContain('mountain.webp');
+
+    rerender(window(undefined));
+    await expect.poll(imageFile).toContain('city.webp');
+  });
+
   it('keeps the image on screen until the next one is ready', async () => {
     const { rerender } = render(page({ image: MOUNTAIN, presence: 50 }));
     await screen.findByTestId('window-backdrop');

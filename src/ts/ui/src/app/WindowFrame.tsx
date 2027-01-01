@@ -65,6 +65,8 @@ const useStyles = makeStyles({
     flexGrow: 1,
     minHeight: 0,
     overflowY: 'auto',
+    // The image goes on behind the bar.
+    scrollbarColor: `${tokens.colorNeutralStrokeAccessible} transparent`,
   },
 });
 

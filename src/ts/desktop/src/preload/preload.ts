@@ -12,6 +12,8 @@ import {
   GET_CURRENT_SERVER_CHANNEL,
   GET_SERVERS_CHANNEL,
   GET_STARTUP_STATE_CHANNEL,
+  LIST_OPENED_TRIPS_CHANNEL,
+  MARK_TRIP_OPENED_CHANNEL,
   SAVE_ATTACHMENT_CHANNEL,
   SELECT_SERVER_CHANNEL,
   SET_UNSAVED_CHANGES_CHANNEL,
@@ -26,6 +28,10 @@ contextBridge.exposeInMainWorld('voyager', {
   selectServer: (serverId: string) => ipcRenderer.invoke(SELECT_SERVER_CHANNEL, serverId) as Promise<void>,
   saveAttachment: (wishId: string, attachmentId: string) =>
     ipcRenderer.invoke(SAVE_ATTACHMENT_CHANNEL, wishId, attachmentId) as Promise<AttachmentSaving>,
+  openedTrips: {
+    list: () => ipcRenderer.invoke(LIST_OPENED_TRIPS_CHANNEL) as Promise<readonly string[]>,
+    markOpened: (tripId: string) => ipcRenderer.invoke(MARK_TRIP_OPENED_CHANNEL, tripId) as Promise<void>,
+  },
   windowClosing: {
     setUnsavedChanges: (hasUnsavedChanges: boolean) => {
       void ipcRenderer.invoke(SET_UNSAVED_CHANGES_CHANNEL, hasUnsavedChanges);

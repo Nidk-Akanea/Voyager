@@ -29,8 +29,8 @@ export const SetAmbienceContext = createContext<(ambience: Ambience | undefined)
 export const ShownBackdropContext = createContext<ShownBackdrop | undefined>(undefined);
 
 /**
- * Gives the window an ambience for as long as the screen is there; undefined for the plain look of Voyager. The image must
- * be the same object from one rendering to the next.
+ * Gives the window an ambience for as long as the screen is there; undefined for the one the window has by itself. The
+ * image must be the same object from one rendering to the next.
  */
 export function useWindowAmbience(ambience: Ambience | undefined): void {
   const setAmbience = useContext(SetAmbienceContext);

@@ -127,7 +127,8 @@ public sealed partial class TripGrpcService(
             caller,
             new TripId(TripsMessages.NewId(request.TripId)),
             TripsMessages.Group(request.GroupId),
-            request.Name);
+            request.Name,
+            request.Backdrop == WireBackdrop.Unspecified ? null : TripsMessages.ToCore(request.Backdrop));
 
         var trip = Refusal.ValueOrThrow(await createTrip.ExecuteAsync(command, context.CancellationToken));
         LogTripCreated(logger, trip.Id.Value, trip.GroupId.Value);
@@ -159,10 +160,16 @@ public sealed partial class TripGrpcService(
     {
         var caller = Caller.Of(context);
         var command = new ListTrips.Command(caller, TripsMessages.Group(request.GroupId));
-        var trips = Refusal.ValueOrThrow(await listTrips.ExecuteAsync(command, context.CancellationToken));
+        var view = Refusal.ValueOrThrow(await listTrips.ExecuteAsync(command, context.CancellationToken));
 
         var response = new ListTripsResponse();
-        response.Trips.AddRange(trips.Select(trip => TripsMessages.ToMessage(trip, caller)));
+        response.Trips.AddRange(view.Trips.Select(trip => TripsMessages.ToMessage(trip, caller)));
+        response.Travelers.AddRange(view.Travelers.Select(TripsMessages.ToSummary));
+        foreach (var (trip, count) in view.AwaitedOpinions)
+        {
+            response.AwaitedOpinions.Add(TripsMessages.ToText(trip.Value), count);
+        }
+
         return response;
     }
 

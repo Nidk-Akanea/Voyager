@@ -20,7 +20,7 @@ public sealed class TripTests
         var group = GroupId.New();
         var creator = UserId.New();
 
-        var trip = Trip.Create(id, group, creator, "Summer in Brittany", creatorTraveler: null).ShouldSucceed();
+        var trip = Trip.Create(id, group, creator, "Summer in Brittany", creatorTraveler: null, backdrop: null).ShouldSucceed();
 
         trip.Id.Should().Be(id);
         trip.GroupId.Should().Be(group);
@@ -326,7 +326,7 @@ public sealed class TripTests
     #region Private Methods
 
     private static Result<Trip> Create(string? name, TravelerId? creatorTraveler = null) =>
-        Trip.Create(TripId.New(), GroupId.New(), UserId.New(), name, creatorTraveler);
+        Trip.Create(TripId.New(), GroupId.New(), UserId.New(), name, creatorTraveler, backdrop: null);
 
     #endregion Private Methods
 }
