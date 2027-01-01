@@ -10,6 +10,7 @@ import { fakeTripsServer, refusal, type FakeTripsServer } from './testing/fakeTr
 import { opinion, storedWish, type StoredWish } from './testing/fakeWishes';
 import { renderTrips } from './testing/renderTrips';
 import { said } from './testing/said';
+import { showRejectedWishes } from './testing/showRejectedWishes';
 import { WishesTab } from './testing/WishesTab';
 
 const TRIP_ID = 't1';
@@ -36,6 +37,9 @@ async function card(): Promise<HTMLElement> {
 /** Shows the wishes, and opens the questions of the kayak. */
 async function openQuestions(server: FakeTripsServer, button = /^(Poser une question|Questions)/) {
   renderTrips(server, <WishesTab tripId={TRIP_ID} />);
+  if (server.wishes[0]?.status === WishStatus.REJECTED) {
+    await showRejectedWishes();
+  }
   await userEvent.click(within(await card()).getByRole('button', { name: said(button) }));
   return within(await screen.findByRole('dialog', { name: said('Questions sur « Kayak »') }));
 }

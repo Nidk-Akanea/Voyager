@@ -1,6 +1,10 @@
 // Where the group stands about a wish and what its members think of it, as the screens say it: the server decides the
 // order, the score and what is allowed (spec docs/specs/projet-tableau-et-avis-des-envies.md).
+import type { FluentIcon } from '@fluentui/react-icons';
+
 import { WishOpinionLevel, WishStatus, type Wish, type WishOpinion } from '@voyager/grpc-client';
+
+import { NewWishIcon, RejectedIcon, SelectedIcon, ToWorkOnIcon } from '../../components/icons';
 
 const STATUS_MESSAGES: ReadonlyMap<WishStatus, string> = new Map([
   [WishStatus.NEW, 'wishes-status-new'],
@@ -13,6 +17,14 @@ const STATUS_MESSAGES: ReadonlyMap<WishStatus, string> = new Map([
 export function statusMessageId(status: WishStatus): string {
   return STATUS_MESSAGES.get(status) ?? 'wishes-status-other';
 }
+
+/** How a column of the board shows: its icon and its name, that of several wishes. */
+export const COLUMN_LOOKS: ReadonlyMap<WishStatus, { readonly Icon: FluentIcon; readonly nameId: string }> = new Map([
+  [WishStatus.NEW, { Icon: NewWishIcon, nameId: 'wishes-column-new' }],
+  [WishStatus.TO_WORK_ON, { Icon: ToWorkOnIcon, nameId: 'wishes-column-to-work-on' }],
+  [WishStatus.SELECTED, { Icon: SelectedIcon, nameId: 'wishes-column-selected' }],
+  [WishStatus.REJECTED, { Icon: RejectedIcon, nameId: 'wishes-column-rejected' }],
+]);
 
 /** What the screens say of an opinion: its name, and the question they ask when a member chooses it. */
 const LEVEL_MESSAGES: ReadonlyMap<WishOpinionLevel, { readonly name: string; readonly question: string }> = new Map([

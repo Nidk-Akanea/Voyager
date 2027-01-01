@@ -13,6 +13,7 @@ import { opinion, storedWish, type StoredWish } from './testing/fakeWishes';
 import { openTripSettings } from './testing/openTripPanel';
 import { renderTrips } from './testing/renderTrips';
 import { said } from './testing/said';
+import { showRejectedWishes } from './testing/showRejectedWishes';
 import { WishesTab } from './testing/WishesTab';
 import { TripDetails } from './TripDetails';
 
@@ -56,9 +57,9 @@ function shownIn(name: string): (string | null)[] {
   return [...column(name).querySelectorAll('li[aria-label]')].map((item) => item.getAttribute('aria-label'));
 }
 
-/** Every wish shown, column after column. */
+/** Every wish shown, column after column, but the rejected ones. */
 function shown(): (string | null)[] {
-  return ['Nouvelle', 'À travailler', 'Retenue', 'Refusée'].flatMap(shownIn);
+  return ['Nouvelles', 'À travailler', 'Retenues'].flatMap(shownIn);
 }
 
 /** Opens the opinion of the user on a wish, and chooses one. */
@@ -125,10 +126,11 @@ async function settle() {
 }
 
 describe('TripWishes', () => {
-  it('says when the trip has no wish yet, then shows the one noted, to classify, with its author', async () => {
+  it('only asks for a wish when the trip has none, then shows the one noted, to classify, with its author', async () => {
     const server = serverWithWishes();
     renderTrips(server, <WishesTab tripId={TRIP_ID} />);
-    expect(await screen.findByText('Aucune envie pour l’instant.')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'De quoi avez-vous envie ?' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Nouvelles' })).toBeNull();
 
     const text = screen.getByRole<HTMLInputElement>('textbox', { name: 'Nouvelle envie' });
     await userEvent.type(text, 'Golfe du Morbihan{Enter}');
@@ -136,11 +138,161 @@ describe('TripWishes', () => {
     const noted = await screen.findByRole('listitem', { name: 'Golfe du Morbihan' });
     expect(within(noted).getByText('À classer')).toBeTruthy();
     expect(within(noted).getByText(/^Score.*0.*aucun avis$/)).toBeTruthy();
-    expect(shownIn('Nouvelle')).toEqual(['Golfe du Morbihan']);
+    expect(shownIn('Nouvelles')).toEqual(['Golfe du Morbihan']);
     expect(within(noted).getByText(/Notée par vous/)).toBeTruthy();
     // Ready for the next one.
     await expect.poll(() => text.value).toBe('');
     expect(document.activeElement).toBe(text);
+  });
+
+  it('notes a wish with the type chosen from the list, asks for it, then starts again without a type', async () => {
+    const server = serverWithWishes(nature());
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
+    const text = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Nouvelle envie' });
+    await userEvent.type(text, 'Donnant');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Choisir le type de l’envie' }));
+    expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual([
+      'Un lieu',
+      'Une activité',
+      'Un moment',
+      'Un hébergement',
+      'Un transport',
+      'Un thème',
+    ]);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Un lieu' }));
+
+    // What was written stays, and the keyboard is back there.
+    expect(text.value).toBe('Donnant');
+    expect(text.placeholder).toBe('Quel lieu ?');
+    await expect.poll(() => document.activeElement).toBe(text);
+    await userEvent.click(screen.getByRole('button', { name: 'Noter' }));
+
+    expect(within(await screen.findByRole('listitem', { name: 'Donnant' })).getByText('Lieu')).toBeTruthy();
+    await expect.poll(() => text.value).toBe('');
+    expect(text.placeholder).toBe('De quoi avez-vous envie ?');
+    expect(screen.queryByRole('button', { name: 'Un lieu' })).toBeNull();
+    expect(document.activeElement).toBe(text);
+  });
+
+  it('changes the type of the wish being noted, or takes it away', async () => {
+    const server = serverWithWishes(nature());
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Choisir le type de l’envie' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Un lieu' }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Un lieu' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Une activité' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Une activité' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Sans type' }));
+
+    expect(await screen.findByRole('button', { name: 'Choisir le type de l’envie' })).toBeTruthy();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Nouvelle envie' }), 'Voile{Enter}');
+    expect(within(await screen.findByRole('listitem', { name: 'Voile' })).getByText('À classer')).toBeTruthy();
+  });
+
+  it('notes the first wish of a trip from a shortcut, then shows the board', async () => {
+    const server = serverWithWishes();
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Une activité', pressed: false }));
+    await userEvent.keyboard('Kayak{Enter}');
+
+    expect(within(await screen.findByRole('listitem', { name: 'Kayak' })).getByText('Activité')).toBeTruthy();
+    expect(shownIn('Nouvelles')).toEqual(['Kayak']);
+    expect(screen.queryByRole('heading', { name: 'De quoi avez-vous envie ?' })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Nouvelle envie' }));
+  });
+
+  it('keeps the text and the type of a wish that could not be noted', async () => {
+    const server = serverWithWishes(nature());
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Choisir le type de l’envie' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Une activité' }));
+    const text = screen.getByRole<HTMLInputElement>('textbox', { name: 'Nouvelle envie' });
+    await userEvent.type(text, 'Kayak');
+
+    server.nextFailure = refusal(Code.Unavailable, 'DATABASE_UNAVAILABLE');
+    await userEvent.keyboard('{Enter}');
+    expect(await screen.findByText(/Le serveur ne répond pas/)).toBeTruthy();
+    expect(text.value).toBe('Kayak');
+    expect(screen.getByRole('button', { name: 'Une activité' })).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Noter' }));
+    expect(within(await screen.findByRole('listitem', { name: 'Kayak' })).getByText('Activité')).toBeTruthy();
+    expect(server.wishes).toHaveLength(2);
+  });
+
+  it('keeps what is being noted while a board that could never be read is read again', async () => {
+    const server = serverWithWishes();
+    vi.mocked(server.clients.wishBoard.getWishBoard).mockRejectedValue(
+      refusal(Code.Unavailable, 'DATABASE_UNAVAILABLE'),
+    );
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Choisir le type de l’envie' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Une activité' }));
+    const text = screen.getByRole<HTMLInputElement>('textbox', { name: 'Nouvelle envie' });
+
+    server.nextFailure = refusal(Code.Unavailable, 'DATABASE_UNAVAILABLE');
+    await userEvent.type(text, 'Kayak{Enter}');
+    await expect.poll(() => server.clients.wishBoard.getWishBoard).toHaveBeenCalledTimes(2);
+    await settle();
+
+    expect(screen.getByRole('textbox', { name: 'Nouvelle envie' })).toBe(text);
+    expect(text.value).toBe('Kayak');
+    expect(screen.getByRole('button', { name: 'Une activité' })).toBeTruthy();
+  });
+
+  it('does not send the keyboard to the rejected wishes when a wish leaves the board for another reason', async () => {
+    renderTrips(
+      serverWithWishes(
+        gulf(),
+        kayak({ destinationId: 'w-gulf' }),
+        wish('w1', 'Voile', { kind: WishKind.ACTIVITY, destinationId: 'w-gulf', status: WishStatus.REJECTED }),
+      ),
+      <WishesTab tripId={TRIP_ID} />,
+    );
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Montrer' }), 'Golfe du Morbihan');
+
+    await choose('Kayak', 'Détacher de son lieu');
+
+    await expect.poll(shown).toEqual(['Golfe du Morbihan']);
+    await settle();
+    expect(document.activeElement).not.toBe(screen.getByRole('button', { name: '1 envie refusée' }));
+  });
+
+  it('shows where to drop a wish to reject it only while it can be', async () => {
+    const server = serverWithWishes(kayak(), wish('w1', 'Voile', { status: WishStatus.TO_WORK_ON }));
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
+    await screen.findByRole('listitem', { name: 'Voile' });
+    const dataTransfer = { clearData: () => undefined, setData: () => undefined };
+
+    fireEvent.dragStart(cardOf('Kayak'), { dataTransfer });
+    expect(screen.queryByRole('region', { name: 'Refusées' })).toBeNull();
+    fireEvent.dragEnd(cardOf('Kayak'), { dataTransfer });
+
+    fireEvent.dragStart(cardOf('Voile'), { dataTransfer });
+    expect(within(column('Refusées')).getByText('Déposer ici pour refuser l’envie')).toBeTruthy();
+    fireEvent.dragEnd(cardOf('Voile'), { dataTransfer });
+    expect(screen.queryByRole('region', { name: 'Refusées' })).toBeNull();
+
+    expect(drag('Voile', 'Refusées').accepted).toBe(true);
+    // Out of sight now: the keyboard goes to what shows it.
+    const button = await screen.findByRole('button', { name: '1 envie refusée' });
+    await expect.poll(() => document.activeElement).toBe(button);
+    expect(screen.queryByRole('region', { name: 'Refusées' })).toBeNull();
+  });
+
+  it('puts a rejected wish back to work, and hides the rejected ones again once there is none', async () => {
+    const server = serverWithWishes(kayak({ status: WishStatus.REJECTED }), nature());
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
+    await showRejectedWishes('1 envie refusée');
+
+    await choose('Kayak', /Mettre dans .*À travailler/);
+
+    await expect.poll(() => shownIn('À travailler')).toEqual(['Kayak']);
+    await expect.poll(() => document.activeElement).toBe(openButton('Kayak'));
+    expect(screen.queryByRole('button', { name: /refusée/ })).toBeNull();
   });
 
   it('gives each new wish its own identifier', async () => {
@@ -172,7 +324,7 @@ describe('TripWishes', () => {
     const server = serverWithWishes(kayak());
     renderTrips(server, <WishesTab tripId={TRIP_ID} />);
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Noter l’envie' }));
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Nouvelle envie' }), '{Enter}');
     expect(await screen.findByText('Le texte de l’envie est obligatoire.')).toBeTruthy();
     expect(server.wishes.map((stored) => stored.text)).toEqual(['Kayak']);
   });
@@ -207,7 +359,7 @@ describe('TripWishes', () => {
     expect(within(cardOf('Kayak')).queryByRole('img')).toBeNull();
   });
 
-  it('has a column for each status, which says how many wishes it has and puts the best score first', async () => {
+  it('has three columns, and the rejected wishes behind a button, which say how many wishes it has and puts the best score first', async () => {
     renderTrips(
       serverWithWishes(
         wish('w-lighthouse', 'Phare', { opinions: [opinion(WishOpinionLevel.FINE_BY_ME)] }),
@@ -219,15 +371,15 @@ describe('TripWishes', () => {
     );
     await screen.findByRole('listitem', { name: 'Kayak' });
 
-    expect(screen.getAllByRole('heading', { level: 3 }).map((title) => title.textContent)).toEqual([
-      expect.stringMatching(/Nouvelle.*3/),
-      expect.stringMatching(/À travailler.*0/),
-      expect.stringMatching(/Retenue.*0/),
-      expect.stringMatching(/Refusée.*1/),
-      'Carte des envies',
+    expect(screen.getAllByRole('heading', { level: 2 }).map((title) => title.textContent)).toEqual([
+      'Nouvelles 3',
+      'À travailler 0',
+      'Retenues 0',
     ]);
-    expect(shownIn('Nouvelle')).toEqual(['Kayak', 'Phare', 'Voile']);
-    expect(shownIn('Refusée')).toEqual(['Plutôt nature']);
+    expect(shownIn('Nouvelles')).toEqual(['Kayak', 'Phare', 'Voile']);
+    expect(screen.queryByRole('listitem', { name: 'Plutôt nature' })).toBeNull();
+    await showRejectedWishes('1 envie refusée');
+    expect(shownIn('Refusées')).toEqual(['Plutôt nature']);
   });
 
   it('moves a wish to another column by its menu, where it keeps its opinions', async () => {
@@ -278,10 +430,8 @@ describe('TripWishes', () => {
     expect(await offered('Voile')).toEqual([expect.stringContaining('Retenue'), expect.stringContaining('Refusée')]);
     expect(await offered('Plutôt nature')).toEqual([expect.stringContaining('À travailler')]);
 
-    expect(drag('Kayak', 'Retenue').accepted).toBe(false);
-    expect(drag('Kayak', 'Refusée').accepted).toBe(false);
-    expect(drag('Voile', 'Nouvelle').accepted).toBe(false);
-    expect(drag('Plutôt nature', 'Refusée').accepted).toBe(false);
+    expect(drag('Kayak', 'Retenues').accepted).toBe(false);
+    expect(drag('Voile', 'Nouvelles').accepted).toBe(false);
   });
 
   it('says that a wish can no longer go there when another member moved it meanwhile', async () => {
@@ -294,7 +444,8 @@ describe('TripWishes', () => {
     await choose('Kayak', /Mettre dans .*Retenue/);
 
     expect(await screen.findByText(/ne peut plus aller dans cette colonne/)).toBeTruthy();
-    await expect.poll(() => shownIn('Refusée')).toEqual(['Kayak']);
+    await showRejectedWishes('1 envie refusée');
+    expect(shownIn('Refusées')).toEqual(['Kayak']);
   });
 
   it('ignores what is not a wish dropped on a column', async () => {
@@ -303,9 +454,9 @@ describe('TripWishes', () => {
     await screen.findByRole('listitem', { name: 'Kayak' });
 
     const dataTransfer = { types: ['Files'], getData: () => 'w-kayak' };
-    const over = createEvent.dragOver(column('Retenue'), { dataTransfer });
-    fireEvent(column('Retenue'), over);
-    fireEvent.drop(column('Retenue'), { dataTransfer });
+    const over = createEvent.dragOver(column('Retenues'), { dataTransfer });
+    fireEvent(column('Retenues'), over);
+    fireEvent.drop(column('Retenues'), { dataTransfer });
 
     expect(over.defaultPrevented).toBe(false);
     await settle();
@@ -320,7 +471,7 @@ describe('TripWishes', () => {
 
     await choose('Golfe du Morbihan', /Mettre dans .*À travailler/);
     await expect.poll(() => shownIn('À travailler')).toEqual(['Golfe du Morbihan']);
-    expect(shownIn('Nouvelle')).toEqual(['Kayak']);
+    expect(shownIn('Nouvelles')).toEqual(['Kayak']);
     expect(within(cardOf('Kayak')).getByText(/Rattachée à .*Golfe du Morbihan/)).toBeTruthy();
 
     await choose('Kayak', 'Détacher de son lieu');
@@ -336,7 +487,7 @@ describe('TripWishes', () => {
 
     await userEvent.selectOptions(limit, 'Golfe du Morbihan');
     expect(shown()).toEqual(['Golfe du Morbihan', 'Kayak']);
-    await userEvent.selectOptions(limit, 'Toutes les envies');
+    await userEvent.selectOptions(limit, 'Tous les lieux');
     expect(shown()).toEqual(['Golfe du Morbihan', 'Plutôt nature', 'Kayak']);
 
     await userEvent.selectOptions(limit, 'Golfe du Morbihan');
@@ -446,11 +597,11 @@ describe('TripWishes', () => {
 
     await userEvent.type(await screen.findByRole('textbox', { name: 'Nouvelle envie' }), 'Kayak');
     server.loseNextAnswer = true;
-    await userEvent.click(screen.getByRole('button', { name: 'Noter l’envie' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Noter' }));
     expect(await screen.findByText(/Le serveur ne répond pas/)).toBeTruthy();
     expect(await screen.findByRole('listitem', { name: 'Kayak' })).toBeTruthy();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Noter l’envie' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Nouvelle envie' }), '{Enter}');
 
     await expect.poll(() => screen.queryByText(/Le serveur ne répond pas/)).toBeNull();
     expect(server.wishes).toHaveLength(1);
@@ -465,7 +616,7 @@ describe('TripWishes', () => {
     await choose('Kayak', /Mettre dans .*À travailler/);
 
     expect(await screen.findByText(/Le serveur ne répond pas/)).toBeTruthy();
-    expect(shownIn('Nouvelle')).toEqual(['Kayak', 'Plutôt nature']);
+    expect(shownIn('Nouvelles')).toEqual(['Kayak', 'Plutôt nature']);
 
     // Everything works again, and the failure goes away with the next success, whatever it is.
     await userEvent.type(screen.getByRole('textbox', { name: 'Nouvelle envie' }), 'Voile{Enter}');
@@ -633,13 +784,14 @@ describe('The opinions on the board', () => {
     renderTrips(server, <WishesTab tripId={TRIP_ID} />);
     await screen.findByRole('listitem', { name: 'Kayak' });
 
-    drag('Kayak', 'Refusée');
+    drag('Kayak', 'Refusées');
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText('Member B')).toBeTruthy();
     expect(server.clients.wishBoard.changeWishStatus).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Refuser l’envie' }));
 
-    await expect.poll(() => shownIn('Refusée')).toEqual(['Kayak']);
+    await showRejectedWishes('1 envie refusée');
+    expect(shownIn('Refusées')).toEqual(['Kayak']);
   });
 
   it('asks the same when the wish became a must-have since the board was read', async () => {
@@ -654,7 +806,8 @@ describe('The opinions on the board', () => {
     expect(await within(dialog).findByText('Member B')).toBeTruthy();
     expect(server.wishes[0]?.status).toBe(WishStatus.TO_WORK_ON);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Refuser l’envie' }));
-    await expect.poll(() => shownIn('Refusée')).toEqual(['Kayak']);
+    await showRejectedWishes('1 envie refusée');
+    expect(shownIn('Refusées')).toEqual(['Kayak']);
   });
 
   it('does not reject a wish when it cannot say for whom it is a must-have', async () => {
@@ -704,7 +857,7 @@ describe('The opinions on the board', () => {
     expect(await within(dialog).findByText(/ne peut plus aller dans cette colonne/)).toBeTruthy();
     expect(confirm.disabled).toBe(true);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
-    await expect.poll(() => shownIn('Retenue')).toEqual(['Kayak']);
+    await expect.poll(() => shownIn('Retenues')).toEqual(['Kayak']);
   });
 
   it('stays open while the opinion is sent, to say why it fails', async () => {
@@ -766,7 +919,7 @@ describe('TripDetails with wishes', () => {
 
     await userEvent.type(await screen.findByRole('textbox', { name: 'Nouvelle envie' }), 'Kayak');
     server.trips.splice(0, 1);
-    await userEvent.click(screen.getByRole('button', { name: 'Noter l’envie' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Noter' }));
 
     expect(await screen.findByText('Ce voyage n’existe plus.')).toBeTruthy();
     await expect.poll(() => screen.queryByRole('textbox', { name: 'Nouvelle envie' })).toBeNull();

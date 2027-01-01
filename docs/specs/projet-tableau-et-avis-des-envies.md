@@ -4,7 +4,8 @@
 - **Épic** : E1 — Projet de voyage et idéation
 - **Date** : 2026-12-25
 - **Complétée par** : [le parcours de l'ébauche](projet-parcours-de-l-ebauche.md), qui fixe les passages permis entre
-  les colonnes
+  les colonnes, et [la page du voyage](projet-page-du-voyage.md), qui change l'apparence : trois colonnes, les refusées
+  derrière un bouton, des cartes plus légères
 
 ## Objectif
 

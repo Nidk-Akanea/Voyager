@@ -1,3 +1,15 @@
+import type { FluentIcon } from '@fluentui/react-icons';
+
+import {
+  CostingIcon,
+  DoneIcon,
+  FinalTripIcon,
+  OngoingIcon,
+  PlanningIcon,
+  PreparingIcon,
+  QuotesIcon,
+} from '../../components/icons';
+
 /**
  * The seven stages of a trip, in order (spec of the design, "Le chemin des étapes"). Nothing is stored: they are where
  * the user looks, not how far the trip went. A stage opens once it has a view.
@@ -20,4 +32,14 @@ export const STAGE_NAMES: Readonly<Record<TripStage, string>> = {
   final: 'trips-stage-final',
   ongoing: 'trips-stage-ongoing',
   review: 'trips-stage-review',
+};
+
+export const STAGE_ICONS: Readonly<Record<TripStage, FluentIcon>> = {
+  draft: PreparingIcon,
+  costing: CostingIcon,
+  planning: PlanningIcon,
+  quotes: QuotesIcon,
+  final: FinalTripIcon,
+  ongoing: OngoingIcon,
+  review: DoneIcon,
 };

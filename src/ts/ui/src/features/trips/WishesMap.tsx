@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 
 import { WishStatus, type Wish } from '@voyager/grpc-client';
 
+import { MapIcon } from '../../components/icons';
 import { targetOfPoints } from '../maps/shownMap';
 import { MapView } from '../maps/MapView';
 import { useTripsStyles } from './styles';
@@ -42,7 +43,7 @@ const useStyles = makeStyles({
 });
 
 export interface WishesMapProps {
-  /** All the wishes of the trip. */
+  /** The wishes the board shows: those of the trip, or of the place it is limited to. */
   readonly wishes: readonly Wish[];
   /** Opens the page of a wish. */
   readonly onOpenWish: (wishId: string) => void;
@@ -63,10 +64,13 @@ export function WishesMap({ wishes, onOpenWish }: WishesMapProps) {
   const kinds = WISH_KINDS.filter((kind) => placed.some(({ wish }) => wish.kind === kind));
 
   return (
-    <section className={mergeClasses(styles.section, shared.card)} aria-label={l10n.getString('wishes-map')}>
-      <Title3 as="h3">{l10n.getString('wishes-map')}</Title3>
+    <section className={mergeClasses(styles.section, isOpen && shared.card)} aria-label={l10n.getString('wishes-map')}>
+      {isOpen && <Title3 as="h2">{l10n.getString('wishes-map')}</Title3>}
       <div>
         <Button
+          shape="circular"
+          size="large"
+          icon={<MapIcon />}
           aria-expanded={isOpen}
           onClick={() => {
             setIsOpen(!isOpen);

@@ -209,16 +209,25 @@ describe('TripsPage', () => {
 
     expect(stages.getAllByRole('listitem').map((stage) => stage.textContent)).toEqual([
       'Ébauche',
-      'Chiffrageà venir',
-      'Planificationà venir',
-      'Devisà venir',
-      'Voyage finalà venir',
-      'En voyageà venir',
-      'Bilanà venir',
+      'Chiffrage',
+      'Planification',
+      'Devis',
+      'Voyage final',
+      'En voyage',
+      'Bilan',
     ]);
     expect(stages.getByRole('listitem', { current: 'step' }).textContent).toBe('Ébauche');
-    // Nothing to open yet: neither a button nor a link says otherwise.
-    expect(stages.queryByRole('button')).toBeNull();
+    // The others say so to the keyboard and to screen readers, and open nothing.
+    const toCome = stages.getAllByRole('button');
+    expect(toCome.map((stage) => stage.getAttribute('aria-label')?.replace(/[\u2068\u2069]/g, ''))).toEqual([
+      'Chiffrage, à venir',
+      'Planification, à venir',
+      'Devis, à venir',
+      'Voyage final, à venir',
+      'En voyage, à venir',
+      'Bilan, à venir',
+    ]);
+    expect(toCome.every((stage) => stage.getAttribute('aria-disabled') === 'true')).toBe(true);
     expect(stages.queryByRole('link')).toBeNull();
   });
 

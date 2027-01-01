@@ -1,12 +1,22 @@
 // A trip: what stays above its stages, the path of the stages, and the view of the one on screen (specs of the trip and
 // its travelers, the trip; of the design, "Le chemin des étapes"). Only the draft, with its wishes, has a view for now.
-import { Button, mergeClasses, MessageBar, MessageBarBody, Spinner } from '@fluentui/react-components';
+import {
+  Button,
+  makeStyles,
+  mergeClasses,
+  MessageBar,
+  MessageBarBody,
+  Spinner,
+  tokens,
+  Tooltip,
+} from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import { useRef, useState } from 'react';
 
 import type { TripAmbience } from '@voyager/grpc-client';
 
 import { useWindowAmbience } from '../../app/ambience/ambienceContext';
+import { BackIcon } from '../../components/icons';
 import { useShownAmbience, type AmbienceChoice } from './ambienceChoice';
 import { useTrip } from './api';
 import { isTripNotFound } from './failures';
@@ -16,6 +26,18 @@ import { TripHeader } from './TripHeader';
 import { TripStages } from './TripStages';
 import { TripWishes } from './TripWishes';
 import type { LeaveWishPage } from './WishPage';
+
+const useStyles = makeStyles({
+  top: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    gap: tokens.spacingHorizontalM,
+  },
+  // In the middle of the first line of the name, which may have several.
+  back: {
+    marginTop: '6px',
+  },
+});
 
 export interface TripDetailsProps {
   readonly tripId: string;
@@ -28,7 +50,8 @@ export interface TripDetailsProps {
 }
 
 export function TripDetails({ tripId, knownAmbience, isShown, onClose }: TripDetailsProps) {
-  const styles = useTripsStyles();
+  const shared = useTripsStyles();
+  const styles = useStyles();
   const { l10n } = useLocalization();
   const trip = useTrip(tripId);
   // Chosen in the settings and not saved: the user sees it, the others do not.
@@ -46,11 +69,23 @@ export function TripDetails({ tripId, knownAmbience, isShown, onClose }: TripDet
       leaveRequestRef.current(onClose);
     }
   };
-  const back = <Button onClick={leave}>{l10n.getString('trips-back')}</Button>;
 
   return (
-    <main className={mergeClasses(styles.page, styles.widePage)}>
-      <div>{back}</div>
+    <main className={mergeClasses(shared.page, shared.widePage)}>
+      <div className={styles.top}>
+        <Tooltip content={l10n.getString('trips-back')} relationship="label">
+          <Button className={styles.back} shape="circular" size="large" icon={<BackIcon />} onClick={leave} />
+        </Tooltip>
+        {trip.data?.trip !== undefined && !isGone && (
+          <TripHeader
+            trip={trip.data.trip}
+            travelers={trip.data.travelers}
+            previewedAmbience={previewedAmbience}
+            onPreviewAmbience={setPreviewedAmbience}
+            onDeleted={onClose}
+          />
+        )}
+      </div>
       {trip.isPending && <Spinner label={l10n.getString('trips-loading')} />}
       {/* Deleted by another member while open: said plainly, without a technical error (spec, "Cas limites"). */}
       {isGone && (
@@ -59,18 +94,7 @@ export function TripDetails({ tripId, knownAmbience, isShown, onClose }: TripDet
         </MessageBar>
       )}
       {trip.isError && !isGone && <LoadFailure error={trip.error} onRetry={() => void trip.refetch()} />}
-      {trip.data?.trip !== undefined && !isGone && (
-        <>
-          <TripHeader
-            trip={trip.data.trip}
-            travelers={trip.data.travelers}
-            previewedAmbience={previewedAmbience}
-            onPreviewAmbience={setPreviewedAmbience}
-            onDeleted={onClose}
-          />
-          <TripStages shown="draft" />
-        </>
-      )}
+      {trip.data?.trip !== undefined && !isGone && <TripStages shown="draft" />}
       {trip.data?.trip !== undefined && (
         <TripWishes tripId={tripId} isTripGone={isGone} isShown={isShown} leaveRequestRef={leaveRequestRef} />
       )}

@@ -5,6 +5,7 @@
 - **Date** : 2026-12-30
 - **Complète** : [le tableau des envies](projet-tableau-et-avis-des-envies.md), [les détails d'une
   envie](projet-details-d-une-envie.md), [les images et les pièces jointes](projet-images-et-pieces-jointes.md)
+- **Complétée par** : [la page du voyage](projet-page-du-voyage.md), pour le chemin des étapes et la page d'une envie
 
 ## Objectif
 

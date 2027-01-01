@@ -37,7 +37,7 @@ async function retype(field: HTMLElement, value: string) {
 describe('WishPage', () => {
   it('saves everything that was changed at once, and nothing before', async () => {
     const { server, kayak } = serverWithKayak({ kind: WishKind.ACTIVITY, status: WishStatus.REJECTED });
-    const page = await openWishPage(server);
+    const page = await openWishPage(server, { isRejected: true });
 
     await retype(text(page), 'Kayak de mer');
     await userEvent.type(await note(page), 'Le matin');
@@ -290,11 +290,11 @@ describe('WishPage', () => {
     const page = await openWishPage(server);
     expect([...kind(page).options].map((option) => option.textContent)).toEqual([
       'À classer',
-      'Temps',
       'Lieu',
       'Activité',
-      'Transport',
+      'Temps',
       'Hébergement',
+      'Transport',
       'Thème',
     ]);
 

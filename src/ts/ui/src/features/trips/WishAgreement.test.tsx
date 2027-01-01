@@ -209,10 +209,10 @@ describe('the agreement on a wish', () => {
 });
 
 describe('the threshold of a trip', () => {
-  // In the settings, which stay open from one call to the next.
+  // In the settings, which stay open from one call to the next, or were closed meanwhile.
   async function thresholdField() {
     if (screen.queryByRole('dialog', { hidden: true }) === null) {
-      await openTripSettings();
+      await openTripSettings({ isReopened: true });
     }
     return screen.findByRole<HTMLInputElement>('spinbutton', { name: 'Seuil d’accord sur les envies', hidden: true });
   }

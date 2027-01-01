@@ -56,12 +56,7 @@ const useStyles = makeStyles({
     height: FIELD_HEIGHT,
     marginInline: 'auto',
     paddingInline: tokens.spacingHorizontalXL,
-    borderRadius: tokens.borderRadiusCircular,
-    boxShadow: tokens.shadow8,
     fontSize: tokens.fontSizeBase500,
-    // The line Fluent UI draws under a field does not follow so round an end.
-    '::after': { display: 'none' },
-    ':focus-within': { outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}` },
   },
   ambiences: {
     display: 'grid',
@@ -163,7 +158,7 @@ export function NewTripPage({ groupId, isShown, focusesName, onCreated, onBack }
           {l10n.getString('trips-new-title')}
         </Display>
         <Input
-          className={styles.name}
+          className={mergeClasses(shared.roundField, styles.name)}
           input={{ autoFocus: focusesName }}
           appearance="filled-lighter"
           aria-label={l10n.getString('trips-trip-name')}

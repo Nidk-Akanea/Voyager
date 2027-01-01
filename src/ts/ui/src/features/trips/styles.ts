@@ -1,6 +1,11 @@
-// The layout shared by the screens of the trips: a page, a list without bullets and its items, a form,
-// a row of fields and buttons.
+// The layout and the looks shared by the screens of the trips.
 import { makeStyles, tokens } from '@fluentui/react-components';
+
+/** A window too narrow for the three columns of the board side by side. */
+export const NARROW_BOARD = '@media (max-width: 960px)';
+
+/** The height of what is side by side above the board: the field of the new wish and the filter. */
+export const BOARD_TOOL_HEIGHT = '56px';
 
 export const useTripsStyles = makeStyles({
   page: {
@@ -10,21 +15,24 @@ export const useTripsStyles = makeStyles({
     padding: tokens.spacingHorizontalXXL,
     maxWidth: '720px',
   },
-  // For a page wider than its texts and its forms, such as a trip with its board: these go in `content`.
+  // For a page that takes all the width, such as a trip with its board.
   widePage: {
     maxWidth: 'none',
-  },
-  content: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: tokens.spacingVerticalL,
-    maxWidth: '720px',
   },
   // For what is read or filled in over the image of the trip: a background of its own.
   card: {
     padding: tokens.spacingHorizontalL,
     backgroundColor: tokens.colorNeutralBackground1,
     borderRadius: tokens.borderRadiusXLarge,
+  },
+  // A large field with round ends, over the image.
+  roundField: {
+    borderRadius: tokens.borderRadiusCircular,
+    boxShadow: tokens.shadow8,
+    // The line Fluent UI draws under a field does not follow so round an end.
+    '::after': { display: 'none' },
+    // The field itself, not a button it holds.
+    ':has(input:focus, select:focus)': { outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}` },
   },
   list: {
     listStyleType: 'none',
