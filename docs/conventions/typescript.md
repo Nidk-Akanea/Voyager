@@ -78,8 +78,9 @@ Le nommage est vérifié par la règle ESLint `@typescript-eslint/naming-convent
 - Une **image** est derrière toutes les pages : celle du voyage, ou la mer. Un texte à lire ou un champ a donc son propre fond
   (`shared.card`) ; ce qui est écrit directement sur l'image, comme le nom du voyage, porte la classe de
   `useOnBackdropClass`, qui lui donne la seule couleur dont le contraste avec l'image est vérifié. Aucune couleur en dur :
-  seulement les `tokens` de Fluent UI, que l'ambiance recolore. Une exception : la zone sombre des affiches
-  (`posterShade.ts`), la même sur toutes les images, dont un test vérifie le contraste.
+  seulement les `tokens` de Fluent UI, que l'ambiance recolore. Deux exceptions, dont un test vérifie le contraste : la
+  zone sombre des affiches (`posterShade.ts`), la même sur toutes les images, et les couleurs des six types d'envie
+  (`wishKindLooks.ts`), les mêmes dans toutes les ambiances.
 - Une **icône** vient de `src/ts/ui/src/components/icons.ts`, qui la nomme par son sens : un même sens garde la même icône
   partout. Une icône sans texte donne son nom au survol, au clavier et au lecteur d'écran.
 - L'application installée a ses **fuses** Electron verrouillés (`src/ts/desktop/src/packaging/fuses.ts`) :

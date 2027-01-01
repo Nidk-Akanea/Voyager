@@ -19,3 +19,4 @@ qu'une spec validée.
 | [projet-images-et-pieces-jointes](projet-images-et-pieces-jointes.md)     | E1 — Projet de voyage     | Validée     |
 | [projet-design-et-ambiance](projet-design-et-ambiance.md)                 | E1 — Projet de voyage     | Validée     |
 | [projet-accueil](projet-accueil.md)                                       | E1 — Projet de voyage     | Validée     |
+| [projet-page-du-voyage](projet-page-du-voyage.md)                         | E1 — Projet de voyage     | Validée     |

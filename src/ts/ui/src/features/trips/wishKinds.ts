@@ -3,12 +3,12 @@ import { WishKind } from '@voyager/grpc-client';
 
 const KIND_MESSAGES: ReadonlyMap<WishKind, string> = new Map([
   [WishKind.UNSPECIFIED, 'wishes-kind-unclassified'],
-  [WishKind.TIME, 'wishes-kind-time'],
   // A place: the contract names it after what it is for the wishes attached to it.
   [WishKind.DESTINATION, 'wishes-kind-place'],
   [WishKind.ACTIVITY, 'wishes-kind-activity'],
-  [WishKind.TRANSPORT, 'wishes-kind-transport'],
+  [WishKind.TIME, 'wishes-kind-time'],
   [WishKind.LODGING, 'wishes-kind-lodging'],
+  [WishKind.TRANSPORT, 'wishes-kind-transport'],
   [WishKind.THEME, 'wishes-kind-theme'],
 ]);
 

@@ -2,12 +2,26 @@
 ## docs/specs/projet-parcours-de-l-ebauche.md and docs/specs/projet-details-d-une-envie.md).
 
 wishes-title = Wishes
-wishes-intro = What the group would like to do. A few words are enough: the type and the note can wait. Every member of the group sees the wishes, may change them and give their opinion: what the group likes most comes at the top of each column. A wish is worked on before it is selected or rejected. It is ready to be selected once it has a type, no concern left and enough members in agreement.
-wishes-none = No wish yet.
 wishes-new-text = New wish
-wishes-add = Add the wish
+wishes-new-question = What would you like?
+wishes-new-examples = A beach, a restaurant, a weekend…
+wishes-new-choose-kind = Choose the type of the wish
+wishes-new-place = A place
+wishes-new-place-question = Which place?
+wishes-new-activity = An activity
+wishes-new-activity-question = Which activity?
+wishes-new-time = A moment
+wishes-new-time-question = When?
+wishes-new-lodging = A lodging
+wishes-new-lodging-question = Where to sleep?
+wishes-new-transport = A transport
+wishes-new-transport-question = How to get there?
+wishes-new-theme = A theme
+wishes-new-theme-question = Which theme?
+wishes-new-without-kind = Without a type
+wishes-add = Add
 wishes-limit = Show
-wishes-limit-none = All the wishes
+wishes-limit-none = All the places
 
 wishes-text = Wish
 wishes-kind = Type
@@ -28,7 +42,16 @@ wishes-status-to-work-on = To work on
 wishes-status-selected = Selected
 wishes-status-rejected = Rejected
 wishes-status-other = Other
-wishes-column-title = { $status } ({ $count })
+wishes-column-new = New
+wishes-column-to-work-on = To work on
+wishes-column-selected = Selected
+wishes-column-rejected = Rejected
+wishes-rejected-count =
+    { $count ->
+        [one] 1 rejected wish
+       *[other] { $count } rejected wishes
+    }
+wishes-rejected-drop = Drop here to reject the wish
 
 wishes-score = Score: { $score }
 wishes-score-without-opinion = Score: { $score }, no opinion

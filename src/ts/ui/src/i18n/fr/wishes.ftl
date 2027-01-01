@@ -2,12 +2,26 @@
 ## docs/specs/projet-parcours-de-l-ebauche.md et docs/specs/projet-details-d-une-envie.md).
 
 wishes-title = Envies
-wishes-intro = Ce que le groupe aimerait faire. Quelques mots suffisent : le type et la note peuvent attendre. Tous les membres du groupe voient les envies, peuvent les changer et donner leur avis : ce qui plaît le plus vient en haut de chaque colonne. Une envie se travaille avant d’être retenue ou refusée. Elle est prête à être retenue quand elle a un type, plus aucune réserve et assez de membres d’accord.
-wishes-none = Aucune envie pour l’instant.
 wishes-new-text = Nouvelle envie
-wishes-add = Noter l’envie
+wishes-new-question = De quoi avez-vous envie ?
+wishes-new-examples = Une plage, un resto, un week-end…
+wishes-new-choose-kind = Choisir le type de l’envie
+wishes-new-place = Un lieu
+wishes-new-place-question = Quel lieu ?
+wishes-new-activity = Une activité
+wishes-new-activity-question = Quelle activité ?
+wishes-new-time = Un moment
+wishes-new-time-question = Quand ?
+wishes-new-lodging = Un hébergement
+wishes-new-lodging-question = Où dormir ?
+wishes-new-transport = Un transport
+wishes-new-transport-question = Comment y aller ?
+wishes-new-theme = Un thème
+wishes-new-theme-question = Quel thème ?
+wishes-new-without-kind = Sans type
+wishes-add = Noter
 wishes-limit = Montrer
-wishes-limit-none = Toutes les envies
+wishes-limit-none = Tous les lieux
 
 wishes-text = Envie
 wishes-kind = Type
@@ -28,7 +42,16 @@ wishes-status-to-work-on = À travailler
 wishes-status-selected = Retenue
 wishes-status-rejected = Refusée
 wishes-status-other = Autre
-wishes-column-title = { $status } ({ $count })
+wishes-column-new = Nouvelles
+wishes-column-to-work-on = À travailler
+wishes-column-selected = Retenues
+wishes-column-rejected = Refusées
+wishes-rejected-count =
+    { $count ->
+        [one] 1 envie refusée
+       *[other] { $count } envies refusées
+    }
+wishes-rejected-drop = Déposer ici pour refuser l’envie
 
 wishes-score = Score : { $score }
 wishes-score-without-opinion = Score : { $score }, aucun avis

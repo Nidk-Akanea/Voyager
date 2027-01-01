@@ -1,20 +1,28 @@
 // The marker of a wish on the map: its color and its sign tell its type.
 import { WishKind } from '@voyager/grpc-client';
 
+import { WISH_KIND_LOOKS } from './wishKindLooks';
+
 const WIDTH = 28;
 const HEIGHT = 36;
 
 // The same colors on any theme: they are on the map, which does not follow it.
 const LOOKS: ReadonlyMap<WishKind, { readonly color: string; readonly sign: string }> = new Map([
   // A disk.
-  [WishKind.DESTINATION, { color: '#0f6cbd', sign: 'M14 9a5 5 0 1 0 0 10a5 5 0 1 0 0-10z' }],
+  [
+    WishKind.DESTINATION,
+    { color: WISH_KIND_LOOKS[WishKind.DESTINATION].color, sign: 'M14 9a5 5 0 1 0 0 10a5 5 0 1 0 0-10z' },
+  ],
   // A star.
   [
     WishKind.ACTIVITY,
-    { color: '#0e700e', sign: 'M14 7l2.1 4.6 5 .5-3.8 3.3 1.1 4.9-4.4-2.6-4.4 2.6 1.1-4.9L6.9 12.1l5-.5z' },
+    {
+      color: WISH_KIND_LOOKS[WishKind.ACTIVITY].color,
+      sign: 'M14 7l2.1 4.6 5 .5-3.8 3.3 1.1 4.9-4.4-2.6-4.4 2.6 1.1-4.9L6.9 12.1l5-.5z',
+    },
   ],
   // A house.
-  [WishKind.LODGING, { color: '#a33b00', sign: 'M14 7l7 6h-2v6H9v-6H7z' }],
+  [WishKind.LODGING, { color: WISH_KIND_LOOKS[WishKind.LODGING].color, sign: 'M14 7l7 6h-2v6H9v-6H7z' }],
 ]);
 
 const OTHER = { color: '#616161', sign: '' };

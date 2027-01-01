@@ -230,11 +230,17 @@ E0 (cadrage) et E9 (plateforme modulaire) sont transverses et commencent tout de
   - [ ] L'accueil, un moment à la fois (affiches, billets, cartes postales) :
     [projet-accueil](specs/projet-accueil.md) (validée le 2027-01-01, d'après les maquettes)
     - [x] Tranche 1 : la mer derrière la page, le chemin des trois moments, les affiches, « On part où ? » (avec une image à soi)
-    - [ ] Tranche 2 : les dates, déclarer un voyage prêt, les billets, le voyage en cours, les cartes postales
+    - [ ] Tranche 2, reportée après la page du voyage (choix de l'utilisateur, 2027-01-01 : aucun voyage n'est encore
+      prêt ni réalisé) : les dates, déclarer un voyage prêt, les billets, le voyage en cours, les cartes postales
     - [ ] Tranche 3 : chercher un voyage
   - [ ] Une taille intermédiaire pour les images du groupe : une affiche charge aujourd'hui l'image entière (2 Mo au
     plus), et la miniature (320 px) serait floue. À mesurer quand un groupe aura beaucoup de voyages avec sa photo
-  - [ ] La vue des envies, plus fonctionnelle et plus belle, avec des images (spec à écrire, maquettes commencées)
+  - [ ] La page du voyage, puis les cartes des envies, puis la page d'une envie, dans cet ordre (choix de l'utilisateur,
+    2027-01-01) : plus belles, plus légères, avec des images et moins de texte :
+    [projet-page-du-voyage](specs/projet-page-du-voyage.md) (validée le 2027-01-01, d'après les maquettes)
+    - [x] Tranche 1 : le haut de la page, noter une envie avec son type, le voyage tout neuf, les colonnes
+    - [ ] Tranche 2 : les cartes, en lignes et en affiches, et l'avis en un clic
+    - [ ] Tranche 3 : la page d'une envie
 - [ ] Si Q68 le confirme, retirer du serveur ce qui servait au tri à la main : `ListWishes`, `MoveWish` et les places
   en base
 

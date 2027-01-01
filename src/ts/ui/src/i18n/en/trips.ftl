@@ -42,6 +42,7 @@ trips-trips-traveler-count =
         [one] 1 traveler
        *[other] { $count } travelers
     }
+trips-more-travelers = +{ $count }
 
 trips-phases = Moments of the trips
 trips-phase-preparing = In preparation
@@ -81,6 +82,7 @@ trips-stage-final = Final trip
 trips-stage-ongoing = On the trip
 trips-stage-review = Review
 trips-stage-to-come = to come
+trips-stage-named-to-come = { $stage }, to come
 
 trips-trip-settings = Settings
 trips-trip-settings-title = Settings of the trip

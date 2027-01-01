@@ -6,6 +6,7 @@ import { fakeTripsServer, type FakeTripsServer } from './fakeTripsServer';
 import { storedWish, type StoredWish } from './fakeWishes';
 import { renderTrips } from './renderTrips';
 import { said } from './said';
+import { showRejectedWishes } from './showRejectedWishes';
 import { WishesTab } from './WishesTab';
 
 const TRIP_ID = 't1';
@@ -21,8 +22,11 @@ export function serverWithKayak(values: Partial<StoredWish> = {}, ...others: rea
   return { server, kayak };
 }
 
-export async function openWishPage(server: FakeTripsServer): Promise<Scope> {
+export async function openWishPage(server: FakeTripsServer, { isRejected = false } = {}): Promise<Scope> {
   renderTrips(server, <WishesTab tripId={TRIP_ID} />);
+  if (isRejected) {
+    await showRejectedWishes();
+  }
   await userEvent.click(await screen.findByRole('button', { name: 'Kayak' }));
   return wishPage();
 }
