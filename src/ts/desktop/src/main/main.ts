@@ -18,6 +18,7 @@ import {
   session,
   systemPreferences,
   WebContentsView,
+  type WebContents,
   type IpcMainInvokeEvent,
 } from 'electron';
 import { GithubSource, HttpSource, UpdateManager, VelopackApp } from 'velopack';
@@ -34,16 +35,21 @@ import {
 } from '@voyager/grpc-client';
 
 import {
+  CLOSE_REQUEST_RECEIVED_CHANNEL,
+  CLOSE_REQUESTED_CHANNEL,
+  CLOSE_WINDOW_CHANNEL,
   GET_APP_VERSION_CHANNEL,
   GET_CURRENT_SERVER_CHANNEL,
   GET_SERVERS_CHANNEL,
   GET_STARTUP_STATE_CHANNEL,
   SAVE_ATTACHMENT_CHANNEL,
   SELECT_SERVER_CHANNEL,
+  SET_UNSAVED_CHANGES_CHANNEL,
   STARTUP_STATE_CHANGED_CHANNEL,
 } from '../shared/ipc';
 import { APP_ENTRY_URL, isAppUrl, registerAppScheme, serveUserInterface } from './appProtocol';
 import { boundedFetch } from './boundedFetch';
+import { CloseGuard } from './closeGuard';
 import { confirmSaving } from './confirmSaving';
 import { buildContentSecurityPolicy, findImportMapSource } from './contentSecurityPolicy';
 import { describeError, errorCode } from './describeError';
@@ -522,6 +528,26 @@ function start(): void {
   const servers = registeredServers();
   // The views of the main window, one per server; undefined until it opens.
   let views: ServerViews | undefined;
+  // What is not saved on the page of a view holds the main window open, while its page asks the user.
+  const closeGuard = new CloseGuard<WebContents>({
+    closeWindow: () => mainWindow?.close(),
+    ask: (page) => {
+      const serverId = views?.serverOf(page.id)?.id;
+      if (serverId !== undefined) {
+        views?.select(serverId);
+      }
+      // Closed from the taskbar, it may be out of sight.
+      if (mainWindow?.isMinimized() === true) {
+        mainWindow.restore();
+      }
+      mainWindow?.focus();
+      page.send(CLOSE_REQUESTED_CHANNEL);
+    },
+    shownPage: () => views?.selectedContentsId,
+    onNoAnswer: () => {
+      desktopLog.warn('The page did not answer: the window closes without what it had not saved.');
+    },
+  });
   // Set as soon as the app starts to quit: a startup still going on must then start nothing.
   let quitting = false;
   app.on('before-quit', () => {
@@ -569,6 +595,20 @@ function start(): void {
     if (typeof serverId !== 'string' || views?.select(serverId) !== true) {
       throw new Error('The app knows no such server.');
     }
+  });
+
+  ipcMain.handle(SET_UNSAVED_CHANGES_CHANNEL, (event, hasUnsavedChanges: unknown): void => {
+    checkCaller(event, 'view');
+    closeGuard.setUnsavedChanges(event.sender, hasUnsavedChanges === true);
+  });
+  ipcMain.handle(CLOSE_REQUEST_RECEIVED_CHANNEL, (event): void => {
+    checkCaller(event, 'view');
+    closeGuard.acknowledge(event.sender);
+  });
+  // Only the page that was asked may: no other closes the window by itself.
+  ipcMain.handle(CLOSE_WINDOW_CHANNEL, (event): void => {
+    checkCaller(event, 'view');
+    closeGuard.release(event.sender);
   });
 
   const takeButtonGesture = lockDownWebContents(isUserInterface, desktopLog);
@@ -685,6 +725,17 @@ function start(): void {
       });
       mainWindow = main.window;
       views = main.views;
+      main.window.on('close', (event) => {
+        if (!closeGuard.onClosing()) {
+          event.preventDefault();
+        }
+      });
+      main.window.once('closed', () => {
+        closeGuard.dispose();
+      });
+      main.views.onPageLost((page) => {
+        closeGuard.setUnsavedChanges(page as WebContents, false);
+      });
     };
 
     try {

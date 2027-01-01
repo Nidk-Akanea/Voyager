@@ -25,12 +25,14 @@ using CoreWishImage = Voyager.Core.Trips.WishImage;
 using CoreWishImageSize = Voyager.Core.Trips.WishImageSize;
 using CoreWishKind = Voyager.Core.Trips.WishKind;
 using CoreWishLink = Voyager.Core.Trips.WishLink;
+using CoreWishLinkText = Voyager.Core.Trips.WishLinkText;
 using CoreWishOpinion = Voyager.Core.Trips.WishOpinion;
 using CoreWishOpinionLevel = Voyager.Core.Trips.WishOpinionLevel;
 using CoreWishPeriod = Voyager.Core.Trips.WishPeriod;
 using CoreWishQuestion = Voyager.Core.Trips.WishQuestion;
 using CoreWishSeason = Voyager.Core.Trips.WishSeason;
 using CoreWishStatus = Voyager.Core.Trips.WishStatus;
+using CoreWishTiming = Voyager.Core.Trips.WishTiming;
 using WireAvatarFormat = Voyager.Contracts.Trips.V1.AvatarFormat;
 using WireBackdrop = Voyager.Contracts.Trips.V1.Backdrop;
 using WireDate = Google.Type.Date;
@@ -51,12 +53,14 @@ using WireWishImage = Voyager.Contracts.Trips.V1.WishImage;
 using WireWishImageSize = Voyager.Contracts.Trips.V1.WishImageSize;
 using WireWishKind = Voyager.Contracts.Trips.V1.WishKind;
 using WireWishLink = Voyager.Contracts.Trips.V1.WishLink;
+using WireWishLinkText = Voyager.Contracts.Trips.V1.WishLinkText;
 using WireWishOpinion = Voyager.Contracts.Trips.V1.WishOpinion;
 using WireWishOpinionLevel = Voyager.Contracts.Trips.V1.WishOpinionLevel;
 using WireWishPeriod = Voyager.Contracts.Trips.V1.WishPeriod;
 using WireWishQuestion = Voyager.Contracts.Trips.V1.WishQuestion;
 using WireWishSeason = Voyager.Contracts.Trips.V1.WishSeason;
 using WireWishStatus = Voyager.Contracts.Trips.V1.WishStatus;
+using WireWishTiming = Voyager.Contracts.Trips.V1.WishTiming;
 
 namespace Voyager.GroupServer.Api;
 
@@ -187,13 +191,50 @@ internal static class TripsMessages
         _ => new CoreWishDetails(details.Text, ToCore(details.Kind)),
     };
 
+    /// <summary>The text and the type a member read before they changed them.</summary>
+    /// <param name="details">The message; null when they did not say.</param>
+    /// <returns>Both; null when they did not say.</returns>
+    public static CoreWishDetails? ReadDetails(WireWishDetails? details) => details is null ? null : ToCore(details);
+
+    /// <summary>The position a member read before they changed it.</summary>
+    /// <param name="hasCoordinates">Whether they said it.</param>
+    /// <param name="coordinates">The coordinates; empty for no position.</param>
+    /// <returns>The position; null when they did not say.</returns>
+    /// <exception cref="Grpc.Core.RpcException">INVALID_ARGUMENT: coordinates that the server never gave.</exception>
+    public static ReadValue<GeoPoint?>? ReadPosition(bool hasCoordinates, string coordinates) =>
+        (hasCoordinates, coordinates) switch
+        {
+            (false, _) => null,
+            (true, "") => new ReadValue<GeoPoint?>(null),
+            _ => new ReadValue<GeoPoint?>(Refusal.ValueOrThrow(WishPosition.Read(coordinates))),
+        };
+
+    /// <summary>The period and the duration a member read before they changed them.</summary>
+    /// <param name="timing">The message; null when they did not say.</param>
+    /// <returns>Both; null when they did not say.</returns>
+    public static CoreWishTiming? ReadTiming(WireWishTiming? timing) =>
+        timing is null ? null : ToCore(timing.Period, timing.Duration);
+
+    /// <summary>What a member read of a link before they corrected it.</summary>
+    /// <param name="link">The message; null when they did not say.</param>
+    /// <returns>The address and the name; null when they did not say.</returns>
+    public static CoreWishLinkText? ReadLink(WireWishLinkText? link) =>
+        link is null ? null : new CoreWishLinkText(link.Address, NullIfEmpty(link.Name));
+
+    /// <summary>The caption a member read before they changed it.</summary>
+    /// <param name="hasCaption">Whether they said it.</param>
+    /// <param name="caption">The caption; empty for none.</param>
+    /// <returns>The caption; null when they did not say.</returns>
+    public static ReadValue<string?>? ReadCaption(bool hasCaption, string caption) =>
+        hasCaption ? new ReadValue<string?>(NullIfEmpty(caption)) : null;
+
     /// <summary>The period and the duration a member chose.</summary>
     /// <param name="period">The period; null for none.</param>
     /// <param name="duration">The duration; null for none.</param>
     /// <returns>Both, for the core to check.</returns>
     /// <exception cref="Grpc.Core.RpcException">INVALID_ARGUMENT, <c>PERIOD_MALFORMED</c> or <c>DURATION_MALFORMED</c>: a
     /// season or a kind of duration the server does not know.</exception>
-    public static WishTiming ToCore(WireWishPeriod? period, WireWishDuration? duration) => new(
+    public static CoreWishTiming ToCore(WireWishPeriod? period, WireWishDuration? duration) => new(
         period is null
             ? null
             : new CoreWishPeriod(
@@ -554,6 +595,8 @@ internal static class TripsMessages
             ? new LocalDate(date.Year, date.Month, date.Day)
             : throw Malformed(TripsErrors.BIRTH_DATE_FIELD);
     }
+
+    private static string? NullIfEmpty(string text) => text.Length == 0 ? null : text;
 
     private static WireWishPeriod ToMessage(CoreWishPeriod period)
     {

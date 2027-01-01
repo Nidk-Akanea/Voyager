@@ -2,6 +2,8 @@
 // The user interface never reaches Node.js or the file system directly (docs/conventions/typescript.md).
 import type { AttachmentSaving, RegisteredServer, ServerChoice, StartupState } from '@voyager/grpc-client';
 
+import type { WindowClosing } from './closeGuard';
+
 export interface VoyagerBridge {
   /** The identifiers of the group servers the app knows, for the selector; the page calls them through the main process. */
   readonly getServers: () => Promise<readonly ServerChoice[]>;
@@ -16,6 +18,8 @@ export interface VoyagerBridge {
    * says which one: the app reads it from the server itself.
    */
   readonly saveAttachment: (wishId: string, attachmentId: string) => Promise<AttachmentSaving>;
+  /** The closing of the window, held back while the page holds something that is not saved. */
+  readonly windowClosing: WindowClosing;
   /** What the app is doing before its window opens: looking for an update, downloading or installing it. */
   readonly getStartupState: () => Promise<StartupState>;
   /** Calls the listener at every change of the startup state; returns the function that stops it. */
@@ -25,7 +29,7 @@ export interface VoyagerBridge {
 /** What the main screens need to reach the group servers. */
 export type ServerBridge = Pick<
   VoyagerBridge,
-  'getServers' | 'getAppVersion' | 'getCurrentServer' | 'selectServer' | 'saveAttachment'
+  'getServers' | 'getAppVersion' | 'getCurrentServer' | 'selectServer' | 'saveAttachment' | 'windowClosing'
 >;
 
 /** What the startup screen needs from the desktop app. */

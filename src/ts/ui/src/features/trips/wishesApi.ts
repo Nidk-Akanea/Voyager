@@ -1,16 +1,14 @@
 // Reads and changes the wishes of a trip and their board on the server (proto/voyager/trips/v1/wishes.proto and
-// wish_board.proto). A change may touch other wishes than the one it names: the board is read again after each.
+// wish_board.proto), but what the page of a wish saves (saveWish.ts). A change may touch other wishes than the one
+// it names: the board is read again after each.
 import { create } from '@bufbuild/protobuf';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   WishDetailsSchema,
-  type FormattedText,
   type VoyagerClients,
-  type WishDuration,
   type WishKind,
   type WishOpinionLevel,
-  type WishPeriod,
   type WishStatus,
 } from '@voyager/grpc-client';
 
@@ -66,18 +64,12 @@ export function useWishBoard(tripId: string) {
  * A change to the wishes of a trip, which reads the board again. Once done, it stays pending until it is read: the
  * member then sees its effect. After a failure, it says so at once, and the board follows: the change may have been
  * done all the same (a lost answer).
- * @param options.isHeavy What is sent weighs a lot, such as a file: it is not kept in memory once the change is done.
  */
-export function useWishChange<T>(
-  tripId: string,
-  change: (clients: VoyagerClients, value: T) => Promise<unknown>,
-  { isHeavy = false }: { readonly isHeavy?: boolean } = {},
-) {
+export function useWishChange<T>(tripId: string, change: (clients: VoyagerClients, value: T) => Promise<unknown>) {
   const { clients } = useAppContext();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (value: T) => change(clients, value),
-    gcTime: isHeavy ? 0 : undefined,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: wishesKey(tripId) }),
     onError: () => {
       void queryClient.invalidateQueries({ queryKey: wishesKey(tripId) });
@@ -89,44 +81,6 @@ export function useWishChange<T>(
 export function useAddWish(tripId: string) {
   return useWishChange(tripId, ({ wishes }, { id, value }: Creation<WishDraft>) =>
     wishes.addWish({ wishId: id, tripId, details: create(WishDetailsSchema, value) }),
-  );
-}
-
-/** Changes the text and the type of a wish; the last change wins. */
-export function useUpdateWish(tripId: string) {
-  return useWishChange(tripId, ({ wishes }, { wishId, draft }: { wishId: string; draft: WishDraft }) =>
-    wishes.updateWish({ wishId, details: create(WishDetailsSchema, draft) }),
-  );
-}
-
-/** Gives a wish the position written in `coordinates`, as `47.5622, -2.8371`; removes the one it has without them. */
-export function useChangePosition(tripId: string) {
-  return useWishChange(
-    tripId,
-    ({ wishes }, { wishId, coordinates }: { wishId: string; coordinates: string | undefined }): Promise<unknown> =>
-      coordinates === undefined
-        ? wishes.removeWishPosition({ wishId })
-        : wishes.giveWishPosition({ wishId, coordinates }),
-  );
-}
-
-/** Changes the note of a wish, unless another member changed it since the user read it: `readVersion` says which one. */
-export function useChangeNote(tripId: string) {
-  return useWishChange(
-    tripId,
-    ({ wishes }, change: { wishId: string; note: FormattedText; readVersion: number }): Promise<unknown> =>
-      wishes.changeWishNote(change),
-  );
-}
-
-/** Changes the period and the duration of a wish, both of them: undefined removes one. The last change wins. */
-export function useChangeTiming(tripId: string) {
-  return useWishChange(
-    tripId,
-    (
-      { wishes },
-      timing: { wishId: string; period: WishPeriod | undefined; duration: WishDuration | undefined },
-    ): Promise<unknown> => wishes.changeWishTiming(timing),
   );
 }
 

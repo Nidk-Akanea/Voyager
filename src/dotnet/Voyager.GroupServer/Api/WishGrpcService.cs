@@ -97,7 +97,8 @@ public sealed partial class WishGrpcService(
         var command = new ChangeWishTiming.Command(
             Caller.Of(context),
             TripsMessages.Wish(request.WishId),
-            TripsMessages.ToCore(request.Period, request.Duration));
+            TripsMessages.ToCore(request.Period, request.Duration),
+            TripsMessages.ReadTiming(request.Read));
         Refusal.ValueOrThrow(await changeWishTiming.ExecuteAsync(command, context.CancellationToken));
         LogTimingChanged(logger, command.Wish.Value);
         return new ChangeWishTimingResponse();
@@ -129,7 +130,8 @@ public sealed partial class WishGrpcService(
         var command = new GiveWishPosition.Command(
             Caller.Of(context),
             TripsMessages.Wish(request.WishId),
-            request.Coordinates);
+            request.Coordinates,
+            TripsMessages.ReadPosition(request.HasReadCoordinates, request.ReadCoordinates));
         Refusal.ValueOrThrow(await giveWishPosition.ExecuteAsync(command, context.CancellationToken));
         LogPositionGiven(logger, command.Wish.Value);
         return new GiveWishPositionResponse();
@@ -161,7 +163,10 @@ public sealed partial class WishGrpcService(
         RemoveWishPositionRequest request,
         ServerCallContext context)
     {
-        var command = new RemoveWishPosition.Command(Caller.Of(context), TripsMessages.Wish(request.WishId));
+        var command = new RemoveWishPosition.Command(
+            Caller.Of(context),
+            TripsMessages.Wish(request.WishId),
+            TripsMessages.ReadPosition(request.HasReadCoordinates, request.ReadCoordinates));
         Refusal.ValueOrThrow(await removeWishPosition.ExecuteAsync(command, context.CancellationToken));
         LogPositionRemoved(logger, command.Wish.Value);
         return new RemoveWishPositionResponse();
@@ -171,7 +176,11 @@ public sealed partial class WishGrpcService(
     public override async Task<UpdateWishResponse> UpdateWish(UpdateWishRequest request, ServerCallContext context)
     {
         var caller = Caller.Of(context);
-        var command = new UpdateWish.Command(caller, TripsMessages.Wish(request.WishId), TripsMessages.ToCore(request.Details));
+        var command = new UpdateWish.Command(
+            caller,
+            TripsMessages.Wish(request.WishId),
+            TripsMessages.ToCore(request.Details),
+            TripsMessages.ReadDetails(request.ReadDetails));
         var wish = Refusal.ValueOrThrow(await updateWish.ExecuteAsync(command, context.CancellationToken));
         LogWishChanged(logger, wish.Id.Value);
         return new UpdateWishResponse { Wish = ToMessage(wish, caller) };

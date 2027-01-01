@@ -1,5 +1,4 @@
-// Asks before a dialog or a panel closes with something that was not sent: a text typed, files being added, or what a form
-// holds.
+// Asks before a dialog or a panel closes with something that was not sent: a text typed, or what a form holds.
 import { Body1, Button } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import { useEffect, useRef } from 'react';
@@ -7,20 +6,10 @@ import { useEffect, useRef } from 'react';
 import { useTripsStyles } from './styles';
 
 /** What would be lost. */
-export type UnsentKind = 'text' | 'files' | 'text-and-files' | 'changes';
+export type UnsentKind = 'text' | 'changes';
 
 const MESSAGES = {
   text: { warning: 'wishes-unsent', stay: 'wishes-unsent-continue', leave: 'wishes-unsent-leave' },
-  files: {
-    warning: 'wishes-unsent-files',
-    stay: 'wishes-unsent-files-continue',
-    leave: 'wishes-unsent-files-leave',
-  },
-  'text-and-files': {
-    warning: 'wishes-unsent-text-and-files',
-    stay: 'wishes-unsent-files-continue',
-    leave: 'wishes-unsent-files-leave',
-  },
   changes: { warning: 'trips-unsent', stay: 'trips-unsent-continue', leave: 'trips-unsent-leave' },
 } as const;
 

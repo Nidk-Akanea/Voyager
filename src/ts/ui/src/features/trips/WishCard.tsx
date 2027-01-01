@@ -1,11 +1,11 @@
 // A wish on the board: what it is, with the start of its note, where the group stands (spec of the board, "Le tableau",
-// rule 3), and what a member may do with it.
+// rule 3), and what a member may do with it. The rest is on its page, which the card opens.
 import {
   Badge,
-  Body1Strong,
   Button,
   Caption1,
   Caption1Strong,
+  Link,
   makeStyles,
   Menu,
   MenuButton,
@@ -17,15 +17,16 @@ import {
 import { useLocalization } from '@fluent/react';
 
 import { useNotedBy } from './useNotedBy';
+import { openButtonId } from './useReturnToWish';
 import { startWishDrag } from './wishDrag';
 import { WishAgreementText } from './WishAgreementText';
-import { canHavePosition, canHaveTiming, kindMessageId } from './wishKinds';
+import { kindMessageId } from './wishKinds';
 import { WishConcerns } from './WishConcerns';
 import { WishMenuItems, type WishMenuItemsProps } from './WishMenuItems';
 import { WishNoteExtract } from './WishNoteExtract';
 import { WishOpinions } from './WishOpinions';
-import { canHaveQuestions, myOpinion } from './wishStanding';
-import { hasTiming } from './wishTiming';
+import { WishQuestionsButton } from './WishQuestionsButton';
+import { myOpinion } from './wishStanding';
 import { WishTimingText } from './WishTimingText';
 
 const useStyles = makeStyles({
@@ -39,7 +40,12 @@ const useStyles = makeStyles({
     boxShadow: tokens.shadow2,
     // A long link in a note breaks instead of widening the column.
     overflowWrap: 'anywhere',
-    cursor: 'grab',
+    cursor: 'pointer',
+  },
+  title: {
+    fontWeight: tokens.fontWeightSemibold,
+    textAlign: 'start',
+    overflowWrap: 'anywhere',
   },
   actions: {
     display: 'flex',
@@ -48,24 +54,14 @@ const useStyles = makeStyles({
   },
 });
 
-/** The id of the "Change" button of a wish, where the focus comes back once something was done with the wish. */
-export function changeButtonId(wishId: string): string {
-  return `wish-change-${wishId}`;
-}
-
 /** The destinations of the menu also name the one of the wish. */
 export interface WishCardProps extends WishMenuItemsProps {
   /** The wish starts or stops being dragged. */
   readonly onDragChange: (dragging: boolean) => void;
   readonly onGiveOpinion: () => void;
   readonly onOpenQuestions: () => void;
-  readonly onOpenNote: () => void;
-  readonly onOpenPosition: () => void;
-  readonly onOpenTiming: () => void;
-  readonly onOpenLinks: () => void;
-  readonly onOpenImages: () => void;
-  readonly onOpenAttachments: () => void;
-  readonly onChange: () => void;
+  /** Opens the page of the wish. */
+  readonly onOpen: () => void;
 }
 
 export function WishCard({
@@ -78,19 +74,19 @@ export function WishCard({
   onDragChange,
   onGiveOpinion,
   onOpenQuestions,
-  onOpenNote,
-  onOpenPosition,
-  onOpenTiming,
-  onOpenLinks,
-  onOpenImages,
-  onOpenAttachments,
-  onChange,
+  onOpen,
   onDelete,
 }: WishCardProps) {
   const styles = useStyles();
   const { l10n } = useLocalization();
   const notedBy = useNotedBy(wish);
   const destination = destinations.find((candidate) => candidate.wishId === wish.destinationId);
+  const holds = [
+    wish.position !== undefined && l10n.getString('wishes-position'),
+    wish.images.length > 0 && l10n.getString('wishes-images-count', { count: wish.images.length }),
+    wish.attachments.length > 0 && l10n.getString('wishes-attachments-count', { count: wish.attachments.length }),
+    wish.links.length > 0 && l10n.getString('wishes-links-count', { count: wish.links.length }),
+  ].filter((text) => text !== false);
 
   return (
     <li
@@ -104,9 +100,20 @@ export function WishCard({
       onDragEnd={() => {
         onDragChange(false);
       }}
+      // Anywhere on the card, as on its title, which the keyboard reaches; but not on its other buttons, nor in the menu,
+      // drawn elsewhere, nor to select a text.
+      onClick={({ currentTarget, target }) => {
+        const isOnCard =
+          target instanceof Element && currentTarget.contains(target) && target.closest('button, a') === null;
+        if (isOnCard && document.getSelection()?.isCollapsed !== false) {
+          onOpen();
+        }
+      }}
     >
       <div>
-        <Body1Strong>{wish.text}</Body1Strong>{' '}
+        <Link as="button" id={openButtonId(wish.wishId)} className={styles.title} onClick={onOpen}>
+          {wish.text}
+        </Link>{' '}
         <Badge appearance="tint">{l10n.getString(kindMessageId(wish.kind))}</Badge>{' '}
         {wish.isReadyToSelect && (
           <Badge appearance="tint" color="success">
@@ -119,6 +126,8 @@ export function WishCard({
       {destination !== undefined && (
         <Caption1>{l10n.getString('wishes-attached-to', { destination: destination.text })}</Caption1>
       )}
+      {/* What its page holds, without showing any of it: the board stays easy to read. */}
+      {holds.length > 0 && <Caption1>{holds.join(', ')}</Caption1>}
       <Caption1>{notedBy}</Caption1>
       <Caption1Strong>
         {l10n.getString(wish.opinions.length === 0 ? 'wishes-score-without-opinion' : 'wishes-score', {
@@ -136,45 +145,7 @@ export function WishCard({
         <Button size="small" onClick={onGiveOpinion}>
           {l10n.getString(myOpinion(wish) === undefined ? 'wishes-opinion-give' : 'wishes-opinion-change')}
         </Button>
-        {(canHaveQuestions(wish) || wish.questions.length > 0) && (
-          <Button size="small" onClick={onOpenQuestions}>
-            {l10n.getString(wish.questions.length === 0 ? 'wishes-questions-none-yet' : 'wishes-questions-count', {
-              count: wish.questions.length,
-            })}
-          </Button>
-        )}
-        <Button size="small" onClick={onOpenNote}>
-          {l10n.getString(wish.note === '' ? 'wishes-note-none-yet' : 'wishes-note-read')}
-        </Button>
-        {canHavePosition(wish.kind) && (
-          <Button size="small" onClick={onOpenPosition}>
-            {l10n.getString(wish.position === undefined ? 'wishes-position-none-yet' : 'wishes-position-see')}
-          </Button>
-        )}
-        {canHaveTiming(wish.kind) && (
-          <Button size="small" onClick={onOpenTiming}>
-            {l10n.getString(hasTiming(wish) ? 'wishes-timing-change' : 'wishes-timing-none-yet')}
-          </Button>
-        )}
-        <Button size="small" onClick={onOpenLinks}>
-          {l10n.getString(wish.links.length === 0 ? 'wishes-links-none-yet' : 'wishes-links-count', {
-            count: wish.links.length,
-          })}
-        </Button>
-        {/* How many, without showing any: the board stays easy to read. */}
-        <Button size="small" onClick={onOpenImages}>
-          {l10n.getString(wish.images.length === 0 ? 'wishes-images-none-yet' : 'wishes-images-count', {
-            count: wish.images.length,
-          })}
-        </Button>
-        <Button size="small" onClick={onOpenAttachments}>
-          {l10n.getString(wish.attachments.length === 0 ? 'wishes-attachments-none-yet' : 'wishes-attachments-count', {
-            count: wish.attachments.length,
-          })}
-        </Button>
-        <Button size="small" id={changeButtonId(wish.wishId)} onClick={onChange}>
-          {l10n.getString('trips-change')}
-        </Button>
+        <WishQuestionsButton wish={wish} size="small" onClick={onOpenQuestions} />
         <Menu positioning={{ autoSize: true }}>
           <MenuTrigger disableButtonEnhancement>
             <MenuButton size="small">{l10n.getString('wishes-more')}</MenuButton>

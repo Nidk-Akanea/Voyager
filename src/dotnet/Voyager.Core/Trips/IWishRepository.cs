@@ -54,12 +54,17 @@ public interface IWishRepository
     /// </summary>
     /// <param name="wish">The wish.</param>
     /// <param name="position">Its new position; null to remove it, whatever its type.</param>
+    /// <param name="read">The position the member read before; null when they did not say: the last writing then wins.</param>
     /// <param name="cancellationToken">Stops the writing.</param>
     /// <returns>
     /// Nothing once it is changed; else, with nothing written, <see cref="TripsErrors.WishNotFound"/> when the wish is gone,
-    /// or <see cref="TripsErrors.CannotHavePosition"/>.
+    /// <see cref="TripsErrors.CannotHavePosition"/> or <see cref="TripsErrors.PositionChanged"/>.
     /// </returns>
-    Task<Result<Unit>> ChangePositionAsync(WishId wish, GeoPoint? position, CancellationToken cancellationToken);
+    Task<Result<Unit>> ChangePositionAsync(
+        WishId wish,
+        GeoPoint? position,
+        ReadValue<GeoPoint?>? read,
+        CancellationToken cancellationToken);
 
     /// <summary>
     /// Changes the period and the duration of a wish, both of them, as a single change that checks again that its type
@@ -67,12 +72,17 @@ public interface IWishRepository
     /// </summary>
     /// <param name="wish">The wish.</param>
     /// <param name="timing">The new ones, already checked; <see cref="WishTiming.None"/> to remove them, whatever its type.</param>
+    /// <param name="read">Those the member read before (<see cref="WishTiming.Change"/>); null when they did not say.</param>
     /// <param name="cancellationToken">Stops the writing.</param>
     /// <returns>
     /// Nothing once they are changed; else, with nothing written, <see cref="TripsErrors.WishNotFound"/> when the wish is
-    /// gone, or <see cref="TripsErrors.CannotHaveTiming"/>.
+    /// gone, <see cref="TripsErrors.CannotHaveTiming"/>, or the refusal of <see cref="WishTiming.Change"/>.
     /// </returns>
-    Task<Result<Unit>> ChangeTimingAsync(WishId wish, WishTiming timing, CancellationToken cancellationToken);
+    Task<Result<Unit>> ChangeTimingAsync(
+        WishId wish,
+        WishTiming timing,
+        WishTiming? read,
+        CancellationToken cancellationToken);
 
     /// <summary>
     /// Deletes a wish. The wishes attached to it are detached in the same change: they go to the end of the main list,
@@ -120,14 +130,22 @@ public interface IWishRepository
     Task<bool> TryAddAsync(Wish wish, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Changes the text and the type of a wish, and only those; the last writing wins. In the same change, what the new
-    /// type no longer allows is undone: a wish that is no longer a place lets go of the wishes attached to it, and an
-    /// attached wish that may no longer be is detached, both to the end of the main list; and a wish loses the position,
-    /// or the period and the duration, that its new type does not have.
+    /// Changes the text and the type of a wish, and only those. In the same change, what the new type no longer allows is
+    /// undone: a wish that is no longer a place lets go of the wishes attached to it, and an attached wish that may no
+    /// longer be is detached, both to the end of the main list; and a wish loses the position, or the period and the
+    /// duration, that its new type does not have.
     /// </summary>
-    /// <param name="id">The wish. Nothing happens when it is gone.</param>
+    /// <param name="id">The wish.</param>
     /// <param name="details">The new details, already checked.</param>
+    /// <param name="read">Those the member read before (<see cref="WishDetails.Change"/>); null when they did not say.</param>
     /// <param name="cancellationToken">Stops the writing.</param>
-    /// <returns>A task that ends once the wish is changed.</returns>
-    Task UpdateAsync(WishId id, WishDetails details, CancellationToken cancellationToken);
+    /// <returns>
+    /// Nothing once the wish is changed; else, with nothing written, <see cref="TripsErrors.WishNotFound"/> when it is
+    /// gone, or the refusal of <see cref="WishDetails.Change"/>.
+    /// </returns>
+    Task<Result<Unit>> UpdateAsync(
+        WishId id,
+        WishDetails details,
+        WishDetails? read,
+        CancellationToken cancellationToken);
 }

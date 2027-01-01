@@ -60,6 +60,9 @@ public sealed class WishLink
     /// <summary>What the members call the page; null for none.</summary>
     public string? Name { get; }
 
+    /// <summary>What it says: its address and its name.</summary>
+    public WishLinkText Says => new(Address, Name);
+
     /// <summary>
     /// The site the address leads to, such as <c>example.org</c>, whatever the name says. In ASCII: a letter of another
     /// alphabet that looks like a Latin one shows.

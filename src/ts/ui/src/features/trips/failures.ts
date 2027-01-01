@@ -26,7 +26,15 @@ const REASON_MESSAGES: ReadonlyMap<string, string> = new Map([
   ['TEXT_REQUIRED', 'wishes-refused-text-required'],
   ['TEXT_TOO_LONG', 'wishes-refused-text-too-long'],
   ['NOTE_TOO_LONG', 'wishes-refused-note-too-long'],
-  ['NOTE_CHANGED', 'wishes-refused-note-changed'],
+  ['TEXT_CHANGED', 'wishes-refused-changed-meanwhile'],
+  ['KIND_CHANGED', 'wishes-refused-changed-meanwhile'],
+  ['NOTE_CHANGED', 'wishes-refused-changed-meanwhile'],
+  ['POSITION_CHANGED', 'wishes-refused-changed-meanwhile'],
+  ['PERIOD_CHANGED', 'wishes-refused-changed-meanwhile'],
+  ['DURATION_CHANGED', 'wishes-refused-changed-meanwhile'],
+  ['LINK_CHANGED', 'wishes-refused-changed-meanwhile'],
+  ['CAPTION_CHANGED', 'wishes-refused-changed-meanwhile'],
+  ['ATTACHMENT_NAME_CHANGED', 'wishes-refused-changed-meanwhile'],
   ['NOT_A_DESTINATION', 'wishes-refused-not-a-destination'],
   ['CANNOT_BE_ATTACHED', 'wishes-refused-cannot-be-attached'],
   ['WISH_NOT_FOUND', 'wishes-refused-wish-not-found'],
@@ -75,8 +83,19 @@ const REASON_MESSAGES: ReadonlyMap<string, string> = new Map([
   ['ATTACHMENT_NOT_FOUND', 'wishes-refused-attachment-not-found'],
 ]);
 
+/** A file the user chose that can no longer be read on their computer: they moved it, or changed it. */
+export class FileNotReadableError extends Error {
+  constructor() {
+    super('The file can no longer be read.');
+    this.name = 'FileNotReadableError';
+  }
+}
+
 /** The message that says why a call about trips, travelers or wishes failed. */
 export function failureMessageId(error: unknown): string {
+  if (error instanceof FileNotReadableError) {
+    return 'wishes-refused-file-not-readable';
+  }
   const reason = refusalReason(error);
   const message = reason === undefined ? undefined : REASON_MESSAGES.get(reason);
   if (message !== undefined) {
@@ -134,7 +153,12 @@ export function isTooManyFiles(error: unknown): boolean {
   return reason === 'TOO_MANY_IMAGES' || reason === 'TOO_MANY_ATTACHMENTS';
 }
 
-/** Whether another member changed the note since the user read it. */
-export function isNoteChanged(error: unknown): boolean {
-  return refusalReason(error) === 'NOTE_CHANGED';
+/** Whether the wish does not exist, or no longer does. */
+export function isWishNotFound(error: unknown): boolean {
+  return refusalReason(error) === 'WISH_NOT_FOUND';
+}
+
+/** Whether what the call is about is not there, or no longer is. */
+export function isNotFound(error: unknown): boolean {
+  return ConnectError.from(error).code === Code.NotFound;
 }

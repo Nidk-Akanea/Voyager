@@ -81,6 +81,17 @@ public sealed class WishLinksTests
         links.Remove(link.Id).ShouldFailWith(TripsErrors.LinkNotFound);
     }
 
+    [TestMethod]
+    public void Remove_LinkCorrectedMeanwhile_IsRefusedUnlessTheMemberDidNotSayWhatTheyRead()
+    {
+        var link = Link("https://example.org/kayak");
+        var links = new WishLinks([link]).Correct(link.Id, "https://example.org/canoe", null).Value;
+
+        links.Remove(link.Id, link.Says).ShouldFailWith(TripsErrors.LinkChanged);
+        links.Remove(link.Id, links.All[0].Says).Value.All.Should().BeEmpty();
+        links.Remove(link.Id).Value.All.Should().BeEmpty();
+    }
+
     #endregion Public Methods
 
     #region Private Methods

@@ -21,7 +21,8 @@ public sealed class RemoveWishImage(
     /// <param name="command">Which image.</param>
     /// <param name="cancellationToken">Stops the work.</param>
     /// <returns>
-    /// Nothing; or why it is refused: wish not found, or <see cref="TripsErrors.ImageNotFound"/> when it is already gone.
+    /// Nothing; or why it is refused: wish not found, <see cref="TripsErrors.ImageNotFound"/> when it is already gone, or
+    /// <see cref="TripsErrors.CaptionChanged"/> when another member changed it since.
     /// </returns>
     public async Task<Result<Unit>> ExecuteAsync(Command command, CancellationToken cancellationToken)
     {
@@ -31,7 +32,7 @@ public sealed class RemoveWishImage(
             return Result.Failure<Unit>(access.Error);
         }
 
-        return await images.ChangeAsync(command.Wish, present => present.Remove(command.Image), cancellationToken);
+        return await images.ChangeAsync(command.Wish, present => present.Remove(command.Image, command.Read), cancellationToken);
     }
 
     #endregion Public Methods
@@ -42,7 +43,8 @@ public sealed class RemoveWishImage(
     /// <param name="Caller">The member who asks.</param>
     /// <param name="Wish">The wish.</param>
     /// <param name="Image">The image.</param>
-    public sealed record Command(UserId Caller, WishId Wish, WishImageId Image);
+    /// <param name="Read">The caption the member read before; null to remove it whatever it is now.</param>
+    public sealed record Command(UserId Caller, WishId Wish, WishImageId Image, ReadValue<string?>? Read = null);
 
     #endregion Types
 }

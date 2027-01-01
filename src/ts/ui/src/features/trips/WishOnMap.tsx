@@ -12,7 +12,7 @@ import { statusMessageId } from './wishStanding';
 
 export interface WishOnMapProps {
   readonly wish: Wish;
-  /** Goes to its card on the board. */
+  /** Opens its page. */
   readonly onOpen: () => void;
   readonly onClose: () => void;
 }

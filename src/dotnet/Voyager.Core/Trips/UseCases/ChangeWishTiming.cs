@@ -4,7 +4,8 @@ namespace Voyager.Core.Trips.UseCases;
 
 /// <summary>
 /// Changes when and for how long a wish of the type time is (<see cref="Wish.CanHaveTiming"/>): any member of the group of
-/// its trip may. The period and the duration replace the former ones, both of them; the last change wins.
+/// its trip may. When another member changed the same one since the caller read it, nothing is written: the caller sees what
+/// it is now, then decides.
 /// </summary>
 /// <param name="wishes">Where the wishes are kept.</param>
 /// <param name="trips">Where the trips are kept.</param>
@@ -18,7 +19,8 @@ public sealed class ChangeWishTiming(IWishRepository wishes, ITripRepository tri
     /// <param name="cancellationToken">Stops the work.</param>
     /// <returns>
     /// Nothing; or why it is refused: wish not found, a period or a duration that is refused
-    /// (<see cref="WishTiming.Validate"/>), or <see cref="TripsErrors.CannotHaveTiming"/>.
+    /// (<see cref="WishTiming.Validate"/>), <see cref="TripsErrors.CannotHaveTiming"/>, or one that another member changed
+    /// meanwhile (<see cref="WishTiming.Change"/>).
     /// </returns>
     public async Task<Result<Unit>> ExecuteAsync(Command command, CancellationToken cancellationToken)
     {
@@ -31,7 +33,7 @@ public sealed class ChangeWishTiming(IWishRepository wishes, ITripRepository tri
         var timing = WishTiming.Validate(command.Timing);
         return timing.IsFailure
             ? Result.Failure<Unit>(timing.Error)
-            : await wishes.ChangeTimingAsync(command.Wish, timing.Value, cancellationToken);
+            : await wishes.ChangeTimingAsync(command.Wish, timing.Value, command.Read, cancellationToken);
     }
 
     #endregion Public Methods
@@ -42,7 +44,8 @@ public sealed class ChangeWishTiming(IWishRepository wishes, ITripRepository tri
     /// <param name="Caller">The member who asks.</param>
     /// <param name="Wish">The wish.</param>
     /// <param name="Timing">The period and the duration, not checked yet; <see cref="WishTiming.None"/> to remove both.</param>
-    public sealed record Command(UserId Caller, WishId Wish, WishTiming Timing);
+    /// <param name="Read">Those the member read before; null to replace whatever is there.</param>
+    public sealed record Command(UserId Caller, WishId Wish, WishTiming Timing, WishTiming? Read = null);
 
     #endregion Types
 }

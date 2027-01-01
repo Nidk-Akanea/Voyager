@@ -51,6 +51,7 @@ function bridgeWith(servers: readonly RegisteredServer[]): ServerBridge {
     getCurrentServer: () => Promise.resolve(servers[0]),
     selectServer: vi.fn(() => Promise.resolve()),
     saveAttachment: () => Promise.resolve('cancelled'),
+    windowClosing: { setUnsavedChanges: vi.fn(), onCloseRequest: () => () => undefined, close: vi.fn() },
   };
 }
 

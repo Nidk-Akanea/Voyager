@@ -3,8 +3,8 @@ using Voyager.Core.Shared;
 namespace Voyager.Core.Trips.UseCases;
 
 /// <summary>
-/// Changes the caption of an image of a wish: any member of the group of its trip may, whoever added it. The last change
-/// wins.
+/// Changes the caption of an image of a wish: any member of the group of its trip may, whoever added it. When another
+/// member changed it since the caller read it, nothing is written.
 /// </summary>
 /// <param name="wishes">Where the wishes are kept.</param>
 /// <param name="images">Where their images are kept.</param>
@@ -22,8 +22,8 @@ public sealed class CaptionWishImage(
     /// <param name="command">What the member typed.</param>
     /// <param name="cancellationToken">Stops the work.</param>
     /// <returns>
-    /// Nothing; or why it is refused: wish not found, <see cref="TripsErrors.ImageNotFound"/> when it is gone, or a caption
-    /// too long.
+    /// Nothing; or why it is refused: wish not found, <see cref="TripsErrors.ImageNotFound"/> when it is gone, a caption too
+    /// long, or <see cref="TripsErrors.CaptionChanged"/>.
     /// </returns>
     public async Task<Result<Unit>> ExecuteAsync(Command command, CancellationToken cancellationToken)
     {
@@ -34,7 +34,7 @@ public sealed class CaptionWishImage(
         }
 
         return await images.ChangeAsync(
-            command.Wish, present => present.Describe(command.Image, command.Caption), cancellationToken);
+            command.Wish, present => present.Describe(command.Image, command.Caption, command.Read), cancellationToken);
     }
 
     #endregion Public Methods
@@ -46,10 +46,16 @@ public sealed class CaptionWishImage(
     /// <param name="Wish">The wish.</param>
     /// <param name="Image">The image.</param>
     /// <param name="Caption">What it shows; empty for none.</param>
+    /// <param name="Read">The caption the member read before; null to replace whatever is there.</param>
     /// <remarks>
     /// Personal data: the text of a record would write what the member typed, in a log or in the message of a failed test.
     /// </remarks>
-    public sealed record Command(UserId Caller, WishId Wish, WishImageId Image, string? Caption)
+    public sealed record Command(
+        UserId Caller,
+        WishId Wish,
+        WishImageId Image,
+        string? Caption,
+        ReadValue<string?>? Read = null)
     {
         /// <summary>The name of the type, and nothing of what it holds.</summary>
         /// <returns>The name of the type.</returns>

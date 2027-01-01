@@ -70,6 +70,7 @@ export function ServerGate({ bridge, locale, createClients = createServerClients
       appVersion={known.appVersion}
       clients={clients}
       saveAttachment={bridge.saveAttachment}
+      windowClosing={bridge.windowClosing}
     >
       <ServerSelector servers={known.servers} current={server} bridge={bridge} />
       <ServerConnection>{children}</ServerConnection>

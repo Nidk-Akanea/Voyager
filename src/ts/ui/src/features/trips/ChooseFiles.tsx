@@ -1,7 +1,7 @@
 // Where a member chooses files to add to a wish, images or PDF files.
 import { Field } from '@fluentui/react-components';
 
-import type { ChosenFile } from './useFileUploads';
+import type { ChosenFile } from './useStagedFiles';
 
 export interface ChooseFilesProps {
   readonly label: string;

@@ -6,6 +6,7 @@ import { timestampFromDate } from '@bufbuild/protobuf/wkt';
 import { Code, WishLinkSchema, type WishLink } from '@voyager/grpc-client';
 
 import { nameOf } from './fakeQuestions';
+import { checkRead, merge } from './merge';
 import { refusal } from './refusal';
 
 const MAXIMUM_LINKS = 10;
@@ -45,10 +46,12 @@ interface LinkRequest {
   readonly linkId: string;
 }
 
-interface LinkValuesRequest extends LinkRequest {
+interface LinkValues {
   readonly address: string;
   readonly name: string;
 }
+
+type LinkValuesRequest = LinkRequest & LinkValues;
 
 /**
  * The calls of the service of the links.
@@ -90,12 +93,22 @@ export function fakeLinks(
       wish.links.push(linkOf(request.linkId, values.address, values));
       return {};
     }),
-    correctWishLink: answer((request: LinkValuesRequest) => {
-      Object.assign(find(request), valuesOf(request));
+    correctWishLink: answer((request: LinkValuesRequest & { readonly read?: LinkValues }) => {
+      const found = find(request);
+      const { address, name } = found;
+      const { read } = request;
+      const readValues = read && { address: read.address, name: read.name };
+      Object.assign(found, merge({ address, name }, valuesOf(request), readValues, 'LINK_CHANGED'));
       return {};
     }),
-    removeWishLink: answer((request: LinkRequest) => {
+    removeWishLink: answer((request: LinkRequest & { readonly read?: LinkValues }) => {
       const found = find(request);
+      const { address, name } = found;
+      checkRead(
+        { address, name },
+        request.read && { address: request.read.address, name: request.read.name },
+        'LINK_CHANGED',
+      );
       const wish = findWish(request.wishId);
       wish.links = wish.links.filter((other) => other !== found);
       return {};

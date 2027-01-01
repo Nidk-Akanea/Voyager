@@ -7,7 +7,7 @@ import { WishDurationKind, type Wish } from '@voyager/grpc-client';
 import { useAppContext } from '../../app/appContext';
 import { durationMessageId, monthName, seasonMessageId } from './wishTiming';
 
-export function WishTimingText({ period, duration }: Pick<Wish, 'period' | 'duration'>) {
+export function WishTimingText({ period, duration }: Partial<Pick<Wish, 'period' | 'duration'>>) {
   const { l10n } = useLocalization();
   const { locale } = useAppContext();
 

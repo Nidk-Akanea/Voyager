@@ -20,6 +20,7 @@ option csharp_namespace = "Voyager.Contracts.Trips.V1";
 //   same four for THUMBNAIL, CAPTION_TOO_LONG, SIZE_MALFORMED, ID_REQUIRED, ID_MALFORMED;
 // - FAILED_PRECONDITION for a rule that forbids the change for now: TOO_MANY_IMAGES, NO_ROOM_LEFT (the files of the trip
 //   weigh as much as allowed);
+// - ABORTED: CAPTION_CHANGED, another member changed the caption since the caller read it (see wishes.proto);
 // - NOT_FOUND: WISH_NOT_FOUND (also for a wish of a group the caller is not in), IMAGE_NOT_FOUND;
 // - ALREADY_EXISTS: ID_ALREADY_USED, whatever uses the identifier, even in a group the caller is not in.
 
@@ -30,7 +31,7 @@ service WishImageService {
   // Adds an image to a wish, after those already there. The caller is its author. Sent again with the same identifier and
   // the same content, it works as the first time.
   rpc AddWishImage(AddWishImageRequest) returns (AddWishImageResponse);
-  // Changes the caption of an image. The last change wins.
+  // Changes the caption of an image.
   rpc CaptionWishImage(CaptionWishImageRequest) returns (CaptionWishImageResponse);
   // Removes an image, for good.
   rpc RemoveWishImage(RemoveWishImageRequest) returns (RemoveWishImageResponse);
@@ -90,6 +91,8 @@ message CaptionWishImageRequest {
   string image_id = 2;
   // The new caption, 100 characters at most. Empty for none.
   string caption = 3;
+  // The caption the caller read; empty when there was none. Not set to replace whatever is there.
+  optional string read_caption = 4;
 }
 
 // Response of WishImageService.CaptionWishImage. Intentionally empty.
@@ -101,6 +104,8 @@ message RemoveWishImageRequest {
   string wish_id = 1;
   // The image.
   string image_id = 2;
+  // The caption the caller read; empty when there was none. Not set to remove the image whatever its caption is now.
+  optional string read_caption = 3;
 }
 
 // Response of WishImageService.RemoveWishImage. Intentionally empty.

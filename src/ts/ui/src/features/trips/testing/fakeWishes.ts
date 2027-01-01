@@ -23,6 +23,7 @@ import {
   type WishDetails,
   type WishDuration,
   type WishPeriod,
+  type WishTiming,
 } from '@voyager/grpc-client';
 
 import type { MapPoint } from '../../maps/mapPoint';
@@ -30,6 +31,7 @@ import { attachmentMessage, fakeAttachments, type StoredAttachment } from './fak
 import { fakeImages, imageMessage, type StoredImage } from './fakeImages';
 import { fakeLinks, linkMessage, type StoredLink } from './fakeLinks';
 import { fakeQuestions, nameOf, questionMessage, type StoredQuestion } from './fakeQuestions';
+import { merge, mergeMessages } from './merge';
 import { refusal } from './refusal';
 
 const MAXIMUM_TEXT_LENGTH = 200;
@@ -265,9 +267,12 @@ export function fakeWishes(
       wishes.push(wish);
       return { wish: wishMessage(wish) };
     }),
-    updateWish: answer((request: { wishId: string; details?: WishDetails }) => {
+    updateWish: answer((request: { wishId: string; details?: WishDetails; readDetails?: WishDetails }) => {
       const wish = find(request.wishId);
-      Object.assign(wish, valuesOf(request.details));
+      const { text, kind } = valuesOf(request.details);
+      const { readDetails: read } = request;
+      wish.text = merge(wish.text, text, read?.text, 'TEXT_CHANGED');
+      wish.kind = merge(wish.kind, kind, read?.kind, 'KIND_CHANGED');
       if (wish.kind !== WishKind.DESTINATION) {
         detachAllFrom(wish);
       }
@@ -314,36 +319,54 @@ export function fakeWishes(
       find(request.wishId).destinationId = '';
       return {};
     }),
-    giveWishPosition: answer((request: { wishId: string; coordinates: string }) => {
+    giveWishPosition: answer((request: { wishId: string; coordinates: string; readCoordinates?: string }) => {
       const wish = find(request.wishId);
       const position = readCoordinates(request.coordinates);
       if (!canHavePosition(wish)) {
         throw refusal(Code.FailedPrecondition, 'CANNOT_HAVE_POSITION');
       }
-      wish.position = position;
+      const read = request.readCoordinates;
+      wish.position = mergeMessages(
+        wish.position,
+        position,
+        read === undefined ? undefined : { value: read === '' ? undefined : readCoordinates(read) },
+        'POSITION_CHANGED',
+      );
       return {};
     }),
-    removeWishPosition: answer((request: { wishId: string }) => {
-      find(request.wishId).position = undefined;
-      return {};
-    }),
-    changeWishTiming: answer((request: { wishId: string; period?: WishPeriod; duration?: WishDuration }) => {
+    removeWishPosition: answer((request: { wishId: string; readCoordinates?: string }) => {
       const wish = find(request.wishId);
-      const { year } = request.period ?? {};
-      if (year !== undefined && (year < 2000 || year > 2100)) {
-        throw refusal(Code.InvalidArgument, 'YEAR_OUT_OF_RANGE');
-      }
-      const { kind, days = 0 } = request.duration ?? {};
-      if (kind === WishDurationKind.DAYS && (days < 1 || days > 365)) {
-        throw refusal(Code.InvalidArgument, 'DAYS_OUT_OF_RANGE');
-      }
-      if (wish.kind !== WishKind.TIME) {
-        throw refusal(Code.FailedPrecondition, 'CANNOT_HAVE_TIMING');
-      }
-      wish.period = request.period;
-      wish.duration = request.duration;
+      const read = request.readCoordinates;
+      wish.position = mergeMessages(
+        wish.position,
+        undefined,
+        read === undefined ? undefined : { value: read === '' ? undefined : readCoordinates(read) },
+        'POSITION_CHANGED',
+      );
       return {};
     }),
+    changeWishTiming: answer(
+      (request: { wishId: string; period?: WishPeriod; duration?: WishDuration; read?: WishTiming }) => {
+        const wish = find(request.wishId);
+        const { year } = request.period ?? {};
+        if (year !== undefined && (year < 2000 || year > 2100)) {
+          throw refusal(Code.InvalidArgument, 'YEAR_OUT_OF_RANGE');
+        }
+        const { kind, days = 0 } = request.duration ?? {};
+        if (kind === WishDurationKind.DAYS && (days < 1 || days > 365)) {
+          throw refusal(Code.InvalidArgument, 'DAYS_OUT_OF_RANGE');
+        }
+        if (wish.kind !== WishKind.TIME) {
+          throw refusal(Code.FailedPrecondition, 'CANNOT_HAVE_TIMING');
+        }
+        const { read } = request;
+        const readPeriod = read && { value: read.period };
+        const readDuration = read && { value: read.duration };
+        wish.period = mergeMessages(wish.period, request.period, readPeriod, 'PERIOD_CHANGED');
+        wish.duration = mergeMessages(wish.duration, request.duration, readDuration, 'DURATION_CHANGED');
+        return {};
+      },
+    ),
     deleteWish: answer((request: { wishId: string }) => {
       const wish = find(request.wishId);
       detachAllFrom(wish);

@@ -182,6 +182,17 @@ public sealed class WishAttachmentsTests
     }
 
     [TestMethod]
+    public void Remove_FileRenamedMeanwhile_IsRefusedUnlessTheMemberDidNotSayWhatTheyRead()
+    {
+        var attachment = Attachment();
+        var attachments = WishAttachments.None.Add(attachment, _emptyTrip).Value.Rename(attachment.Id, "Prices").Value;
+
+        attachments.Remove(attachment.Id, new(attachment.Name)).ShouldFailWith(TripsErrors.AttachmentNameChanged);
+        attachments.Remove(attachment.Id, new("Prices")).Value.All.Should().BeEmpty();
+        attachments.Remove(attachment.Id).Value.All.Should().BeEmpty();
+    }
+
+    [TestMethod]
     public void Volume_CountsTheImagesAndTheAttachedFilesTogether()
     {
         var world = new TripsWorld();

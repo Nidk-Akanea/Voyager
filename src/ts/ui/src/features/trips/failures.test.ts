@@ -54,6 +54,12 @@ describe('failureMessageId', () => {
   });
 });
 
+describe('a change another member made meanwhile', () => {
+  it.each(['TEXT_CHANGED', 'NOTE_CHANGED', 'LINK_CHANGED', 'ATTACHMENT_NAME_CHANGED'])('is told (%s)', (reason) => {
+    expect(failureMessageId(refusal(Code.Aborted, reason))).toBe('wishes-refused-changed-meanwhile');
+  });
+});
+
 describe('isTripNotFound', () => {
   it('recognizes a trip that no longer exists', () => {
     expect(isTripNotFound(refusal(Code.NotFound, 'TRIP_NOT_FOUND'))).toBe(true);

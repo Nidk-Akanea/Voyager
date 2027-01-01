@@ -140,7 +140,7 @@ public sealed class ChangeWishTimingTests
 
     private WishTiming TimingOf(Wish wish) => _world.Wishes.Find(wish.Id)!.Timing;
 
-    private Task UpdateAsync(Wish wish, WishKind kind) =>
+    private Task<Result<Unit>> UpdateAsync(Wish wish, WishKind kind) =>
         _world.Wishes.UpdateAsync(wish.Id, new WishDetails("Summer", kind), CancellationToken.None);
 
     #endregion Private Methods

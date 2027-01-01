@@ -66,11 +66,12 @@ public sealed class WishImages
     /// <summary>Changes the caption of an image. Any member may.</summary>
     /// <param name="id">The image.</param>
     /// <param name="caption">What the member typed; empty for none.</param>
+    /// <param name="read">The caption they read before; null when they did not say: the last change then wins.</param>
     /// <returns>
-    /// The images with this one described; these when nothing changes; or <see cref="TripsErrors.ImageNotFound"/>, or why the
-    /// caption is refused.
+    /// The images with this one described; these when nothing changes; or <see cref="TripsErrors.ImageNotFound"/>, why the
+    /// caption is refused, or <see cref="TripsErrors.CaptionChanged"/>.
     /// </returns>
-    public Result<WishImages> Describe(WishImageId id, string? caption)
+    public Result<WishImages> Describe(WishImageId id, string? caption, ReadValue<string?>? read = null)
     {
         if (Find(id) is not { } image)
         {
@@ -83,21 +84,36 @@ public sealed class WishImages
             return Result.Failure<WishImages>(described.Error);
         }
 
+        var merged = ReadValue.Merge(image.Caption, described.Value.Caption, read, TripsErrors.CaptionChanged);
+        if (merged.IsFailure)
+        {
+            return Result.Failure<WishImages>(merged.Error);
+        }
+
         return Result.Success(
-            described.Value == image
+            merged.Value == image.Caption
                 ? this
                 : new WishImages(All.Select(other => other.Id == id ? described.Value : other)));
     }
 
     /// <summary>Removes an image. Any member may.</summary>
     /// <param name="id">The image.</param>
+    /// <param name="read">The caption they read before; null when they did not say: it is removed whatever it says.</param>
     /// <returns>
-    /// The images without this one; or <see cref="TripsErrors.ImageNotFound"/> when another member already removed it.
+    /// The images without this one; or <see cref="TripsErrors.ImageNotFound"/> when another member already removed it, or
+    /// <see cref="TripsErrors.CaptionChanged"/>.
     /// </returns>
-    public Result<WishImages> Remove(WishImageId id) =>
-        Find(id) is null
-            ? Result.Failure<WishImages>(TripsErrors.ImageNotFound)
-            : Result.Success(new WishImages(All.Where(image => image.Id != id)));
+    public Result<WishImages> Remove(WishImageId id, ReadValue<string?>? read = null)
+    {
+        if (Find(id) is not { } image)
+        {
+            return Result.Failure<WishImages>(TripsErrors.ImageNotFound);
+        }
+
+        return ReadValue.IsOutdated(image.Caption, read)
+            ? Result.Failure<WishImages>(TripsErrors.CaptionChanged)
+            : Result.Success(new WishImages(All.Where(other => other.Id != id)));
+    }
 
     #endregion Public Methods
 

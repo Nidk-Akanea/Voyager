@@ -152,6 +152,9 @@ public static class TripsErrors
     /// <summary>The answer is not there: its author may have deleted it.</summary>
     public static readonly Error AnswerNotFound = new(ErrorKind.NotFound, "answer-not-found");
 
+    /// <summary>Another member changed the name of the attached file since the caller read it: nothing was written.</summary>
+    public static readonly Error AttachmentNameChanged = new(ErrorKind.Outdated, "attachment-name-changed");
+
     /// <summary>The attached file is not there: another member may have removed it.</summary>
     public static readonly Error AttachmentNotFound = new(ErrorKind.NotFound, "attachment-not-found");
 
@@ -169,16 +172,28 @@ public static class TripsErrors
     /// </summary>
     public static readonly Error CannotHaveTiming = new(ErrorKind.RuleBroken, "cannot-have-timing");
 
+    /// <summary>Another member changed the caption of the image since the caller read it: nothing was written.</summary>
+    public static readonly Error CaptionChanged = new(ErrorKind.Outdated, "caption-changed");
+
     /// <summary>
     /// The destination to attach a wish to does not exist, or is not in the trip of the wish: it may have been deleted.
     /// </summary>
     public static readonly Error DestinationNotFound = new(ErrorKind.NotFound, "destination-not-found");
+
+    /// <summary>Another member changed the duration since the caller read it: nothing was written.</summary>
+    public static readonly Error DurationChanged = new(ErrorKind.Outdated, "duration-changed");
 
     /// <summary>The identifier is already used by something else than what the caller sends again.</summary>
     public static readonly Error IdAlreadyUsed = new(ErrorKind.Conflict, "id-already-used");
 
     /// <summary>The image is not there: another member may have removed it.</summary>
     public static readonly Error ImageNotFound = new(ErrorKind.NotFound, "image-not-found");
+
+    /// <summary>Another member changed the type of the wish since the caller read it: nothing was written.</summary>
+    public static readonly Error KindChanged = new(ErrorKind.Outdated, "kind-changed");
+
+    /// <summary>Another member changed the address or the name of the link since the caller read it: nothing was written.</summary>
+    public static readonly Error LinkChanged = new(ErrorKind.Outdated, "link-changed");
 
     /// <summary>The link is not there: another member may have removed it.</summary>
     public static readonly Error LinkNotFound = new(ErrorKind.NotFound, "link-not-found");
@@ -208,6 +223,12 @@ public static class TripsErrors
 
     /// <summary>Only the creator of a trip may do this to it.</summary>
     public static readonly Error NotTheCreator = new(ErrorKind.NotAllowed, "not-the-creator");
+
+    /// <summary>Another member changed the period since the caller read it: nothing was written.</summary>
+    public static readonly Error PeriodChanged = new(ErrorKind.Outdated, "period-changed");
+
+    /// <summary>Another member changed the position since the caller read it: nothing was written.</summary>
+    public static readonly Error PositionChanged = new(ErrorKind.Outdated, "position-changed");
 
     /// <summary>The user already has a profile.</summary>
     public static readonly Error ProfileAlreadyExists = new(ErrorKind.Conflict, "profile-already-exists");
@@ -241,6 +262,9 @@ public static class TripsErrors
     /// it is selected or rejected, or another member moved it.
     /// </summary>
     public static readonly Error StatusChangeNotAllowed = new(ErrorKind.RuleBroken, "status-change-not-allowed");
+
+    /// <summary>Another member changed the text of the wish since the caller read it: nothing was written.</summary>
+    public static readonly Error TextChanged = new(ErrorKind.Outdated, "text-changed");
 
     /// <summary>
     /// The wish already has as many attached files as allowed (<see cref="WishAttachments.MAXIMUM_COUNT"/>).

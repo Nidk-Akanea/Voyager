@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using NodaTime;
 
 using Voyager.Core.Shared;
+using Voyager.Core.Tests.Support;
 using Voyager.Core.Trips;
 
 namespace Voyager.Core.Tests.Contracts;

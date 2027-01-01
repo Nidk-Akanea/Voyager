@@ -4,7 +4,7 @@ import { useLocalization } from '@fluent/react';
 import { useEffect } from 'react';
 
 import { ChooseFiles } from './ChooseFiles';
-import type { ChosenFile } from './useFileUploads';
+import type { ChosenFile } from './useStagedFiles';
 
 // The name the browser gives to an image copied from a page or a screen, which tells the user nothing.
 const COPIED_IMAGE_NAME = 'image.png';
@@ -13,17 +13,35 @@ const COPIED_IMAGE_NAME = 'image.png';
 const SHOWN_TYPES = 'image/jpeg,image/png,image/webp,.heic,.heif';
 
 export interface AddImagesProps {
+  /** Whether an image can be pasted now: not behind another tab, nor while the page is saved. */
+  readonly canPaste: boolean;
   readonly onAdd: (files: readonly ChosenFile[]) => void;
 }
 
-export function AddImages({ onAdd }: AddImagesProps) {
+/** Whether what is pasted goes where the user writes: a text, or anything in a dialog over the page. */
+function isForAnotherPlace({ target, clipboardData }: ClipboardEvent): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  return (
+    target.closest('[role="dialog"], [role="alertdialog"]') !== null ||
+    // Word gives its text as an image too.
+    (target.closest('input, textarea, [contenteditable="true"]') !== null &&
+      clipboardData?.types.includes('text/plain') === true)
+  );
+}
+
+export function AddImages({ canPaste, onAdd }: AddImagesProps) {
   const { l10n } = useLocalization();
 
-  // Anywhere in the dialog, which has no text to write while this is shown.
+  // Anywhere on the page.
   useEffect(() => {
+    if (!canPaste) {
+      return undefined;
+    }
     const paste = (event: ClipboardEvent) => {
       const files = [...(event.clipboardData?.files ?? [])];
-      if (files.length > 0) {
+      if (files.length > 0 && !isForAnotherPlace(event)) {
         event.preventDefault();
         onAdd(
           files.map((file) => ({
@@ -37,7 +55,7 @@ export function AddImages({ onAdd }: AddImagesProps) {
     return () => {
       document.removeEventListener('paste', paste);
     };
-  }, [l10n, onAdd]);
+  }, [canPaste, l10n, onAdd]);
 
   return (
     <ChooseFiles

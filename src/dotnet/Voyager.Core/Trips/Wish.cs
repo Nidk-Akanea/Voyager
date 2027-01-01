@@ -99,6 +99,9 @@ public sealed class Wish
     /// <summary>Where the group stands about it: its status, the opinions of the members and their questions.</summary>
     public WishStanding Standing { get; }
 
+    /// <summary>The text and the type, as a member types them.</summary>
+    public WishDetails Details => new(Text, Kind);
+
     /// <summary>The text.</summary>
     public string Text { get; }
 
@@ -111,6 +114,51 @@ public sealed class Wish
     #endregion Properties
 
     #region Public Methods
+
+    /// <summary>
+    /// Decides whether a member may change the position. It is the only place that says so: the storage runs it on what
+    /// the previous change left.
+    /// </summary>
+    /// <param name="position">The new position; null to remove it, which every type allows.</param>
+    /// <param name="read">The position the member read before; null when they did not say.</param>
+    /// <returns>
+    /// What the group added to the wish, with this position; or <see cref="TripsErrors.CannotHavePosition"/> or
+    /// <see cref="TripsErrors.PositionChanged"/>.
+    /// </returns>
+    public Result<WishExtras> ChangePosition(GeoPoint? position, ReadValue<GeoPoint?>? read)
+    {
+        if (position is not null && !CanHavePosition)
+        {
+            return Result.Failure<WishExtras>(TripsErrors.CannotHavePosition);
+        }
+
+        var merged = ReadValue.Merge(Position, position, read, TripsErrors.PositionChanged);
+        return merged.IsFailure
+            ? Result.Failure<WishExtras>(merged.Error)
+            : Result.Success(Extras with { Position = merged.Value });
+    }
+
+    /// <summary>Decides whether a member may change the period and the duration, as <see cref="ChangePosition"/>.</summary>
+    /// <param name="timing">The new ones, already checked; <see cref="WishTiming.None"/> to remove them, which every type
+    /// allows.</param>
+    /// <param name="read">Those the member read before; null when they did not say.</param>
+    /// <returns>
+    /// What the group added to the wish, with these; or <see cref="TripsErrors.CannotHaveTiming"/>, or the refusal of
+    /// <see cref="WishTiming.Change"/>.
+    /// </returns>
+    public Result<WishExtras> ChangeTiming(WishTiming timing, WishTiming? read)
+    {
+        ArgumentNullException.ThrowIfNull(timing);
+        if (timing != WishTiming.None && !CanHaveTiming)
+        {
+            return Result.Failure<WishExtras>(TripsErrors.CannotHaveTiming);
+        }
+
+        var merged = Timing.Change(timing, read);
+        return merged.IsFailure
+            ? Result.Failure<WishExtras>(merged.Error)
+            : Result.Success(Extras with { Timing = merged.Value });
+    }
 
     /// <summary>
     /// Makes a wish from what a member typed. It is in the main list, attached to nothing, new, without extras nor
@@ -259,7 +307,7 @@ public sealed class Wish
     /// </param>
     /// <returns>The wish, changed.</returns>
     public Wish WithExtras(WishExtras extras) =>
-        Restore(Id, TripId, AuthorId, CreatedAt, new WishDetails(Text, Kind), DestinationId, extras, Standing);
+        Restore(Id, TripId, AuthorId, CreatedAt, Details, DestinationId, extras, Standing);
 
     #endregion Public Methods
 }

@@ -7,6 +7,7 @@ import type { RegisteredServer, VoyagerClients } from '@voyager/grpc-client';
 import type { Locale } from '../i18n/localization';
 import { browserPluginRuntime, type PluginRuntime } from '../plugins/pluginRuntime';
 import { AppContext, type SaveAttachment } from './appContext';
+import type { WindowClosing } from './closeGuard';
 
 const CALL_RETRIES = 1;
 
@@ -35,6 +36,8 @@ export interface AppProvidersProps {
   readonly clients: VoyagerClients;
   /** Saves an attached file on this computer; none in tests that need none. */
   readonly saveAttachment?: SaveAttachment;
+  /** The closing of the window; none in tests that need none. */
+  readonly windowClosing?: WindowClosing;
   /** Data cache; tests pass one that does not retry failed calls. */
   readonly queryClient?: QueryClient;
   /** How plugin modules and translations are loaded; the browser by default, a fake in tests. */
@@ -49,6 +52,7 @@ export function AppProviders({
   appVersion,
   clients,
   saveAttachment,
+  windowClosing,
   queryClient: givenQueryClient,
   pluginRuntime = browserPluginRuntime,
   children,
@@ -56,8 +60,8 @@ export function AppProviders({
   const [defaultQueryClient] = useState(createQueryClient);
   const queryClient = givenQueryClient ?? defaultQueryClient;
   const context = useMemo(
-    () => ({ locale, server, appVersion, clients, saveAttachment, pluginRuntime }),
-    [locale, server, appVersion, clients, saveAttachment, pluginRuntime],
+    () => ({ locale, server, appVersion, clients, saveAttachment, windowClosing, pluginRuntime }),
+    [locale, server, appVersion, clients, saveAttachment, windowClosing, pluginRuntime],
   );
 
   return (

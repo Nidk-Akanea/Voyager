@@ -50,6 +50,7 @@ se passe de `time_zone`.
 
 Des coordonnées **saisies** (`GiveWishPosition`) font exception : elles partent en texte, comme le membre les a collées, et
 le cœur les lit. L'interface n'a donc aucune règle de lecture, et un clic sur la carte suit le même chemin.
+Celles que l'appelant avait lues (`read_coordinates`) ont la même forme, pour se comparer à ce qui est saisi.
 
 Côté C#, les adaptateurs convertissent ces types vers le domaine : `google.type.Date` ↔ `LocalDate`,
 `Timestamp` ↔ `Instant`, `time_zone` ↔ `DateTimeZone` (NodaTime), `google.type.Money` ↔ `Money`.
@@ -96,6 +97,9 @@ Côté C#, les adaptateurs convertissent ces types vers le domaine : `google.typ
   (`name-required` → `NAME_REQUIRED`) ; un champ refusé est nommé dans la métadonnée `field` de l'`ErrorInfo`
   (`Refusal` dans `Voyager.GroupServer/Api`).
 
+- **Changements concurrents** : une demande qui change ce qu'un autre membre peut changer aussi porte la valeur que
+  l'appelant avait lue (`read_…`). Si elle a changé entre-temps, la demande est refusée (`ABORTED`, raison `…_CHANGED`)
+  au lieu d'écraser l'autre ; sans cette valeur, le dernier changement gagne (`ReadValue` dans `Voyager.Core`).
 - Le message d'erreur est destiné aux développeurs (anglais) ; l'interface affiche un texte traduit à
   partir de la `reason`.
 - Le domaine des raisons de Voyager est `voyager`. Raisons déjà en usage : `APP_VERSION_TOO_OLD` (le serveur

@@ -61,11 +61,12 @@ public sealed class WishLinks
     /// <param name="id">The link.</param>
     /// <param name="address">The address the member typed.</param>
     /// <param name="name">The name they typed; empty for none.</param>
+    /// <param name="read">What they read before; null when they did not say: the last change then wins.</param>
     /// <returns>
-    /// The links with this one corrected; these when nothing changes; or <see cref="TripsErrors.LinkNotFound"/>, or why
-    /// the address or the name is refused.
+    /// The links with this one corrected; these when nothing changes; or <see cref="TripsErrors.LinkNotFound"/>, why the
+    /// address or the name is refused, or <see cref="TripsErrors.LinkChanged"/>.
     /// </returns>
-    public Result<WishLinks> Correct(WishLinkId id, string? address, string? name)
+    public Result<WishLinks> Correct(WishLinkId id, string? address, string? name, WishLinkText? read = null)
     {
         if (Find(id) is not { } link)
         {
@@ -78,19 +79,35 @@ public sealed class WishLinks
             return Result.Failure<WishLinks>(corrected.Error);
         }
 
+        var merged = ReadValue.Merge(
+            link.Says, corrected.Value.Says, read is null ? null : new(read), TripsErrors.LinkChanged);
+        if (merged.IsFailure)
+        {
+            return Result.Failure<WishLinks>(merged.Error);
+        }
+
         return Result.Success(
-            corrected.Value == link ? this : new WishLinks(All.Select(other => other.Id == id ? corrected.Value : other)));
+            merged.Value == link.Says ? this : new WishLinks(All.Select(other => other.Id == id ? corrected.Value : other)));
     }
 
     /// <summary>Removes a link. Any member may.</summary>
     /// <param name="id">The link.</param>
+    /// <param name="read">What the member read before; null when they did not say: it is removed whatever it says.</param>
     /// <returns>
-    /// The links without this one; or <see cref="TripsErrors.LinkNotFound"/> when another member already removed it.
+    /// The links without this one; or <see cref="TripsErrors.LinkNotFound"/> when another member already removed it, or
+    /// <see cref="TripsErrors.LinkChanged"/>.
     /// </returns>
-    public Result<WishLinks> Remove(WishLinkId id) =>
-        Find(id) is null
-            ? Result.Failure<WishLinks>(TripsErrors.LinkNotFound)
-            : Result.Success(new WishLinks(All.Where(link => link.Id != id)));
+    public Result<WishLinks> Remove(WishLinkId id, WishLinkText? read = null)
+    {
+        if (Find(id) is not { } link)
+        {
+            return Result.Failure<WishLinks>(TripsErrors.LinkNotFound);
+        }
+
+        return ReadValue.IsOutdated(link.Says, read is null ? null : new(read))
+            ? Result.Failure<WishLinks>(TripsErrors.LinkChanged)
+            : Result.Success(new WishLinks(All.Where(other => other.Id != id)));
+    }
 
     #endregion Public Methods
 

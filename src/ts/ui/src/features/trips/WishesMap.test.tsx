@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -9,7 +9,7 @@ import { fakeTripsServer, refusal } from './testing/fakeTripsServer';
 import { noteOf, type StoredWish, storedWish } from './testing/fakeWishes';
 import { renderTrips } from './testing/renderTrips';
 import { said } from './testing/said';
-import { TripWishes } from './TripWishes';
+import { WishesTab } from './testing/WishesTab';
 
 vi.mock('../maps/MapCanvas', async () => ({
   MapCanvas: (await import('../maps/testing/FakeMapCanvas')).FakeMapCanvas,
@@ -36,7 +36,7 @@ const kayak = () =>
   });
 
 async function openMap(server: ReturnType<typeof serverWith>) {
-  renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+  renderTrips(server, <WishesTab tripId={TRIP_ID} />);
   await userEvent.click(await screen.findByRole('button', { name: 'Voir la carte' }));
   return within(screen.getByRole('region', { name: 'Carte des envies' }));
 }
@@ -44,7 +44,7 @@ async function openMap(server: ReturnType<typeof serverWith>) {
 describe('WishesMap', () => {
   it('asks for no map before the user opens it', async () => {
     const server = serverWith(village());
-    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
     await screen.findByRole('button', { name: 'Voir la carte' });
     expect(server.maps.service.getMap).not.toHaveBeenCalled();
   });
@@ -70,7 +70,7 @@ describe('WishesMap', () => {
     expect(legend.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Lieu', 'Activité']);
   });
 
-  it('shows the wish of the marker clicked, and goes to its card', async () => {
+  it('shows the wish of the marker clicked, and opens its page', async () => {
     const map = await openMap(serverWith(village(), kayak()));
     await userEvent.click(await map.findByRole('button', { name: said('Kayak, Activité') }));
 
@@ -79,10 +79,7 @@ describe('WishesMap', () => {
     expect(shown.getByRole('link', { name: 'Ouvrir dans Google Maps' })).toBeTruthy();
 
     await userEvent.click(shown.getByRole('button', { name: 'Aller à l’envie' }));
-    await waitFor(() => {
-      expect(document.activeElement?.id).toBe('wish-change-w-kayak');
-    });
-    expect(map.queryByRole('region', { name: 'Kayak' })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Kayak' }));
   });
 
   it('gives the focus back to the marker once the wish is closed', async () => {

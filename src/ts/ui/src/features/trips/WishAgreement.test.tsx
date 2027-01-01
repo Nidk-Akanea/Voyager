@@ -12,8 +12,8 @@ import { opinion, storedWish, type StoredWish } from './testing/fakeWishes';
 import { closeTripPanel, openTripSettings } from './testing/openTripPanel';
 import { renderTrips } from './testing/renderTrips';
 import { said } from './testing/said';
+import { WishesTab } from './testing/WishesTab';
 import { TripDetails } from './TripDetails';
-import { TripWishes } from './TripWishes';
 
 const TRIP_ID = 't1';
 const READY = 'Prête à être retenue';
@@ -52,7 +52,7 @@ async function confirmation() {
 describe('the agreement on a wish', () => {
   it('says how many members agree, and that the wish is ready', async () => {
     const { server } = serverWithKayak({ opinions: THREE_AGREE });
-    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
 
     expect((await card()).getByText(said('D’accord : 3 membres sur 5'))).toBeTruthy();
     expect((await card()).getByText(READY)).toBeTruthy();
@@ -60,7 +60,7 @@ describe('the agreement on a wish', () => {
 
   it('does not say that a wish is ready when it lacks one member', async () => {
     const { server } = serverWithKayak({ opinions: agreeing('Member B') });
-    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
 
     expect((await card()).getByText(said('D’accord : 1 membre sur 5'))).toBeTruthy();
     expect((await card()).queryByText(READY)).toBeNull();
@@ -68,7 +68,7 @@ describe('the agreement on a wish', () => {
 
   it('selects a ready wish at once', async () => {
     const { server, kayak } = serverWithKayak({ opinions: THREE_AGREE });
-    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
 
     await moveTo('Retenue');
 
@@ -82,7 +82,7 @@ describe('the agreement on a wish', () => {
       opinions: [opinion(WishOpinionLevel.YES_BUT, 'Member B', 'Pas le matin')],
       questions: [question('q1', 'Est-ce ouvert en août ?')],
     });
-    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
 
     await moveTo('Retenue');
 
@@ -98,7 +98,7 @@ describe('the agreement on a wish', () => {
 
   it('says only what is missing, and selects the wish once confirmed', async () => {
     const { server, kayak } = serverWithKayak({ opinions: agreeing('Member B', 'Member C') });
-    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
 
     await moveTo('Retenue');
 
@@ -112,7 +112,7 @@ describe('the agreement on a wish', () => {
 
   it('asks when the wish is no longer ready since the board was read, and says why', async () => {
     const { server, kayak } = serverWithKayak({ opinions: THREE_AGREE });
-    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
     await card();
 
     kayak.opinions = agreeing('Member B', 'Member C');
@@ -127,7 +127,7 @@ describe('the agreement on a wish', () => {
 
   it('does not select a wish when it cannot say what it lacks', async () => {
     const { server, kayak } = serverWithKayak({ opinions: THREE_AGREE });
-    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
     await card();
 
     kayak.opinions = [];
@@ -144,7 +144,7 @@ describe('the agreement on a wish', () => {
 
   it('says that a wish became ready while the dialog was open', async () => {
     const { server, kayak } = serverWithKayak({ opinions: agreeing('Member B', 'Member C') });
-    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
     await moveTo('Retenue');
     const dialog = await confirmation();
 
@@ -158,7 +158,7 @@ describe('the agreement on a wish', () => {
 
   it('says only that a wish can no longer be selected when another member rejected it meanwhile', async () => {
     const { server, kayak } = serverWithKayak({ opinions: agreeing('Member B', 'Member C') });
-    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
     await moveTo('Retenue');
     const dialog = await confirmation();
 
@@ -172,7 +172,7 @@ describe('the agreement on a wish', () => {
 
   it('says how many members agree before rejecting a wish the group wants', async () => {
     const { server, kayak } = serverWithKayak({ opinions: THREE_AGREE });
-    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
 
     await moveTo('Refusée');
 
@@ -185,7 +185,7 @@ describe('the agreement on a wish', () => {
 
   it('asks before a rejection when enough members agree since the board was read', async () => {
     const { server, kayak } = serverWithKayak();
-    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
     await card();
 
     kayak.opinions = THREE_AGREE;
@@ -199,7 +199,7 @@ describe('the agreement on a wish', () => {
     const { server, kayak } = serverWithKayak({
       opinions: [opinion(WishOpinionLevel.NOT_FOR_ME), ...agreeing('Member B')],
     });
-    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
 
     await moveTo('Refusée');
 

@@ -50,26 +50,28 @@ Détails : [docs/vision.md](docs/vision.md). Vocabulaire : [docs/glossaire.md](d
   (`WishQuestion`, `WishConcern`, `IWishQuestionRepository`, `WishQuestionService`, `WishQuestionsDialog`), puis l'accord
   du groupe (`WishAgreement`, `Trip.AgreementThreshold`, `Wish.DecideStatus`, `SelectWishDialog`). Des détails d'une envie
   ([spec](docs/specs/projet-details-d-une-envie.md)), la tranche des liens est faite (`WishLinks`, `IWishLinkRepository`,
-  `WishLinkService`, `WishLinksDialog`), ouverts dans le navigateur par le processus principal (`externalLinks.ts`), celle
+  `WishLinkService`), ouverts dans le navigateur par le processus principal (`externalLinks.ts`), celle
   de la position et de la carte aussi (`WishPosition`, `Voyager.Core/Maps`, `Voyager.Maps.Here`, `MapService`,
-  `features/maps`, `WishPositionDialog`, `WishesMap`), celle de la période et de la durée d'une envie de temps
-  (`WishTiming`, `WishTimingDialog`), et la dernière, la note mise en forme (ADR-0022 : `FormattedText`, `WishNote`,
-  `ChangeWishNote`, `components/formattedText`, seul endroit qui connaît Tiptap, et `WishNoteDialog`).
+  `features/maps`, `WishesMap`), celle de la période et de la durée d'une envie de temps
+  (`WishTiming`), et la dernière, la note mise en forme (ADR-0022 : `FormattedText`, `WishNote`,
+  `ChangeWishNote`, `components/formattedText`, seul endroit qui connaît Tiptap).
   Des images et pièces jointes ([spec](docs/specs/projet-images-et-pieces-jointes.md), ADR-0023), les deux tranches
   sont faites : les images (`WebPFile`, `WishImages`, `TripFileVolume`, `IWishImageRepository`, `WishImageService`,
-  `prepareImage.ts`, `WishImagesDialog`), puis les pièces jointes en PDF (`WishAttachments`, `IWishAttachmentRepository`,
-  `WishAttachmentService`, `WishAttachmentsDialog`), enregistrées sur le poste par le processus principal
+  `prepareImage.ts`), puis les pièces jointes en PDF (`WishAttachments`, `IWishAttachmentRepository`,
+  `WishAttachmentService`), enregistrées sur le poste par le processus principal
   (`saveAttachment.ts`). L'ébauche est complète.
-  Du design ([spec](docs/specs/projet-design-et-ambiance.md)), deux tranches sont faites : la fenêtre sans cadre, avec
+  Du design ([spec](docs/specs/projet-design-et-ambiance.md)), trois tranches sont faites : la fenêtre sans cadre, avec
   les boutons de Windows (`titleBar.ts`, `WindowFrame`, `InTitleBar`), le chemin des sept étapes (`TripStages`), et les
   panneaux des réglages et des voyageurs (`TripHeader`, `TripPanel`, `TripSettings`, `TripTravelers`) ; puis l'ambiance
   (`TripAmbience`, `ChangeTripAmbience`, `TripAmbienceForm`, et `src/ts/ui/src/app/ambience` : les six images, les couleurs
-  calculées, le fond de la fenêtre).
+  calculées, le fond de la fenêtre) ; puis la page d'une envie (`WishPage`), à la place du tableau, avec un seul
+  « Enregistrer » (`wishEdits.ts`, `saveWish.ts`) : chaque changement part avec ce que le membre avait lu (`ReadValue`),
+  et le serveur refuse d'écraser celui d'un autre (`ABORTED`) ; la fenêtre ne se ferme pas sur des changements non
+  enregistrés sans le demander (`closeGuard.ts`).
   Aucune release publiée.
 - **La suite** : le design ([spec](docs/specs/projet-design-et-ambiance.md), validée), dont il reste
-  la page d'une envie, la vue carte et une image du groupe, et seulement ensuite le
-  chiffrage ; et décider si l'on retire du serveur ce qui servait au tri à la main des envies (Q68 du
-  [backlog](docs/backlog.md)).
+  la vue carte et une image du groupe, et seulement ensuite le chiffrage ; et décider si l'on retire du serveur ce
+  qui servait au tri à la main des envies (Q68 du [backlog](docs/backlog.md)).
 - **Décisions prises** : ADR 0002 à 0013 et 0015 à 0023 ([index](docs/adr/README.md)) ; l'ADR-0014 est
   proposée, révisée au lot 2c de la bascule.
 

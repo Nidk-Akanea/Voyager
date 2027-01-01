@@ -3,18 +3,16 @@ import { Field, Input } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import type { Ref } from 'react';
 
-import type { LinkValues } from './wishLinksApi';
+import type { LinkValues } from './wishEdits';
 
 export interface WishLinkFieldsProps {
   readonly values: LinkValues;
-  readonly pending: boolean;
   readonly addressField?: Ref<HTMLInputElement>;
   readonly onChange: (values: LinkValues) => void;
 }
 
-export function WishLinkFields({ values, pending, addressField, onChange }: WishLinkFieldsProps) {
+export function WishLinkFields({ values, addressField, onChange }: WishLinkFieldsProps) {
   const { l10n } = useLocalization();
-  // Read-only rather than disabled while it is sent: the focus stays.
   return (
     <>
       <Field label={l10n.getString('wishes-link-address')} hint={l10n.getString('wishes-link-address-hint')} required>
@@ -22,7 +20,6 @@ export function WishLinkFields({ values, pending, addressField, onChange }: Wish
           ref={addressField}
           type="url"
           value={values.address}
-          readOnly={pending}
           onChange={(_, { value }) => {
             onChange({ ...values, address: value });
           }}
@@ -31,7 +28,6 @@ export function WishLinkFields({ values, pending, addressField, onChange }: Wish
       <Field label={l10n.getString('wishes-link-name')} hint={l10n.getString('wishes-link-name-hint')}>
         <Input
           value={values.name}
-          readOnly={pending}
           onChange={(_, { value }) => {
             onChange({ ...values, name: value });
           }}
