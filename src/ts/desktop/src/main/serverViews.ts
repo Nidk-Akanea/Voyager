@@ -21,6 +21,11 @@ export interface ServerView {
     send(channel: string, payload: unknown): void;
     isDestroyed(): boolean;
     close(): void;
+    on(event: 'render-process-gone', listener: () => void): unknown;
+    on(
+      event: 'did-start-navigation',
+      listener: (details: { readonly isMainFrame: boolean; readonly isSameDocument: boolean }) => void,
+    ): unknown;
   };
   setBounds(bounds: { x: number; y: number; width: number; height: number }): void;
   setVisible(visible: boolean): void;
@@ -111,6 +116,25 @@ export class ServerViews {
   /** The identifier of the server shown. */
   public get selected(): string | undefined {
     return this.#selected;
+  }
+
+  /** The page of the view shown; undefined for none. */
+  public get selectedContentsId(): number | undefined {
+    return this.#views.get(this.#selected)?.webContents.id;
+  }
+
+  /** Calls the listener when a page is gone with what it held: loaded again, or crashed. */
+  public onPageLost(listener: (page: ServerView['webContents']) => void): void {
+    for (const { webContents } of this.#views.values()) {
+      webContents.on('render-process-gone', () => {
+        listener(webContents);
+      });
+      webContents.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => {
+        if (isMainFrame && !isSameDocument) {
+          listener(webContents);
+        }
+      });
+    }
   }
 
   /** Shows the view of a server; false when the app does not know it. */

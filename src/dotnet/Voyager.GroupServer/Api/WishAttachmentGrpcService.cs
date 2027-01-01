@@ -82,7 +82,8 @@ public sealed partial class WishAttachmentGrpcService(
         var command = new RemoveWishAttachment.Command(
             Caller.Of(context),
             TripsMessages.Wish(request.WishId),
-            TripsMessages.Attachment(request.AttachmentId));
+            TripsMessages.Attachment(request.AttachmentId),
+            request.HasReadName ? new ReadValue<string>(request.ReadName) : null);
         Refusal.ValueOrThrow(await removeWishAttachment.ExecuteAsync(command, context.CancellationToken));
         LogRemoved(logger, command.Attachment.Value, command.Wish.Value);
         return new RemoveWishAttachmentResponse();
@@ -97,7 +98,8 @@ public sealed partial class WishAttachmentGrpcService(
             Caller.Of(context),
             TripsMessages.Wish(request.WishId),
             TripsMessages.Attachment(request.AttachmentId),
-            request.Name);
+            request.Name,
+            request.HasReadName ? new ReadValue<string>(request.ReadName) : null);
         Refusal.ValueOrThrow(await renameWishAttachment.ExecuteAsync(command, context.CancellationToken));
         LogRenamed(logger, command.Attachment.Value, command.Wish.Value);
         return new RenameWishAttachmentResponse();

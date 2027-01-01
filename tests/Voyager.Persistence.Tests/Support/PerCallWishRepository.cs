@@ -10,8 +10,12 @@ internal sealed class PerCallWishRepository(TestDatabase database) : IWishReposi
     public Task<bool> AttachAsync(WishId wish, WishId destination, CancellationToken cancellationToken) =>
         CallAsync(wishes => wishes.AttachAsync(wish, destination, cancellationToken));
 
-    public Task<Result<Unit>> ChangePositionAsync(WishId wish, GeoPoint? position, CancellationToken cancellationToken) =>
-        CallAsync(wishes => wishes.ChangePositionAsync(wish, position, cancellationToken));
+    public Task<Result<Unit>> ChangePositionAsync(
+        WishId wish,
+        GeoPoint? position,
+        ReadValue<GeoPoint?>? read,
+        CancellationToken cancellationToken) =>
+        CallAsync(wishes => wishes.ChangePositionAsync(wish, position, read, cancellationToken));
 
     public Task<Result<Unit>> ChangeNoteAsync(
         WishId wish,
@@ -20,8 +24,12 @@ internal sealed class PerCallWishRepository(TestDatabase database) : IWishReposi
         CancellationToken cancellationToken) =>
         CallAsync(wishes => wishes.ChangeNoteAsync(wish, text, readVersion, cancellationToken));
 
-    public Task<Result<Unit>> ChangeTimingAsync(WishId wish, WishTiming timing, CancellationToken cancellationToken) =>
-        CallAsync(wishes => wishes.ChangeTimingAsync(wish, timing, cancellationToken));
+    public Task<Result<Unit>> ChangeTimingAsync(
+        WishId wish,
+        WishTiming timing,
+        WishTiming? read,
+        CancellationToken cancellationToken) =>
+        CallAsync(wishes => wishes.ChangeTimingAsync(wish, timing, read, cancellationToken));
 
     public async Task DeleteAsync(WishId id, CancellationToken cancellationToken)
     {
@@ -44,11 +52,12 @@ internal sealed class PerCallWishRepository(TestDatabase database) : IWishReposi
     public Task<bool> TryAddAsync(Wish wish, CancellationToken cancellationToken) =>
         CallAsync(wishes => wishes.TryAddAsync(wish, cancellationToken));
 
-    public async Task UpdateAsync(WishId id, WishDetails details, CancellationToken cancellationToken)
-    {
-        await using var context = database.CreateContext();
-        await new WishRepository(context).UpdateAsync(id, details, cancellationToken);
-    }
+    public Task<Result<Unit>> UpdateAsync(
+        WishId id,
+        WishDetails details,
+        WishDetails? read,
+        CancellationToken cancellationToken) =>
+        CallAsync(wishes => wishes.UpdateAsync(id, details, read, cancellationToken));
 
     private async Task<T> CallAsync<T>(Func<WishRepository, Task<T>> call)
     {

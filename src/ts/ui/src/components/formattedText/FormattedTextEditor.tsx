@@ -56,7 +56,6 @@ export function FormattedTextEditor({
   const editor = useEditor({
     extensions: editorExtensions,
     content: documentOf(start),
-    autofocus: 'end',
     // What is typed stays as typed: "2 * 15 * 3" is no italics.
     enableInputRules: false,
     enablePasteRules: false,

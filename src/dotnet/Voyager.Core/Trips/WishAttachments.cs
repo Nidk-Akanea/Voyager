@@ -71,23 +71,32 @@ public sealed class WishAttachments
 
     /// <summary>Removes a file. Any member may.</summary>
     /// <param name="id">The file.</param>
+    /// <param name="read">The name they read before; null when they did not say: it is removed whatever its name.</param>
     /// <returns>
     /// The files without this one; or <see cref="TripsErrors.AttachmentNotFound"/> when another member already removed
-    /// it.
+    /// it, or <see cref="TripsErrors.AttachmentNameChanged"/>.
     /// </returns>
-    public Result<WishAttachments> Remove(WishAttachmentId id) =>
-        Find(id) is null
-            ? Result.Failure<WishAttachments>(TripsErrors.AttachmentNotFound)
-            : Result.Success(new WishAttachments(All.Where(attachment => attachment.Id != id)));
+    public Result<WishAttachments> Remove(WishAttachmentId id, ReadValue<string>? read = null)
+    {
+        if (Find(id) is not { } attachment)
+        {
+            return Result.Failure<WishAttachments>(TripsErrors.AttachmentNotFound);
+        }
+
+        return ReadValue.IsOutdated(attachment.Name, read)
+            ? Result.Failure<WishAttachments>(TripsErrors.AttachmentNameChanged)
+            : Result.Success(new WishAttachments(All.Where(other => other.Id != id)));
+    }
 
     /// <summary>Changes the name of a file. Any member may.</summary>
     /// <param name="id">The file.</param>
     /// <param name="name">What the member typed.</param>
+    /// <param name="read">The name they read before; null when they did not say: the last change then wins.</param>
     /// <returns>
-    /// The files with this one renamed; these when nothing changes; or <see cref="TripsErrors.AttachmentNotFound"/>, or
-    /// why the name is refused.
+    /// The files with this one renamed; these when nothing changes; or <see cref="TripsErrors.AttachmentNotFound"/>, why
+    /// the name is refused, or <see cref="TripsErrors.AttachmentNameChanged"/>.
     /// </returns>
-    public Result<WishAttachments> Rename(WishAttachmentId id, string? name)
+    public Result<WishAttachments> Rename(WishAttachmentId id, string? name, ReadValue<string>? read = null)
     {
         if (Find(id) is not { } attachment)
         {
@@ -100,8 +109,15 @@ public sealed class WishAttachments
             return Result.Failure<WishAttachments>(renamed.Error);
         }
 
+        var merged = ReadValue.Merge(
+            attachment.Name, renamed.Value.Name, read, TripsErrors.AttachmentNameChanged);
+        if (merged.IsFailure)
+        {
+            return Result.Failure<WishAttachments>(merged.Error);
+        }
+
         return Result.Success(
-            renamed.Value == attachment
+            merged.Value == attachment.Name
                 ? this
                 : new WishAttachments(All.Select(other => other.Id == id ? renamed.Value : other)));
     }

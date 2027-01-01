@@ -6,6 +6,7 @@ const FAMILY = { id: 'family', url: 'https://family.example.org' };
 const FRIENDS = { id: 'friends', url: 'https://friends.example.org' };
 
 function fakeView(id: number) {
+  const listeners = new Map<string, (details: object) => void>();
   let onLoaded: (() => void) | undefined;
   const view = {
     partition: '',
@@ -23,6 +24,12 @@ function fakeView(id: number) {
       send: vi.fn(),
       isDestroyed: () => false,
       close: vi.fn(),
+      on: vi.fn((event: string, listener: (details: object) => void) => {
+        listeners.set(event, listener);
+      }),
+    },
+    emit: (event: string, details: object = {}) => {
+      listeners.get(event)?.(details);
     },
     setBounds(bounds: { x: number; y: number; width: number; height: number }) {
       view.bounds = bounds;
@@ -154,5 +161,20 @@ describe('ServerViews', () => {
     expect(views[1]?.webContents.reload).toHaveBeenCalledOnce();
     expect(views[1]?.webContents.toggleDevTools).toHaveBeenCalledOnce();
     expect(views[0]?.webContents.reload).not.toHaveBeenCalled();
+  });
+
+  it('says when a page is lost with what it held: loaded again, or crashed', () => {
+    const { serverViews, views } = setUp();
+    const lost: number[] = [];
+    serverViews.onPageLost(({ id }) => lost.push(id));
+
+    views[0]?.emit('did-start-navigation', { isMainFrame: true, isSameDocument: true });
+    views[0]?.emit('did-start-navigation', { isMainFrame: false, isSameDocument: false });
+    expect(lost).toEqual([]);
+    views[0]?.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false });
+    views[1]?.emit('render-process-gone');
+
+    expect(lost).toEqual([1, 2]);
+    expect(serverViews.selectedContentsId).toBe(1);
   });
 });

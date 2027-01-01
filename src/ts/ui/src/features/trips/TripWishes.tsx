@@ -1,17 +1,15 @@
 // The wishes of a trip, as a board: a column for each status, ordered by what the members think. Any member notes
-// wishes, changes them, moves them along their path, gives their opinion, asks and answers questions about them, puts
-// them on the map, says when and for how long, links them to web pages, adds images and PDF files, attaches them to
-// a place, their destination, and deletes them (specs docs/specs/projet-envies.md,
-// docs/specs/projet-tableau-et-avis-des-envies.md, docs/specs/projet-parcours-de-l-ebauche.md,
-// docs/specs/projet-details-d-une-envie.md and docs/specs/projet-images-et-pieces-jointes.md).
+// wishes, moves them along their path, gives their opinion, asks and answers questions about them, attaches them to a
+// place, their destination, and deletes them (specs docs/specs/projet-envies.md,
+// docs/specs/projet-tableau-et-avis-des-envies.md and docs/specs/projet-parcours-de-l-ebauche.md). The page of a wish,
+// where it is changed, opens in place of the board (docs/specs/projet-design-et-ambiance.md).
 import { Body1, Field, makeStyles, mergeClasses, Select, Spinner, Title2, tokens } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
-import { memo, useRef, useState } from 'react';
+import { memo, useRef, useState, type RefObject } from 'react';
 
 import { WishKind, WishStatus, type Wish } from '@voyager/grpc-client';
 
 import { AddWishForm } from './AddWishForm';
-import { ChangeWishForm } from './ChangeWishForm';
 import { DeleteWishDialog } from './DeleteWishDialog';
 import { FailureBar } from './FailureBar';
 import { isRejectionNotConfirmed, isSelectionNotConfirmed } from './failures';
@@ -21,19 +19,13 @@ import { RejectWishDialog } from './RejectWishDialog';
 import { SelectWishDialog } from './SelectWishDialog';
 import { useTripsStyles } from './styles';
 import { useReturnToWish } from './useReturnToWish';
-import { WishAttachmentsDialog } from './WishAttachmentsDialog';
 import { WishBoardColumn } from './WishBoardColumn';
 import { WishCard } from './WishCard';
-import { WishImagesDialog } from './WishImagesDialog';
-import { WishLinksDialog } from './WishLinksDialog';
+import { WishPage, type LeaveWishPage } from './WishPage';
 import { WishQuestionsDialog } from './WishQuestionsDialog';
 import { WishesMap } from './WishesMap';
 import { useArrangeWish, useWishBoard, type WishArrangement } from './wishesApi';
-import { WishNoteDialog } from './WishNoteDialog';
-import { WishPositionDialog } from './WishPositionDialog';
 import { mustConfirm, myMustHaves } from './wishStanding';
-import { hasTiming } from './wishTiming';
-import { WishTimingDialog } from './WishTimingDialog';
 
 const useStyles = makeStyles({
   section: {
@@ -69,31 +61,39 @@ interface MoveToConfirm {
   readonly status: WishStatus.SELECTED | WishStatus.REJECTED;
 }
 
+export interface TripWishesProps {
+  readonly tripId: string;
+  /** Another member deleted the trip: only the page of a wish stays, for the user to copy what they wrote there. */
+  readonly isTripGone?: boolean;
+  /** False behind another tab. */
+  readonly isShown: boolean;
+  /** Filled while a page that may hold unsaved changes is open: how to leave it. */
+  readonly leaveRequestRef: RefObject<LeaveWishPage | undefined>;
+}
+
 // Memoized: the slider of the ambience draws the page of the trip again at each step, and a board is long to draw.
-export const TripWishes = memo(function TripWishes({ tripId }: { readonly tripId: string }) {
+export const TripWishes = memo(function TripWishes({
+  tripId,
+  isTripGone = false,
+  isShown: isTabShown,
+  leaveRequestRef,
+}: TripWishesProps) {
   const shared = useTripsStyles();
   const styles = useStyles();
   const { l10n } = useLocalization();
   const board = useWishBoard(tripId);
   const arrange = useArrangeWish(tripId);
-  // The wishes being changed, judged, asked about, annotated, placed, timed, linked, illustrated, documented, deleted
-  // and moved, as they were then. Apart: the others leave alone what is typed in the form.
-  const [changing, setChanging] = useState<Wish>();
+  // The wish whose page is open, in place of the board, as it was then.
+  const [opened, setOpened] = useState<Wish>();
+  // The wishes being judged, asked about, deleted and moved, as they were then.
   const [judging, setJudging] = useState<Wish>();
   const [questioning, setQuestioning] = useState<Wish>();
-  const [annotating, setAnnotating] = useState<Wish>();
-  const [placing, setPlacing] = useState<Wish>();
-  const [timing, setTiming] = useState<Wish>();
-  const [linking, setLinking] = useState<Wish>();
-  const [illustrating, setIllustrating] = useState<Wish>();
-  const [documenting, setDocumenting] = useState<Wish>();
   const [deleting, setDeleting] = useState<Deletion>();
   const [confirming, setConfirming] = useState<MoveToConfirm>();
   // Why the last move failed, until something else succeeds. Apart from the mutation, which may still be running then.
   const [moveFailure, setMoveFailure] = useState<Error>();
   // The destination the board is limited to; empty for the whole board.
   const [chosenDestinationId, setChosenDestinationId] = useState('');
-  const changeField = useRef<HTMLInputElement>(null);
   // Where the wish being dragged can go, which the browser does not tell the columns. Not a state: nothing shows it.
   const draggedTo = useRef<readonly WishStatus[]>([]);
   const returnToWish = useReturnToWish();
@@ -102,8 +102,7 @@ export const TripWishes = memo(function TripWishes({ tripId }: { readonly tripId
   const all = columns.flatMap((column) => column.wishes);
   const destinations = all.filter((wish) => wish.kind === WishKind.DESTINATION);
   const findWish = (wishId: string) => all.find((wish) => wish.wishId === wishId);
-  // The wish being changed as it is now: another member may have attached, placed or timed it since the form opened.
-  const changingNow = changing === undefined ? undefined : findWish(changing.wishId);
+  const openedNow = opened === undefined || isTripGone ? undefined : findWish(opened.wishId);
   const attachedTo = (wishId: string) => all.filter((wish) => wish.destinationId === wishId);
   // A destination deleted meanwhile, or that is no longer one, limits nothing.
   const destinationId = destinations.some((wish) => wish.wishId === chosenDestinationId) ? chosenDestinationId : '';
@@ -111,15 +110,6 @@ export const TripWishes = memo(function TripWishes({ tripId }: { readonly tripId
     destinationId === '' || wish.wishId === destinationId || wish.destinationId === destinationId;
 
   const otherShown = (wish: Wish) => all.find((other) => other !== wish && isShown(other));
-
-  const startChange = (wish: Wish) => {
-    if (changing === undefined) {
-      setChanging(wish);
-    } else {
-      // One form at a time: the member saves or cancels the open one first, so that nothing typed is lost.
-      changeField.current?.focus();
-    }
-  };
 
   const clearMoveFailure = () => {
     setMoveFailure(undefined);
@@ -160,144 +150,151 @@ export const TripWishes = memo(function TripWishes({ tripId }: { readonly tripId
 
   const MoveDialog = confirming?.status === WishStatus.SELECTED ? SelectWishDialog : RejectWishDialog;
 
+  if (isTripGone && opened === undefined) {
+    return null;
+  }
+
   return (
     <section className={styles.section} aria-label={l10n.getString('wishes-title')}>
-      <div className={mergeClasses(shared.content, shared.card)}>
-        <Title2 as="h2">{l10n.getString('wishes-title')}</Title2>
-        <Body1>{l10n.getString('wishes-intro')}</Body1>
-        <AddWishForm
-          tripId={tripId}
-          onAdded={() => {
-            // The new wish has no destination: a limited board would hide it.
-            setChosenDestinationId('');
-            // A later success clears the failure of a move, which would otherwise stay above the board.
-            clearMoveFailure();
-          }}
-        />
-        {changing !== undefined && (
-          <ChangeWishForm
-            wish={changing}
-            destinationId={changingNow?.destinationId ?? ''}
-            hasPosition={changingNow?.position !== undefined}
-            hasTiming={changingNow !== undefined && hasTiming(changingNow)}
-            attached={attachedTo(changing.wishId)}
-            textField={changeField}
-            onSaved={() => {
-              setChanging(undefined);
-              returnToWish(changing.wishId);
-              clearMoveFailure();
-            }}
-            onCancel={() => {
-              setChanging(undefined);
-              returnToWish(changing.wishId);
-            }}
-          />
-        )}
-        {destinations.length > 0 && (
-          <Field label={l10n.getString('wishes-limit')}>
-            <Select
-              value={destinationId}
-              onChange={(_, data) => {
-                setChosenDestinationId(data.value);
-              }}
-            >
-              <option value="">{l10n.getString('wishes-limit-none')}</option>
-              {destinations.map((destination) => (
-                <option key={destination.wishId} value={destination.wishId}>
-                  {destination.text}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        )}
-        {board.isPending && <Spinner label={l10n.getString('trips-loading')} />}
-        {board.isError && <LoadFailure error={board.error} onRetry={() => void board.refetch()} />}
-        {board.data !== undefined && all.length === 0 && <Body1>{l10n.getString('wishes-none')}</Body1>}
-      </div>
-      {moveFailure !== undefined && (
+      {moveFailure !== undefined && !isTripGone && (
         <div className={styles.failure}>
           <FailureBar error={moveFailure} />
         </div>
       )}
-      {all.length > 0 && (
-        <div className={styles.board}>
-          {columns.map((column) => {
-            const shown = column.wishes.filter(isShown);
-            return (
-              <WishBoardColumn
-                key={column.status}
-                status={column.status}
-                count={shown.length}
-                accepts={() => draggedTo.current.includes(column.status)}
-                onDropWish={(wishId) => {
-                  // The member drags where they look: the page does not scroll to the wish.
-                  moveWish(wishId, column.status, { preventScroll: true });
-                }}
-              >
-                {shown.map((wish, index) => (
-                  <WishCard
-                    key={wish.wishId}
-                    wish={wish}
-                    nextStatuses={column.nextStatuses}
-                    destinations={destinations}
-                    arranging={arrange.isPending}
-                    onArrange={arrangeWish}
-                    onMove={(status) => {
-                      moveWish(wish.wishId, status);
-                    }}
-                    onDragChange={(dragging) => {
-                      draggedTo.current = dragging ? column.nextStatuses : [];
-                    }}
-                    onGiveOpinion={() => {
-                      setJudging(wish);
-                    }}
-                    onOpenQuestions={() => {
-                      setQuestioning(wish);
-                    }}
-                    onOpenNote={() => {
-                      setAnnotating(wish);
-                    }}
-                    onOpenPosition={() => {
-                      setPlacing(wish);
-                    }}
-                    onOpenTiming={() => {
-                      setTiming(wish);
-                    }}
-                    onOpenLinks={() => {
-                      setLinking(wish);
-                    }}
-                    onOpenImages={() => {
-                      setIllustrating(wish);
-                    }}
-                    onOpenAttachments={() => {
-                      setDocumenting(wish);
-                    }}
-                    onChange={() => {
-                      startChange(wish);
-                    }}
-                    onDelete={() => {
-                      setDeleting({
-                        wish,
-                        neighbourId: (shown[index + 1] ?? shown[index - 1] ?? otherShown(wish))?.wishId,
-                      });
-                    }}
-                  />
-                ))}
-              </WishBoardColumn>
-            );
-          })}
-        </div>
-      )}
-      {all.length > 0 && (
-        <WishesMap
-          wishes={all}
-          onOpenWish={(wishId) => {
-            // A limited board may hide it.
-            setChosenDestinationId('');
-            returnToWish(wishId);
+      {opened !== undefined && (
+        <WishPage
+          key={opened.wishId}
+          opened={opened}
+          // Gone only once the board says so, not while it is unknown.
+          wish={board.data === undefined && !isTripGone ? opened : openedNow}
+          attached={attachedTo(opened.wishId)}
+          destination={destinations.find((wish) => wish.wishId === openedNow?.destinationId)}
+          others={all.flatMap(({ wishId, position }) =>
+            position === undefined || wishId === opened.wishId ? [] : [position],
+          )}
+          nextStatuses={columns.find((column) => column.status === openedNow?.status)?.nextStatuses ?? []}
+          fileVolume={board.data?.fileVolume}
+          arranging={arrange.isPending}
+          isShown={isTabShown}
+          readError={isTripGone ? null : board.error}
+          onReadAgain={async () => (await board.refetch()).isSuccess}
+          leaveRequestRef={leaveRequestRef}
+          onGiveOpinion={() => {
+            setJudging(openedNow);
+          }}
+          onOpenQuestions={() => {
+            setQuestioning(openedNow);
+          }}
+          onMove={(status) => {
+            moveWish(opened.wishId, status);
+          }}
+          onClose={() => {
+            // A limited board may hide it, once it has another type.
+            if (openedNow !== undefined && !isShown(openedNow)) {
+              setChosenDestinationId('');
+            }
+            setOpened(undefined);
+            returnToWish(opened.wishId);
           }}
         />
       )}
+      {/* The board stays as the user left it, with what they were typing, behind the page of a wish. */}
+      <div hidden={opened !== undefined}>
+        <div className={styles.section}>
+          <div className={mergeClasses(shared.content, shared.card)}>
+            <Title2 as="h2">{l10n.getString('wishes-title')}</Title2>
+            <Body1>{l10n.getString('wishes-intro')}</Body1>
+            <AddWishForm
+              tripId={tripId}
+              onAdded={() => {
+                // The new wish has no destination: a limited board would hide it.
+                setChosenDestinationId('');
+                // A later success clears the failure of a move, which would otherwise stay above the board.
+                clearMoveFailure();
+              }}
+            />
+            {destinations.length > 0 && (
+              <Field label={l10n.getString('wishes-limit')}>
+                <Select
+                  value={destinationId}
+                  onChange={(_, data) => {
+                    setChosenDestinationId(data.value);
+                  }}
+                >
+                  <option value="">{l10n.getString('wishes-limit-none')}</option>
+                  {destinations.map((destination) => (
+                    <option key={destination.wishId} value={destination.wishId}>
+                      {destination.text}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
+            {board.isPending && <Spinner label={l10n.getString('trips-loading')} />}
+            {board.isError && <LoadFailure error={board.error} onRetry={() => void board.refetch()} />}
+            {board.data !== undefined && all.length === 0 && <Body1>{l10n.getString('wishes-none')}</Body1>}
+          </div>
+          {all.length > 0 && (
+            <div className={styles.board}>
+              {columns.map((column) => {
+                const shown = column.wishes.filter(isShown);
+                return (
+                  <WishBoardColumn
+                    key={column.status}
+                    status={column.status}
+                    count={shown.length}
+                    accepts={() => draggedTo.current.includes(column.status)}
+                    onDropWish={(wishId) => {
+                      // The member drags where they look: the page does not scroll to the wish.
+                      moveWish(wishId, column.status, { preventScroll: true });
+                    }}
+                  >
+                    {shown.map((wish, index) => (
+                      <WishCard
+                        key={wish.wishId}
+                        wish={wish}
+                        nextStatuses={column.nextStatuses}
+                        destinations={destinations}
+                        arranging={arrange.isPending}
+                        onArrange={arrangeWish}
+                        onMove={(status) => {
+                          moveWish(wish.wishId, status);
+                        }}
+                        onDragChange={(dragging) => {
+                          draggedTo.current = dragging ? column.nextStatuses : [];
+                        }}
+                        onGiveOpinion={() => {
+                          setJudging(wish);
+                        }}
+                        onOpenQuestions={() => {
+                          setQuestioning(wish);
+                        }}
+                        onOpen={() => {
+                          setOpened(wish);
+                        }}
+                        onDelete={() => {
+                          setDeleting({
+                            wish,
+                            neighbourId: (shown[index + 1] ?? shown[index - 1] ?? otherShown(wish))?.wishId,
+                          });
+                        }}
+                      />
+                    ))}
+                  </WishBoardColumn>
+                );
+              })}
+            </div>
+          )}
+          {all.length > 0 && (
+            <WishesMap
+              wishes={all}
+              onOpenWish={(wishId) => {
+                setOpened(findWish(wishId));
+              }}
+            />
+          )}
+        </div>
+      </div>
       {judging !== undefined && (
         <GiveOpinionDialog
           wish={judging}
@@ -324,80 +321,6 @@ export const TripWishes = memo(function TripWishes({ tripId }: { readonly tripId
           }}
         />
       )}
-      {annotating !== undefined && (
-        <WishNoteDialog
-          wish={findWish(annotating.wishId) ?? annotating}
-          readError={board.error}
-          onReadAgain={() => void board.refetch()}
-          onClose={() => {
-            setAnnotating(undefined);
-            returnToWish(annotating.wishId);
-          }}
-        />
-      )}
-      {placing !== undefined && (
-        <WishPositionDialog
-          wish={findWish(placing.wishId) ?? placing}
-          others={all.flatMap(({ wishId, position }) =>
-            position === undefined || wishId === placing.wishId ? [] : [position],
-          )}
-          readError={board.error}
-          onReadAgain={() => void board.refetch()}
-          onClose={() => {
-            setPlacing(undefined);
-            returnToWish(placing.wishId);
-          }}
-        />
-      )}
-      {timing !== undefined && (
-        <WishTimingDialog
-          wish={findWish(timing.wishId) ?? timing}
-          onSaved={() => {
-            setTiming(undefined);
-            returnToWish(timing.wishId);
-            clearMoveFailure();
-          }}
-          onCancel={() => {
-            setTiming(undefined);
-            returnToWish(timing.wishId);
-          }}
-        />
-      )}
-      {linking !== undefined && (
-        <WishLinksDialog
-          wish={findWish(linking.wishId) ?? linking}
-          readError={board.error}
-          onReadAgain={() => void board.refetch()}
-          onClose={() => {
-            setLinking(undefined);
-            returnToWish(linking.wishId);
-          }}
-        />
-      )}
-      {illustrating !== undefined && (
-        <WishImagesDialog
-          wish={findWish(illustrating.wishId) ?? illustrating}
-          fileVolume={board.data?.fileVolume}
-          readError={board.error}
-          onReadAgain={() => void board.refetch()}
-          onClose={() => {
-            setIllustrating(undefined);
-            returnToWish(illustrating.wishId);
-          }}
-        />
-      )}
-      {documenting !== undefined && (
-        <WishAttachmentsDialog
-          wish={findWish(documenting.wishId) ?? documenting}
-          fileVolume={board.data?.fileVolume}
-          readError={board.error}
-          onReadAgain={() => void board.refetch()}
-          onClose={() => {
-            setDocumenting(undefined);
-            returnToWish(documenting.wishId);
-          }}
-        />
-      )}
       {confirming !== undefined && (
         <MoveDialog
           wish={findWish(confirming.wish.wishId) ?? confirming.wish}
@@ -420,8 +343,6 @@ export const TripWishes = memo(function TripWishes({ tripId }: { readonly tripId
           attached={attachedTo(deleting.wish.wishId)}
           onDeleted={() => {
             setDeleting(undefined);
-            // Its form, if it is the open one, has nothing left to save.
-            setChanging((open) => (open?.wishId === deleting.wish.wishId ? undefined : open));
             returnToWish(deleting.neighbourId);
             clearMoveFailure();
           }}

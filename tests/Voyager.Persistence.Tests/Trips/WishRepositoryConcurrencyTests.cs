@@ -226,6 +226,32 @@ public sealed class WishRepositoryConcurrencyTests
     }
 
     [TestMethod]
+    public async Task Update_TwoMembersWhoReadTheSame_KeepsBothPartsAndOnlyOneOfTwoTexts()
+    {
+        var read = new WishDetails("Kayak", WishKind.Activity);
+        for (var attempt = 0; attempt < ATTEMPTS; attempt++)
+        {
+            var kayak = await AddAsync(await NewTripAsync(), "Kayak", WishKind.Activity);
+            var results = new Result<Unit>[3];
+
+            await TestDatabaseSeeding.RunTogetherAsync(
+                async () => results[0] = await UpdateAsync(read with { Text = "Canoe" }),
+                async () => results[1] = await UpdateAsync(read with { Text = "Sea kayak" }),
+                async () => results[2] = await UpdateAsync(read with { Kind = WishKind.Theme }));
+
+            var first = results[0].IsSuccess ? 0 : 1;
+            results[first].ShouldSucceed();
+            results[1 - first].ShouldFailWith(TripsErrors.TextChanged);
+            results[2].ShouldSucceed();
+            (await Wishes.FindAsync(kayak, CancellationToken.None))!.Details
+                .Should().Be(new WishDetails(first == 0 ? "Canoe" : "Sea kayak", WishKind.Theme), $"attempt {attempt}");
+
+            Task<Result<Unit>> UpdateAsync(WishDetails details) =>
+                Wishes.UpdateAsync(kayak, details, read, CancellationToken.None);
+        }
+    }
+
+    [TestMethod]
     public async Task Move_SeveralWishesAtTheSameTime_LosesAndDuplicatesNone()
     {
         for (var attempt = 0; attempt < ATTEMPTS; attempt++)

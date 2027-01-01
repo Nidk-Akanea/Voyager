@@ -407,6 +407,29 @@ public abstract class WishRepositoryContract
     }
 
     [TestMethod]
+    public async Task Changes_MadeFromWhatIsNoLongerThere_AreRefusedAndNothingIsWritten()
+    {
+        var trip = await NewTripAsync();
+        var gulf = await AddAsync(trip, "Gulf", WishKind.Place);
+        var summer = await AddAsync(trip, "Summer", WishKind.Time);
+        var point = GeoPoint.TryCreate(47.5m, -2.8m)!;
+        await Wishes.ChangePositionAsync(gulf, point, CancellationToken.None);
+        await Wishes.ChangeTimingAsync(summer, _summer, CancellationToken.None);
+        var before = (await FindAsync(gulf), await FindAsync(summer));
+
+        (await Wishes.ChangePositionAsync(gulf, null, new ReadValue<GeoPoint?>(GeoPoint.TryCreate(1, 1)), CancellationToken.None))
+            .ShouldFailWith(TripsErrors.PositionChanged);
+        (await Wishes.ChangeTimingAsync(
+                summer, new WishTiming(new WishPeriod(2030, null, null), null), WishTiming.None, CancellationToken.None))
+            .ShouldFailWith(TripsErrors.PeriodChanged);
+        (await Wishes.UpdateAsync(
+                gulf, new WishDetails("Bay", WishKind.Place), new WishDetails("Cove", WishKind.Place), CancellationToken.None))
+            .ShouldFailWith(TripsErrors.TextChanged);
+
+        (await FindAsync(gulf), await FindAsync(summer)).Should().BeEquivalentTo(before);
+    }
+
+    [TestMethod]
     [DataRow(WishKind.Activity)]
     [DataRow(WishKind.Unclassified)]
     public async Task Update_DestinationThatIsNoLongerOne_DetachesItsWishesToTheEndInTheirOrder(WishKind kind)

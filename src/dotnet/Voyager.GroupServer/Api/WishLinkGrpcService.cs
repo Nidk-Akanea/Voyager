@@ -49,7 +49,8 @@ public sealed partial class WishLinkGrpcService(
             TripsMessages.Wish(request.WishId),
             TripsMessages.Link(request.LinkId),
             request.Address,
-            request.Name);
+            request.Name,
+            TripsMessages.ReadLink(request.Read));
         Refusal.ValueOrThrow(await correctWishLink.ExecuteAsync(command, context.CancellationToken));
         LogCorrected(logger, command.Link.Value, command.Wish.Value);
         return new CorrectWishLinkResponse();
@@ -63,7 +64,8 @@ public sealed partial class WishLinkGrpcService(
         var command = new RemoveWishLink.Command(
             Caller.Of(context),
             TripsMessages.Wish(request.WishId),
-            TripsMessages.Link(request.LinkId));
+            TripsMessages.Link(request.LinkId),
+            TripsMessages.ReadLink(request.Read));
         Refusal.ValueOrThrow(await removeWishLink.ExecuteAsync(command, context.CancellationToken));
         LogRemoved(logger, command.Link.Value, command.Wish.Value);
         return new RemoveWishLinkResponse();

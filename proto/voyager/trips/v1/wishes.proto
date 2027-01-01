@@ -28,8 +28,9 @@ option csharp_namespace = "Voyager.Contracts.Trips.V1";
 //   or not expected), DAYS_OUT_OF_RANGE, ID_REQUIRED, ID_MALFORMED;
 // - FAILED_PRECONDITION for a change the present types do not allow: NOT_A_DESTINATION, CANNOT_BE_ATTACHED,
 //   CANNOT_HAVE_POSITION, CANNOT_HAVE_TIMING;
-// - ABORTED for a change made from what is no longer there: NOTE_CHANGED, another member changed the note since the caller
-//   read it;
+// - ABORTED for a change made from what is no longer there, since another member changed the same thing after the caller
+//   read it: TEXT_CHANGED, KIND_CHANGED, POSITION_CHANGED, PERIOD_CHANGED, DURATION_CHANGED, NOTE_CHANGED. Nothing is
+//   written: the app shows what it is now, and the caller decides;
 // - NOT_FOUND: TRIP_NOT_FOUND, WISH_NOT_FOUND (both also for a trip of a group the caller is not in),
 //   DESTINATION_NOT_FOUND (also for a destination of another trip);
 // - ALREADY_EXISTS: ID_ALREADY_USED, whatever uses the identifier, even in a group the caller is not in.
@@ -39,6 +40,9 @@ option csharp_namespace = "Voyager.Contracts.Trips.V1";
 // ID_ALREADY_USED, so the app reads the board to know; with another status or new opinions, the answer is the wish as it
 // is now; deleted, the wish is noted again.
 
+// A change may say what the caller read before it: only what they changed is then written, and never over what another
+// member gave meanwhile without the caller knowing it. Without it, the change takes the place of whatever is there.
+
 // The wishes of the trips of the caller's groups. Any member sees them, notes some and changes them all. A change may
 // move other wishes than the one it names: the app reads the board again after each one.
 service WishService {
@@ -47,7 +51,7 @@ service WishService {
   // Lists the wishes of a trip in the order they are shown: the main list, each destination followed by the wishes
   // attached to it.
   rpc ListWishes(ListWishesRequest) returns (ListWishesResponse);
-  // Changes the text and the type of a wish. The last change wins. A destination that becomes something else lets go of
+  // Changes the text and the type of a wish. A destination that becomes something else lets go of
   // its wishes, and an attached wish that becomes a destination or is no longer classed is detached: all of them go to
   // the end of the main list. A wish loses the position, or the period and the duration, that its new type does not have.
   rpc UpdateWish(UpdateWishRequest) returns (UpdateWishResponse);
@@ -63,8 +67,7 @@ service WishService {
   rpc GiveWishPosition(GiveWishPositionRequest) returns (GiveWishPositionResponse);
   // Removes the position of a wish. Removing one it does not have changes nothing.
   rpc RemoveWishPosition(RemoveWishPositionRequest) returns (RemoveWishPositionResponse);
-  // Changes the period and the duration of a wish, both of them: a time only, whatever its status. The last change wins.
-  // Removing those it does not have changes nothing.
+  // Changes the period and the duration of a wish, both of them: a time only, whatever its status. Removing those it does not have changes nothing.
   rpc ChangeWishTiming(ChangeWishTimingRequest) returns (ChangeWishTimingResponse);
   // Changes the note of a wish, whatever its type and its status. When another member changed it since the caller read
   // it, nothing is written and the answer is NOTE_CHANGED: the app shows the other note, and the caller decides. A change
@@ -174,6 +177,14 @@ message WishDuration {
   WishDurationKind kind = 1;
   // Number of days, from 1 to 365. Set for WISH_DURATION_KIND_DAYS, and only for it.
   optional int32 days = 2;
+}
+
+// When and for how long, as a member reads them together. Personal data, as what it holds.
+message WishTiming {
+  // When. Not set for none.
+  WishPeriod period = 1;
+  // For how long. Not set for none.
+  WishDuration duration = 2;
 }
 
 // The opinion of a member on a wish. Personal data.
@@ -326,6 +337,8 @@ message UpdateWishRequest {
   string wish_id = 1;
   // The new text and type: they replace the former ones, both of them.
   WishDetails details = 2;
+  // The text and the type the caller read. Each is then changed apart: the one the caller left alone stays as it is now.
+  WishDetails read_details = 3;
 }
 
 // Response of WishService.UpdateWish.
@@ -374,6 +387,8 @@ message GiveWishPositionRequest {
   // Where it is, as the map sites write it: the latitude, a comma, the longitude, in decimal degrees with a point, such as
   // "47.5622, -2.8371". The app writes a click on the map the same way. Kept to six decimals.
   string coordinates = 2;
+  // The position the caller read, written the same way; empty when there was none.
+  optional string read_coordinates = 3;
 }
 
 // Response of WishService.GiveWishPosition. Intentionally empty.
@@ -383,6 +398,8 @@ message GiveWishPositionResponse {}
 message RemoveWishPositionRequest {
   // The wish.
   string wish_id = 1;
+  // The position the caller read, as in GiveWishPositionRequest.
+  optional string read_coordinates = 2;
 }
 
 // Response of WishService.RemoveWishPosition. Intentionally empty.
@@ -396,6 +413,8 @@ message ChangeWishTimingRequest {
   WishPeriod period = 2;
   // The new duration, in place of the former one. Not set to remove it.
   WishDuration duration = 3;
+  // The period and the duration the caller read. Each is then changed apart, as in UpdateWishRequest.
+  WishTiming read = 4;
 }
 
 // Response of WishService.ChangeWishTiming. Intentionally empty.

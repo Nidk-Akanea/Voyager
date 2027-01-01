@@ -5,12 +5,16 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import type { AttachmentSaving, RegisteredServer, ServerChoice, StartupState } from '@voyager/grpc-client';
 
 import {
+  CLOSE_REQUEST_RECEIVED_CHANNEL,
+  CLOSE_REQUESTED_CHANNEL,
+  CLOSE_WINDOW_CHANNEL,
   GET_APP_VERSION_CHANNEL,
   GET_CURRENT_SERVER_CHANNEL,
   GET_SERVERS_CHANNEL,
   GET_STARTUP_STATE_CHANNEL,
   SAVE_ATTACHMENT_CHANNEL,
   SELECT_SERVER_CHANNEL,
+  SET_UNSAVED_CHANGES_CHANNEL,
   STARTUP_STATE_CHANGED_CHANNEL,
 } from '../shared/ipc';
 
@@ -22,6 +26,25 @@ contextBridge.exposeInMainWorld('voyager', {
   selectServer: (serverId: string) => ipcRenderer.invoke(SELECT_SERVER_CHANNEL, serverId) as Promise<void>,
   saveAttachment: (wishId: string, attachmentId: string) =>
     ipcRenderer.invoke(SAVE_ATTACHMENT_CHANNEL, wishId, attachmentId) as Promise<AttachmentSaving>,
+  windowClosing: {
+    setUnsavedChanges: (hasUnsavedChanges: boolean) => {
+      void ipcRenderer.invoke(SET_UNSAVED_CHANGES_CHANNEL, hasUnsavedChanges);
+    },
+    onCloseRequest: (listener: () => void) => {
+      const forward = (): void => {
+        listener();
+        // Only once the page did something of it: one that fails must not keep the window open.
+        void ipcRenderer.invoke(CLOSE_REQUEST_RECEIVED_CHANNEL);
+      };
+      ipcRenderer.on(CLOSE_REQUESTED_CHANNEL, forward);
+      return () => {
+        ipcRenderer.removeListener(CLOSE_REQUESTED_CHANNEL, forward);
+      };
+    },
+    close: () => {
+      void ipcRenderer.invoke(CLOSE_WINDOW_CHANNEL);
+    },
+  },
   getStartupState: () => ipcRenderer.invoke(GET_STARTUP_STATE_CHANNEL) as Promise<StartupState>,
   // The listener never sees the IPC event: it would give the page a handle on Electron's internals.
   onStartupStateChange: (listener: (state: StartupState) => void) => {

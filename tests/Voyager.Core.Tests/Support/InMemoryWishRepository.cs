@@ -294,19 +294,23 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
                     : Result.Success(found.Extras with { Note = changed.Value });
             });
 
-    public Task<Result<Unit>> ChangePositionAsync(WishId wish, GeoPoint? position, CancellationToken cancellationToken) =>
+    public Task<Result<Unit>> ChangePositionAsync(
+        WishId wish,
+        GeoPoint? position,
+        ReadValue<GeoPoint?>? read,
+        CancellationToken cancellationToken) =>
         ChangeExtrasAsync(
             wish,
-            found => position is null || found.CanHavePosition
-                ? Result.Success(found.Extras with { Position = position })
-                : Result.Failure<WishExtras>(TripsErrors.CannotHavePosition));
+            found => found.ChangePosition(position, read));
 
-    public Task<Result<Unit>> ChangeTimingAsync(WishId wish, WishTiming timing, CancellationToken cancellationToken) =>
+    public Task<Result<Unit>> ChangeTimingAsync(
+        WishId wish,
+        WishTiming timing,
+        WishTiming? read,
+        CancellationToken cancellationToken) =>
         ChangeExtrasAsync(
             wish,
-            found => timing == WishTiming.None || found.CanHaveTiming
-                ? Result.Success(found.Extras with { Timing = timing })
-                : Result.Failure<WishExtras>(TripsErrors.CannotHaveTiming));
+            found => found.ChangeTiming(timing, read));
 
     public async Task<bool> DetachAsync(WishId wish, CancellationToken cancellationToken)
     {
@@ -395,17 +399,27 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
         return Task.FromResult(true);
     }
 
-    public async Task UpdateAsync(WishId id, WishDetails details, CancellationToken cancellationToken)
+    public async Task<Result<Unit>> UpdateAsync(
+        WishId id,
+        WishDetails details,
+        WishDetails? read,
+        CancellationToken cancellationToken)
     {
         await OtherMemberAsync();
         var index = _wishes.FindIndex(wish => wish.Id == id);
         if (index < 0)
         {
-            return;
+            return Result.Failure<Unit>(TripsErrors.WishNotFound);
         }
 
         var before = _wishes[index];
-        var after = before.WithDetails(details);
+        var merged = before.Details.Change(details, read);
+        if (merged.IsFailure)
+        {
+            return Result.Failure<Unit>(merged.Error);
+        }
+
+        var after = before.WithDetails(merged.Value);
         _wishes[index] = after;
         if (after.DestinationId is not null && !after.CanBeAttached)
         {
@@ -416,6 +430,8 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
         {
             DetachAllFrom(id);
         }
+
+        return Result.Success();
     }
 
     public async Task<bool> WithdrawOpinionAsync(WishId wish, UserId member, CancellationToken cancellationToken)

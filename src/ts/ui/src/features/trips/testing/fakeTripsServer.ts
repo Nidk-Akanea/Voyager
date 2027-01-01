@@ -21,6 +21,7 @@ import {
 } from '@voyager/grpc-client';
 
 import type { SaveAttachment } from '../../../app/appContext';
+import type { WindowClosing } from '../../../app/closeGuard';
 import { fakeMaps, type FakeMaps } from '../../maps/testing/fakeMaps';
 import { fakeWishes, type StoredWish } from './fakeWishes';
 import { refusal } from './refusal';
@@ -71,6 +72,8 @@ export interface FakeTripsServer {
   readonly clients: VoyagerClients;
   /** Saves an attached file on the computer, as the desktop app does. */
   readonly saveAttachment: Mock<SaveAttachment>;
+  /** The closing of the window, as the desktop app holds it. */
+  readonly windowClosing: FakeWindowClosing;
 }
 
 function travelerMessage(traveler: StoredTraveler): Traveler {
@@ -102,6 +105,32 @@ function tripMessage(trip: StoredTrip): Trip {
   });
 }
 
+/** The window, which a test closes with `request`. */
+export interface FakeWindowClosing extends WindowClosing {
+  readonly setUnsavedChanges: Mock<WindowClosing['setUnsavedChanges']>;
+  readonly close: Mock<WindowClosing['close']>;
+  readonly request: () => void;
+}
+
+function fakeWindowClosing(): FakeWindowClosing {
+  const listeners = new Set<() => void>();
+  return {
+    setUnsavedChanges: vi.fn<WindowClosing['setUnsavedChanges']>(),
+    onCloseRequest: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    close: vi.fn<WindowClosing['close']>(),
+    request: () => {
+      for (const listener of listeners) {
+        listener();
+      }
+    },
+  };
+}
+
 /** Creates a fake server, empty unless the test fills it. */
 export function fakeTripsServer(): FakeTripsServer {
   const server: FakeTripsServer = {
@@ -112,6 +141,7 @@ export function fakeTripsServer(): FakeTripsServer {
     maps: fakeMaps(),
     clients: undefined as unknown as VoyagerClients,
     saveAttachment: vi.fn<SaveAttachment>().mockResolvedValue('saved'),
+    windowClosing: fakeWindowClosing(),
   };
 
   // Every call first gives the failure the test asked for, once.

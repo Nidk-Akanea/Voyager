@@ -1,4 +1,4 @@
-// The period and the duration of a wish, as the user chooses them in the dialog and reads them on the board (spec
+// The period and the duration of a wish, as the user chooses them on the page of the wish and reads them on the board (spec
 // docs/specs/projet-details-d-une-envie.md, "La période et la durée"). The server checks them.
 import { create } from '@bufbuild/protobuf';
 
@@ -13,6 +13,7 @@ import {
 } from '@voyager/grpc-client';
 
 import type { Locale } from '../../i18n/localization';
+import type { DurationFields, PeriodFields } from './wishEdits';
 
 // What can be sent: a whole number, short enough for the int32 of the call. The server checks its range.
 const WHOLE_NUMBER = /^\d{1,9}$/;
@@ -41,15 +42,6 @@ export const DURATION_KINDS: readonly WishDurationKind[] = [...DURATION_MESSAGES
 /** The season or the month of a period; empty for the whole year. */
 export type PeriodPart = '' | `season-${string}` | `month-${string}`;
 
-/** What the fields of the dialog hold, as typed. */
-export interface TimingDraft {
-  readonly part: PeriodPart;
-  readonly year: string;
-  /** WishDurationKind.UNSPECIFIED for no duration. */
-  readonly durationKind: WishDurationKind;
-  readonly days: string;
-}
-
 export function seasonPart(season: WishSeason): PeriodPart {
   return `season-${String(season)}`;
 }
@@ -73,12 +65,18 @@ export function hasTiming({ period, duration }: Pick<Wish, 'period' | 'duration'
   return period !== undefined || duration !== undefined;
 }
 
-/** What the fields show for the period and the duration a wish has. */
-export function draftOf(period: WishPeriod | undefined, duration: WishDuration | undefined): TimingDraft {
+/** What the fields show for the period a wish has. */
+export function periodFieldsOf(period: WishPeriod | undefined): PeriodFields {
   const { part } = period ?? {};
   return {
     part: part?.case === 'season' ? seasonPart(part.value) : part?.case === 'month' ? monthPart(part.value) : '',
     year: period?.year === undefined ? '' : String(period.year),
+  };
+}
+
+/** What the fields show for the duration a wish has. */
+export function durationFieldsOf(duration: WishDuration | undefined): DurationFields {
+  return {
     durationKind: duration?.kind ?? WishDurationKind.UNSPECIFIED,
     days: duration?.days === undefined ? '' : String(duration.days),
   };
@@ -89,7 +87,7 @@ function wholeNumber(text: string): number {
 }
 
 /** The period of the fields; undefined when they are empty. */
-export function periodOf({ part, year }: TimingDraft): WishPeriod | undefined {
+export function periodOf({ part, year }: PeriodFields): WishPeriod | undefined {
   const typedYear = year.trim();
   if (part === '' && typedYear === '') {
     return undefined;
@@ -101,7 +99,7 @@ export function periodOf({ part, year }: TimingDraft): WishPeriod | undefined {
 }
 
 /** The duration of the fields; undefined when none is chosen. */
-export function durationOf({ durationKind, days }: TimingDraft): WishDuration | undefined {
+export function durationOf({ durationKind, days }: DurationFields): WishDuration | undefined {
   if (durationKind === WishDurationKind.UNSPECIFIED) {
     return undefined;
   }

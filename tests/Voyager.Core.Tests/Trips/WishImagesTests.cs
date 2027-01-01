@@ -163,6 +163,17 @@ public sealed class WishImagesTests
     }
 
     [TestMethod]
+    public void Remove_ImageDescribedMeanwhile_IsRefusedUnlessTheMemberDidNotSayWhatTheyRead()
+    {
+        var image = Image();
+        var images = WishImages.None.Add(image, _emptyTrip).Value.Describe(image.Id, "The harbour").Value;
+
+        images.Remove(image.Id, new(image.Caption)).ShouldFailWith(TripsErrors.CaptionChanged);
+        images.Remove(image.Id, new("The harbour")).Value.All.Should().BeEmpty();
+        images.Remove(image.Id).Value.All.Should().BeEmpty();
+    }
+
+    [TestMethod]
     public void Volume_CountsTheImagesOfEveryWishAndWarnsFrom400MiB()
     {
         var world = new TripsWorld();

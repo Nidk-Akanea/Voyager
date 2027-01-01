@@ -44,7 +44,7 @@ const useStyles = makeStyles({
 export interface WishesMapProps {
   /** All the wishes of the trip. */
   readonly wishes: readonly Wish[];
-  /** Goes to the card of a wish. */
+  /** Opens the page of a wish. */
   readonly onOpenWish: (wishId: string) => void;
 }
 

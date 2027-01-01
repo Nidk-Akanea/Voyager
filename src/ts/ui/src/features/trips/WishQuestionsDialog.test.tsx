@@ -10,7 +10,7 @@ import { fakeTripsServer, refusal, type FakeTripsServer } from './testing/fakeTr
 import { opinion, storedWish, type StoredWish } from './testing/fakeWishes';
 import { renderTrips } from './testing/renderTrips';
 import { said } from './testing/said';
-import { TripWishes } from './TripWishes';
+import { WishesTab } from './testing/WishesTab';
 
 const TRIP_ID = 't1';
 
@@ -35,7 +35,7 @@ async function card(): Promise<HTMLElement> {
 
 /** Shows the wishes, and opens the questions of the kayak. */
 async function openQuestions(server: FakeTripsServer, button = /^(Poser une question|Questions)/) {
-  renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+  renderTrips(server, <WishesTab tripId={TRIP_ID} />);
   await userEvent.click(within(await card()).getByRole('button', { name: said(button) }));
   return within(await screen.findByRole('dialog', { name: said('Questions sur « Kayak »') }));
 }
@@ -63,7 +63,7 @@ describe('the concerns of a wish', () => {
       opinions: [opinion(WishOpinionLevel.YES_BUT, 'Member B', 'Pas le matin'), opinion(WishOpinionLevel.LOVE_IT)],
       questions: [open(), question('q-closed', 'C’est loin ?', { isOpen: false, conclusion: 'Une heure' })],
     });
-    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
 
     const kayak = within(await card());
     expect(kayak.getByText(said('2 réserves'))).toBeTruthy();
@@ -77,7 +77,7 @@ describe('the concerns of a wish', () => {
       questions: ['A', 'B', 'C', 'D'].map((name) => question(name, `Question ${name} ?`)),
     });
     server.wishes.push(storedWish('w-other', TRIP_ID, 'Voile'));
-    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
 
     const count = within(await card()).getByText(said('4 réserves'));
     expect(count.closest('details')?.open).toBe(false);
@@ -397,7 +397,7 @@ describe('WishQuestionsDialog', () => {
 
   it('is not offered on a new wish', async () => {
     const { server } = serverWithKayak({ status: WishStatus.NEW });
-    renderTrips(server, <TripWishes tripId={TRIP_ID} />);
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
 
     expect(within(await card()).queryByRole('button', { name: /question/i })).toBeNull();
   });

@@ -167,7 +167,7 @@ public sealed class WishPositionUseCasesTests
         new RemoveWishPosition(_world.Wishes, _world.Trips, _world.Groups)
             .ExecuteAsync(new(caller, wish.Id), CancellationToken.None);
 
-    private Task UpdateAsync(Wish wish, WishKind kind) =>
+    private Task<Result<Unit>> UpdateAsync(Wish wish, WishKind kind) =>
         _world.Wishes.UpdateAsync(wish.Id, new WishDetails("Gulf", kind), CancellationToken.None);
 
     #endregion Private Methods

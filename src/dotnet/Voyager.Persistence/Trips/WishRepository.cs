@@ -63,21 +63,25 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
             cancellationToken);
 
     /// <inheritdoc />
-    public Task<Result<Unit>> ChangePositionAsync(WishId wish, GeoPoint? position, CancellationToken cancellationToken) =>
+    public Task<Result<Unit>> ChangePositionAsync(
+        WishId wish,
+        GeoPoint? position,
+        ReadValue<GeoPoint?>? read,
+        CancellationToken cancellationToken) =>
         ChangeExtrasAsync(
             wish,
-            found => position is null || found.CanHavePosition
-                ? Result.Success(found.Extras with { Position = position })
-                : Result.Failure<WishExtras>(TripsErrors.CannotHavePosition),
+            found => found.ChangePosition(position, read),
             cancellationToken);
 
     /// <inheritdoc />
-    public Task<Result<Unit>> ChangeTimingAsync(WishId wish, WishTiming timing, CancellationToken cancellationToken) =>
+    public Task<Result<Unit>> ChangeTimingAsync(
+        WishId wish,
+        WishTiming timing,
+        WishTiming? read,
+        CancellationToken cancellationToken) =>
         ChangeExtrasAsync(
             wish,
-            found => timing == WishTiming.None || found.CanHaveTiming
-                ? Result.Success(found.Extras with { Timing = timing })
-                : Result.Failure<WishExtras>(TripsErrors.CannotHaveTiming),
+            found => found.ChangeTiming(timing, read),
             cancellationToken);
 
     /// <inheritdoc />
@@ -166,18 +170,28 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
     }
 
     /// <inheritdoc />
-    public Task UpdateAsync(WishId id, WishDetails details, CancellationToken cancellationToken) =>
+    public Task<Result<Unit>> UpdateAsync(
+        WishId id,
+        WishDetails details,
+        WishDetails? read,
+        CancellationToken cancellationToken) =>
         _table.ChangeAsync(
             id,
             async found =>
             {
-                var changed = found.WithDetails(details);
+                var merged = found.Details.Change(details, read);
+                if (merged.IsFailure)
+                {
+                    return Result.Failure<Unit>(merged.Error);
+                }
+
+                var changed = found.WithDetails(merged.Value);
                 await database.Wishes.Where(row => row.Id == id.Value).ExecuteUpdateAsync(
                     changes =>
                     {
                         changes
-                            .SetProperty(row => row.Text, details.Text)
-                            .SetProperty(row => row.Kind, details.Kind);
+                            .SetProperty(row => row.Text, changed.Text)
+                            .SetProperty(row => row.Kind, changed.Kind);
                         SetExtras(changes, changed.Extras);
                     },
                     cancellationToken);
@@ -192,7 +206,7 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
                     await DetachAllFromAsync(changed, cancellationToken);
                 }
 
-                return true;
+                return Result.Success();
             },
             cancellationToken);
 

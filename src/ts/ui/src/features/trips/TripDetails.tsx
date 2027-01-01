@@ -2,7 +2,7 @@
 // its travelers, the trip; of the design, "Le chemin des étapes"). Only the draft, with its wishes, has a view for now.
 import { Button, mergeClasses, MessageBar, MessageBarBody, Spinner } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { useWindowAmbience, type Ambience } from '../../app/ambience/ambienceContext';
 import { useTrip } from './api';
@@ -12,6 +12,7 @@ import { useTripsStyles } from './styles';
 import { TripHeader } from './TripHeader';
 import { TripStages } from './TripStages';
 import { TripWishes } from './TripWishes';
+import type { LeaveWishPage } from './WishPage';
 
 export interface TripDetailsProps {
   readonly tripId: string;
@@ -30,26 +31,29 @@ export function TripDetails({ tripId, isShown, onClose }: TripDetailsProps) {
   const isGone = trip.isError && isTripNotFound(trip.error);
   useWindowAmbience(isShown && !isGone ? (previewedAmbience ?? trip.data?.trip?.ambience) : undefined);
 
-  const back = <Button onClick={onClose}>{l10n.getString('trips-back')}</Button>;
-
-  // Deleted by another member while open: said plainly, without a technical error (spec, "Cas limites").
-  if (isGone) {
-    return (
-      <main className={styles.page}>
-        <div>{back}</div>
-        <MessageBar intent="warning">
-          <MessageBarBody>{l10n.getString('trips-refused-trip-not-found')}</MessageBarBody>
-        </MessageBar>
-      </main>
-    );
-  }
+  // The page of a wish asks what to do with what is not saved there.
+  const leaveRequestRef = useRef<LeaveWishPage>(undefined);
+  const leave = () => {
+    if (leaveRequestRef.current === undefined) {
+      onClose();
+    } else {
+      leaveRequestRef.current(onClose);
+    }
+  };
+  const back = <Button onClick={leave}>{l10n.getString('trips-back')}</Button>;
 
   return (
     <main className={mergeClasses(styles.page, styles.widePage)}>
       <div>{back}</div>
       {trip.isPending && <Spinner label={l10n.getString('trips-loading')} />}
-      {trip.isError && <LoadFailure error={trip.error} onRetry={() => void trip.refetch()} />}
-      {trip.data?.trip !== undefined && (
+      {/* Deleted by another member while open: said plainly, without a technical error (spec, "Cas limites"). */}
+      {isGone && (
+        <MessageBar intent="warning">
+          <MessageBarBody>{l10n.getString('trips-refused-trip-not-found')}</MessageBarBody>
+        </MessageBar>
+      )}
+      {trip.isError && !isGone && <LoadFailure error={trip.error} onRetry={() => void trip.refetch()} />}
+      {trip.data?.trip !== undefined && !isGone && (
         <>
           <TripHeader
             trip={trip.data.trip}
@@ -59,8 +63,10 @@ export function TripDetails({ tripId, isShown, onClose }: TripDetailsProps) {
             onDeleted={onClose}
           />
           <TripStages shown="draft" />
-          <TripWishes tripId={tripId} />
         </>
+      )}
+      {trip.data?.trip !== undefined && (
+        <TripWishes tripId={tripId} isTripGone={isGone} isShown={isShown} leaveRequestRef={leaveRequestRef} />
       )}
     </main>
   );

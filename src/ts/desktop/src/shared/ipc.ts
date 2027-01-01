@@ -24,3 +24,15 @@ export const SELECT_SERVER_CHANNEL = 'voyager:select-server';
  * view shown may ask, and it only says which file.
  */
 export const SAVE_ATTACHMENT_CHANNEL = 'voyager:save-attachment';
+
+/** Says whether the page holds something that is not saved (boolean); views only. */
+export const SET_UNSAVED_CHANGES_CHANNEL = 'voyager:set-unsaved-changes';
+
+/** Pushed to a page that holds something not saved, when the user closes the window. */
+export const CLOSE_REQUESTED_CHANNEL = 'voyager:close-requested';
+
+/** The page asks the user what to do before the window closes: it closes by itself without this answer. */
+export const CLOSE_REQUEST_RECEIVED_CHANNEL = 'voyager:close-request-received';
+
+/** Closes the window, once the user said what to do on the page that was asked. */
+export const CLOSE_WINDOW_CHANNEL = 'voyager:close-window';

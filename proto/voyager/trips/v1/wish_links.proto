@@ -15,6 +15,7 @@ option csharp_namespace = "Voyager.Contracts.Trips.V1";
 //   ADDRESS_TOO_LONG, ADDRESS_MALFORMED (not the full address of a web page), ADDRESS_HAS_CREDENTIALS (it holds a user name
 //   or a password), LINK_NAME_TOO_LONG, ID_REQUIRED, ID_MALFORMED;
 // - FAILED_PRECONDITION for a rule that forbids the change for now: TOO_MANY_LINKS;
+// - ABORTED: LINK_CHANGED, another member changed the link since the caller read it (see wishes.proto);
 // - NOT_FOUND: WISH_NOT_FOUND (also for a wish of a group the caller is not in), LINK_NOT_FOUND;
 // - ALREADY_EXISTS: ID_ALREADY_USED, whatever uses the identifier, even in a group the caller is not in.
 
@@ -25,7 +26,7 @@ service WishLinkService {
   // Adds a link to a wish, after those already there. The caller is its author. Sent again with the same identifier,
   // address and name, it works as the first time.
   rpc AddWishLink(AddWishLinkRequest) returns (AddWishLinkResponse);
-  // Changes the address and the name of a link, which keeps its author and its date. The last change wins.
+  // Changes the address and the name of a link, which keeps its author and its date.
   rpc CorrectWishLink(CorrectWishLinkRequest) returns (CorrectWishLinkResponse);
   // Removes a link.
   rpc RemoveWishLink(RemoveWishLinkRequest) returns (RemoveWishLinkResponse);
@@ -64,6 +65,14 @@ message AddWishLinkRequest {
 // Response of WishLinkService.AddWishLink. Intentionally empty.
 message AddWishLinkResponse {}
 
+// What a link says: its address and its name, which go together. Personal data, as the link.
+message WishLinkText {
+  // Address.
+  string address = 1;
+  // Name. Empty for none.
+  string name = 2;
+}
+
 // Request of WishLinkService.CorrectWishLink.
 message CorrectWishLinkRequest {
   // The wish.
@@ -74,6 +83,8 @@ message CorrectWishLinkRequest {
   string address = 3;
   // The new name. Empty for none.
   string name = 4;
+  // What the caller read. Not set to replace whatever is there.
+  WishLinkText read = 5;
 }
 
 // Response of WishLinkService.CorrectWishLink. Intentionally empty.
@@ -85,6 +96,8 @@ message RemoveWishLinkRequest {
   string wish_id = 1;
   // The link.
   string link_id = 2;
+  // What the caller read. Not set to remove the link whatever it says now.
+  WishLinkText read = 3;
 }
 
 // Response of WishLinkService.RemoveWishLink. Intentionally empty.

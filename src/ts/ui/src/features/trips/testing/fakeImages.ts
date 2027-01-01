@@ -6,6 +6,7 @@ import { timestampFromDate } from '@bufbuild/protobuf/wkt';
 import { Code, WishImageSchema, WishImageSize, type WishImage } from '@voyager/grpc-client';
 
 import { nameOf } from './fakeQuestions';
+import { checkRead, merge } from './merge';
 import { refusal } from './refusal';
 
 const MAXIMUM_IMAGES = 10;
@@ -90,16 +91,17 @@ export function fakeImages(
         return {};
       },
     ),
-    captionWishImage: answer((request: ImageRequest & { readonly caption: string }) => {
+    captionWishImage: answer((request: ImageRequest & { readonly caption: string; readonly readCaption?: string }) => {
       const found = find(request);
       if (request.caption.length > MAXIMUM_CAPTION_LENGTH) {
         throw refusal(Code.InvalidArgument, 'CAPTION_TOO_LONG');
       }
-      found.caption = request.caption.trim();
+      found.caption = merge(found.caption, request.caption.trim(), request.readCaption, 'CAPTION_CHANGED');
       return {};
     }),
-    removeWishImage: answer((request: ImageRequest) => {
+    removeWishImage: answer((request: ImageRequest & { readonly readCaption?: string }) => {
       const found = find(request);
+      checkRead(found.caption, request.readCaption, 'CAPTION_CHANGED');
       const wish = findWish(request.wishId);
       wish.images = wish.images.filter((other) => other !== found);
       return {};

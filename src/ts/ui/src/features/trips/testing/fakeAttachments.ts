@@ -6,6 +6,7 @@ import { timestampFromDate } from '@bufbuild/protobuf/wkt';
 import { Code, WishAttachmentSchema, type WishAttachment } from '@voyager/grpc-client';
 
 import { nameOf } from './fakeQuestions';
+import { checkRead, merge } from './merge';
 import { refusal } from './refusal';
 
 const MAXIMUM_ATTACHMENTS = 5;
@@ -81,20 +82,23 @@ export function fakeAttachments(
         return {};
       },
     ),
-    renameWishAttachment: answer((request: AttachmentRequest & { readonly name: string }) => {
+    renameWishAttachment: answer(
+      (request: AttachmentRequest & { readonly name: string; readonly readName?: string }) => {
+        const found = find(request);
+        const name = request.name.trim();
+        if (name === '') {
+          throw refusal(Code.InvalidArgument, 'ATTACHMENT_NAME_REQUIRED');
+        }
+        if (name.length > MAXIMUM_NAME_LENGTH) {
+          throw refusal(Code.InvalidArgument, 'ATTACHMENT_NAME_TOO_LONG');
+        }
+        found.name = merge(found.name, name, request.readName, 'ATTACHMENT_NAME_CHANGED');
+        return {};
+      },
+    ),
+    removeWishAttachment: answer((request: AttachmentRequest & { readonly readName?: string }) => {
       const found = find(request);
-      const name = request.name.trim();
-      if (name === '') {
-        throw refusal(Code.InvalidArgument, 'ATTACHMENT_NAME_REQUIRED');
-      }
-      if (name.length > MAXIMUM_NAME_LENGTH) {
-        throw refusal(Code.InvalidArgument, 'ATTACHMENT_NAME_TOO_LONG');
-      }
-      found.name = name;
-      return {};
-    }),
-    removeWishAttachment: answer((request: AttachmentRequest) => {
-      const found = find(request);
+      checkRead(found.name, request.readName, 'ATTACHMENT_NAME_CHANGED');
       const wish = findWish(request.wishId);
       wish.attachments = wish.attachments.filter((other) => other !== found);
       return {};

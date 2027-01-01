@@ -52,7 +52,8 @@ public sealed partial class WishImageGrpcService(
             Caller.Of(context),
             TripsMessages.Wish(request.WishId),
             TripsMessages.Image(request.ImageId),
-            request.Caption);
+            request.Caption,
+            TripsMessages.ReadCaption(request.HasReadCaption, request.ReadCaption));
         Refusal.ValueOrThrow(await captionWishImage.ExecuteAsync(command, context.CancellationToken));
         LogCaptioned(logger, command.Image.Value, command.Wish.Value);
         return new CaptionWishImageResponse();
@@ -80,7 +81,8 @@ public sealed partial class WishImageGrpcService(
         var command = new RemoveWishImage.Command(
             Caller.Of(context),
             TripsMessages.Wish(request.WishId),
-            TripsMessages.Image(request.ImageId));
+            TripsMessages.Image(request.ImageId),
+            TripsMessages.ReadCaption(request.HasReadCaption, request.ReadCaption));
         Refusal.ValueOrThrow(await removeWishImage.ExecuteAsync(command, context.CancellationToken));
         LogRemoved(logger, command.Image.Value, command.Wish.Value);
         return new RemoveWishImageResponse();

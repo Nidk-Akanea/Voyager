@@ -41,6 +41,33 @@ public sealed record WishTiming(WishPeriod? Period, WishDuration? Duration)
         };
     }
 
+    /// <summary>
+    /// Decides what the period and the duration become when a member changes these: each of them apart, as
+    /// <see cref="WishDetails.Change"/> does.
+    /// </summary>
+    /// <param name="wanted">What the member chose, already checked.</param>
+    /// <param name="read">What they read before; null when they did not say, and both are then replaced.</param>
+    /// <returns>
+    /// Both; or <see cref="TripsErrors.PeriodChanged"/> or <see cref="TripsErrors.DurationChanged"/> when another member
+    /// changed the same one meanwhile.
+    /// </returns>
+    public Result<WishTiming> Change(WishTiming wanted, WishTiming? read)
+    {
+        ArgumentNullException.ThrowIfNull(wanted);
+        var period = ReadValue.Merge(
+            Period, wanted.Period, read is null ? null : new(read.Period), TripsErrors.PeriodChanged);
+        if (period.IsFailure)
+        {
+            return Result.Failure<WishTiming>(period.Error);
+        }
+
+        var duration = ReadValue.Merge(
+            Duration, wanted.Duration, read is null ? null : new(read.Duration), TripsErrors.DurationChanged);
+        return duration.IsFailure
+            ? Result.Failure<WishTiming>(duration.Error)
+            : Result.Success(new WishTiming(period.Value, duration.Value));
+    }
+
     #endregion Public Methods
 
     #region Private Methods

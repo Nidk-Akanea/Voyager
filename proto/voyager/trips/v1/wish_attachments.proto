@@ -21,6 +21,7 @@ option csharp_namespace = "Voyager.Contracts.Trips.V1";
 //   ATTACHMENT_NAME_TOO_LONG, ID_REQUIRED, ID_MALFORMED;
 // - FAILED_PRECONDITION for a rule that forbids the change for now: TOO_MANY_ATTACHMENTS, NO_ROOM_LEFT (the files of
 //   the trip weigh as much as allowed);
+// - ABORTED: ATTACHMENT_NAME_CHANGED, another member changed the name since the caller read it (see wishes.proto);
 // - NOT_FOUND: WISH_NOT_FOUND (also for a wish of a group the caller is not in), ATTACHMENT_NOT_FOUND;
 // - ALREADY_EXISTS: ID_ALREADY_USED, whatever uses the identifier, even in a group the caller is not in;
 // - RESOURCE_EXHAUSTED, without a reason, for a file so heavy that the server does not read it.
@@ -32,7 +33,7 @@ service WishAttachmentService {
   // Attaches a file to a wish, after those already there. The caller is its author. Sent again with the same identifier
   // and the same content, it works as the first time.
   rpc AddWishAttachment(AddWishAttachmentRequest) returns (AddWishAttachmentResponse);
-  // Changes the name of a file. The last change wins.
+  // Changes the name of a file.
   rpc RenameWishAttachment(RenameWishAttachmentRequest) returns (RenameWishAttachmentResponse);
   // Removes a file, for good.
   rpc RemoveWishAttachment(RemoveWishAttachmentRequest) returns (RemoveWishAttachmentResponse);
@@ -80,6 +81,8 @@ message RenameWishAttachmentRequest {
   string attachment_id = 2;
   // The new name, 100 characters at most, not empty.
   string name = 3;
+  // The name the caller read. Not set to replace whatever is there.
+  optional string read_name = 4;
 }
 
 // Response of WishAttachmentService.RenameWishAttachment. Intentionally empty.
@@ -91,6 +94,8 @@ message RemoveWishAttachmentRequest {
   string wish_id = 1;
   // The file.
   string attachment_id = 2;
+  // The name the caller read. Not set to remove the file whatever its name is now.
+  optional string read_name = 3;
 }
 
 // Response of WishAttachmentService.RemoveWishAttachment. Intentionally empty.
