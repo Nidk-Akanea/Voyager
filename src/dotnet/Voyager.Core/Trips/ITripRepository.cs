@@ -32,13 +32,19 @@ public interface ITripRepository
     /// <summary>
     /// Changes the ambience of a trip, its image and its presence together, and only that. The last writing wins.
     /// </summary>
-    /// <param name="trip">The trip. Nothing happens when it is gone.</param>
+    /// <param name="trip">The trip.</param>
     /// <param name="ambience">The new ambience.</param>
     /// <param name="cancellationToken">Stops the writing.</param>
-    /// <returns>A task that ends once the ambience is changed.</returns>
-    Task ChangeAmbienceAsync(TripId trip, TripAmbience ambience, CancellationToken cancellationToken);
+    /// <returns>
+    /// Nothing once the ambience is changed; or, with nothing written, <see cref="TripsErrors.TripNotFound"/> when the trip
+    /// is gone, or <see cref="TripsErrors.PictureNotFound"/> when it does not have the picture, or no longer does.
+    /// </returns>
+    Task<Result<Unit>> ChangeAmbienceAsync(TripId trip, TripAmbience ambience, CancellationToken cancellationToken);
 
-    /// <summary>Deletes a trip and, in the same change, its wishes, which only make sense for it. Its travelers stay.</summary>
+    /// <summary>
+    /// Deletes a trip and, in the same change, its wishes and the pictures of the group, which only make sense for it. Its
+    /// travelers stay.
+    /// </summary>
     /// <param name="id">The trip.</param>
     /// <param name="cancellationToken">Stops the writing.</param>
     /// <returns>A task that ends once the trip is gone.</returns>

@@ -101,6 +101,61 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                     b.ToTable("travelers", (string)null);
                 });
 
+            modelBuilder.Entity("Voyager.Persistence.Trips.TripPictureFileRow", b =>
+                {
+                    b.Property<Guid>("PictureId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("picture_id");
+
+                    b.Property<int>("Size")
+                        .HasColumnType("integer")
+                        .HasColumnName("size");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("content");
+
+                    b.HasKey("PictureId", "Size");
+
+                    b.ToTable("trip_picture_files", (string)null);
+                });
+
+            modelBuilder.Entity("Voyager.Persistence.Trips.TripPictureRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_id");
+
+                    b.Property<int>("ByteCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("byte_count");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("fingerprint");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TripId")
+                        .HasDatabaseName("ix_trip_pictures_trip_id");
+
+                    b.ToTable("trip_pictures", (string)null);
+                });
+
             modelBuilder.Entity("Voyager.Persistence.Trips.TripRow", b =>
                 {
                     b.Property<Guid>("Id")
@@ -118,6 +173,10 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                         .HasColumnType("integer")
                         .HasDefaultValue(1)
                         .HasColumnName("backdrop");
+
+                    b.Property<Guid?>("BackdropPictureId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("backdrop_picture_id");
 
                     b.Property<int>("BackdropPresence")
                         .ValueGeneratedOnAdd()
@@ -145,6 +204,9 @@ namespace Voyager.Persistence.PostgreSql.Migrations
                         .HasColumnName("name");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BackdropPictureId")
+                        .HasDatabaseName("ix_trips_backdrop_picture_id");
 
                     b.HasIndex("GroupId", "CreatedAt")
                         .HasDatabaseName("ix_trips_group_id_created_at");
@@ -528,6 +590,32 @@ namespace Voyager.Persistence.PostgreSql.Migrations
 
                             t.HasCheckConstraint("ck_wishes_period", "(period_season IS NULL OR period_month IS NULL) AND period_month BETWEEN 1 AND 12");
                         });
+                });
+
+            modelBuilder.Entity("Voyager.Persistence.Trips.TripPictureFileRow", b =>
+                {
+                    b.HasOne("Voyager.Persistence.Trips.TripPictureRow", null)
+                        .WithMany()
+                        .HasForeignKey("PictureId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Voyager.Persistence.Trips.TripPictureRow", b =>
+                {
+                    b.HasOne("Voyager.Persistence.Trips.TripRow", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Voyager.Persistence.Trips.TripRow", b =>
+                {
+                    b.HasOne("Voyager.Persistence.Trips.TripPictureRow", null)
+                        .WithMany()
+                        .HasForeignKey("BackdropPictureId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("Voyager.Persistence.Trips.TripTravelerRow", b =>

@@ -227,6 +227,9 @@ public static class TripsErrors
     /// <summary>Another member changed the period since the caller read it: nothing was written.</summary>
     public static readonly Error PeriodChanged = new(ErrorKind.Outdated, "period-changed");
 
+    /// <summary>The picture is not one of the trip: another member may have removed it.</summary>
+    public static readonly Error PictureNotFound = new(ErrorKind.NotFound, "picture-not-found");
+
     /// <summary>Another member changed the position since the caller read it: nothing was written.</summary>
     public static readonly Error PositionChanged = new(ErrorKind.Outdated, "position-changed");
 
@@ -281,6 +284,9 @@ public static class TripsErrors
     /// The caller already has as many must-have wishes in the trip as allowed (<see cref="WishBoard.MAXIMUM_MUST_HAVES"/>).
     /// </summary>
     public static readonly Error TooManyMustHaves = new(ErrorKind.RuleBroken, "too-many-must-haves");
+
+    /// <summary>The trip already has as many pictures as allowed (<see cref="TripPictures.MAXIMUM_COUNT"/>).</summary>
+    public static readonly Error TooManyPictures = new(ErrorKind.RuleBroken, "too-many-pictures");
 
     /// <summary>
     /// The traveler does not exist, or the caller may not do this to it: only its owner changes it, and only its owner

@@ -46,6 +46,10 @@ internal static class TripsStartup
         services.AddScoped<ChangeAgreementThreshold>();
         services.AddScoped<ChangeTripAmbience>();
         services.AddScoped<DeleteTrip>();
+        services.AddScoped<AddTripPicture>();
+        services.AddScoped<ListTripPictures>();
+        services.AddScoped<GetTripPicture>();
+        services.AddScoped<RemoveTripPicture>();
         services.AddScoped<AddTravelerToTrip>();
         services.AddScoped<RemoveTravelerFromTrip>();
 
@@ -107,6 +111,7 @@ internal static class TripsStartup
         {
             app.MapGrpcService<TravelerGrpcService>().RequireAuthorization();
             app.MapGrpcService<TripGrpcService>().RequireAuthorization();
+            app.MapGrpcService<TripPictureGrpcService>().RequireAuthorization();
             app.MapGrpcService<WishGrpcService>().RequireAuthorization();
             app.MapGrpcService<WishBoardGrpcService>().RequireAuthorization();
             app.MapGrpcService<WishQuestionGrpcService>().RequireAuthorization();

@@ -118,7 +118,8 @@ sequenceDiagram
   ses vrais boutons (`titleBar.ts`), qui répondent même si la page est bloquée. Les écrans y placent les onglets et le
   sélecteur de serveur (`InTitleBar`).
 - **L'ambiance d'un voyage** (`src/ts/ui/src/app/ambience`) : le serveur garde l'image choisie et sa présence ; les images
-  de la collection sont livrées avec l'application. La page lit tous les pixels de l'image, en tire une teinte et
+  de la collection sont livrées avec l'application, celles du groupe viennent du serveur (`ambienceChoice.ts`) et restent
+  en mémoire. La page lit tous les pixels de l'image, en tire une teinte et
   l'opacité au-delà de laquelle un texte serait difficile à lire (`backdropPalette.ts`), puis recolore les thèmes clair et
   sombre de Fluent UI sans changer la luminance de leurs couleurs : les contrastes restent les leurs (`ambienceTheme.ts`).
   L'écran d'un voyage demande son ambiance à la fenêtre (`useWindowAmbience`) ; hors d'un voyage, il n'y en a pas.
@@ -377,7 +378,21 @@ erDiagram
         int agreement_threshold "seuil d'accord en %, 60 au départ"
         int backdrop "image de fond, la mer au départ"
         int backdrop_presence "en %, 60 au départ"
+        uuid backdrop_picture_id FK "image du groupe ; vide si elle est retirée"
         timestamptz created_at "ordre de création"
+    }
+    trip_pictures {
+        uuid id PK
+        uuid trip_id FK
+        uuid author_id "pas de clé vers un compte"
+        timestamptz created_at "donné par le cœur"
+        int byte_count "poids de ses deux fichiers"
+        text fingerprint "SHA-256 de ses deux fichiers"
+    }
+    trip_picture_files {
+        uuid picture_id PK, FK
+        int size PK "ImageSize : grande ou vignette"
+        bytea content "WebP, jamais lu avec le voyage"
     }
     trip_travelers {
         uuid trip_id PK, FK
@@ -449,7 +464,7 @@ erDiagram
     }
     wish_image_files {
         uuid image_id PK, FK
-        int size PK "WishImageSize : grande ou vignette"
+        int size PK "ImageSize : grande ou vignette"
         bytea content "WebP, jamais lu avec les envies"
     }
     wish_attachments {
@@ -472,6 +487,9 @@ erDiagram
     }
     trips ||--o{ trip_travelers : "supprimer le voyage les supprime"
     trips ||--o{ wishes : "supprimer le voyage les supprime"
+    trips ||--o{ trip_pictures : "supprimer le voyage les supprime"
+    trip_pictures |o--o| trips : "au fond de ; la retirer rend la mer"
+    trip_pictures ||--|{ trip_picture_files : "retirer l'image les supprime"
     wishes |o--o{ wishes : "destination de"
     wishes ||--o{ wish_opinions : "supprimer l'envie les supprime"
     wishes ||--o{ wish_questions : "supprimer l'envie les supprime"
@@ -578,7 +596,7 @@ services et son écran.
   ses propres composants ; Tiptap ne sert qu'à la saisie, et seulement une fois l'éditeur ouvert.
 - **Les images d'une envie** ([spec](../specs/projet-images-et-pieces-jointes.md), première tranche ;
   [ADR-0023](../adr/0023-stockage-des-fichiers.md)) : une envie porte ce qu'on sait de ses images (`WishImages`, dix
-  `WishImage` au plus) ; leurs fichiers (`WishImageFiles` : la grande et la vignette) sont dans une table à part, que seul
+  `WishImage` au plus) ; leurs fichiers (`ImageFiles` : la grande et la vignette) sont dans une table à part, que seul
   `GetWishImage` lit. L'écran réduit l'image et la redessine en WebP (`prepareImage.ts`), ce qui en retire la date et le
   lieu. Le serveur ne la dessine jamais : `WebPFile` lit sa structure et refuse toute partie qui ne sert pas à la dessiner.
   Le cinquième port (`IWishImageRepository`) compte les images et pèse les fichiers du voyage (`TripFileVolume`, 500 Mo)
@@ -586,6 +604,11 @@ services et son écran.
   en mémoire, jamais sur le poste, et les envoie l'une après l'autre (`useFileUploads.ts`) ; le processus principal laisse
   deux minutes à ces appels, au lieu de trente secondes. Essayé dans Electron, sous la même politique de sécurité : une photo
   de téléphone de 12 mégapixels part redressée, sans information cachée, et pèse environ 100 Ko.
+- **Les images du groupe** ([spec](../specs/projet-design-et-ambiance.md), « Une image à nous ») : cinq `TripPicture` au plus
+  par voyage, préparées, vérifiées et gardées comme celles des envies. Leur port (`ITripPictureRepository`) les compte et les
+  pèse sous le même verrou que les autres fichiers (`TripTable`). L'ambiance du voyage désigne l'une d'elles par une clé que la
+  base vide quand l'image est retirée : le voyage revient à la mer, sans qu'on ait à y penser. `RemoveTripPicture` rend le
+  voyage tel qu'il est ensuite, pour que l'écran le montre aussitôt.
 - **Les pièces jointes d'une envie** (même spec, seconde tranche) : cinq PDF au plus (`WishAttachments`), de 10 Mo chacun,
   gardés tels quels. `WishAttachmentFile` les reconnaît à leur contenu (`%PDF-`), sans les ouvrir. Le sixième port
   (`IWishAttachmentRepository`) les compte et pèse, sous le même verrou, les mêmes fichiers que celui des images. Seul

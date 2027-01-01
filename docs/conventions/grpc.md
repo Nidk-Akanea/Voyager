@@ -105,8 +105,8 @@ Côté C#, les adaptateurs convertissent ces types vers le domaine : `google.typ
 - Le domaine des raisons de Voyager est `voyager`. Raisons déjà en usage : `APP_VERSION_TOO_OLD` (le serveur
   ne sert plus cette version de l'application, ADR-0018, décision 6), et celles du voyage, de ses voyageurs et
   de ses envies, listées en tête de `trips.proto`, de `wishes.proto`, de `wish_board.proto`, de
-  `wish_questions.proto`, de `wish_links.proto`, de `wish_images.proto` et de `wish_attachments.proto`
-  (`proto/voyager/trips/v1/`), et celles des cartes, en tête de `maps.proto` (`proto/voyager/maps/v1/`).
+  `wish_questions.proto`, de `wish_links.proto`, de `wish_images.proto`, de `wish_attachments.proto` et de
+  `trip_pictures.proto` (`proto/voyager/trips/v1/`), et celles des cartes, en tête de `maps.proto` (`proto/voyager/maps/v1/`).
 
 ## En-têtes du client
 

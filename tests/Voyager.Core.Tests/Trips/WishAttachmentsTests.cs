@@ -204,7 +204,7 @@ public sealed class WishAttachmentsTests
         world.AddWish(trip, "Kayak", extras: both);
         world.AddWish(trip, "Sailing", extras: WishExtras.None with { Attachments = attachments });
 
-        TripFileVolume.Of(world.Wishes.All).UsedBytes.Should().Be(images.ByteCount + (4 * 64));
+        TripFileVolume.Of(world.Wishes.All, TripPictures.None).UsedBytes.Should().Be(images.ByteCount + (4 * 64));
     }
 
     [TestMethod]

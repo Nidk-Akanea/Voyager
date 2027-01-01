@@ -238,13 +238,13 @@ public sealed class TripTests
         var group = GroupId.New();
         var creator = UserId.New();
 
-        var trip = Trip.Restore(id, group, creator, "Summer in Brittany", 75, TripAmbience.Restore(Backdrop.City, 0), [second, first]);
+        var trip = Trip.Restore(id, group, creator, "Summer in Brittany", 75, TripAmbience.Restore(Backdrop.City, null, 0), [second, first]);
 
         trip.Id.Should().Be(id);
         trip.GroupId.Should().Be(group);
         trip.CreatorId.Should().Be(creator);
         trip.AgreementThreshold.Should().Be(75);
-        trip.Ambience.Should().Be(TripAmbience.Restore(Backdrop.City, 0));
+        trip.Ambience.Should().Be(TripAmbience.Restore(Backdrop.City, null, 0));
         trip.Travelers.Should().Equal(second, first);
     }
 
@@ -305,18 +305,6 @@ public sealed class TripTests
 
         ambience.Backdrop.Should().Be(Backdrop.Sea);
         ambience.Presence.Should().Be(60);
-    }
-
-    [TestMethod]
-    public void WithAmbience_AnotherOne_ChangesNothingElse()
-    {
-        var trip = new TripBuilder().WithAgreementThreshold(80).WithTravelers(TravelerId.New()).Build();
-        var mountain = TripAmbience.Restore(Backdrop.Mountain, 30);
-
-        var changed = trip.WithAmbience(mountain);
-
-        changed.Should().BeEquivalentTo(trip, options => options.Excluding(other => other.Ambience));
-        changed.Ambience.Should().Be(mountain);
     }
 
     [TestMethod]

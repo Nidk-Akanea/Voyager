@@ -323,7 +323,7 @@ public sealed class TripRepositoryTests
         var traveler = await SeedTravelerAsync("Traveler A");
         var trip = await _database.SeedAsync(new TripBuilder().WithTravelers(traveler.Id).Build());
         var other = await _database.SeedAsync(new TripBuilder().WithAmbience(Backdrop.Desert, 0).Build());
-        var mountain = TripAmbience.Restore(Backdrop.Mountain, 30);
+        var mountain = TripAmbience.Restore(Backdrop.Mountain, null, 30);
 
         await _database.Trips.ChangeAmbienceAsync(trip.Id, mountain, CancellationToken.None);
 
@@ -334,13 +334,9 @@ public sealed class TripRepositoryTests
     }
 
     [TestMethod]
-    public async Task ChangeAmbience_UnknownTrip_DoesNothingAndDoesNotThrow()
-    {
-        var change = async () =>
-            await _database.Trips.ChangeAmbienceAsync(TripId.New(), TripAmbience.Default, CancellationToken.None);
-
-        await change.Should().NotThrowAsync();
-    }
+    public async Task ChangeAmbience_UnknownTrip_IsRefusedAsTripNotFound() =>
+        (await _database.Trips.ChangeAmbienceAsync(TripId.New(), TripAmbience.Default, CancellationToken.None))
+            .Error.Should().Be(TripsErrors.TripNotFound);
 
     [TestMethod]
     public async Task Rename_ExistingTrip_ChangesTheNameAndNothingElse()

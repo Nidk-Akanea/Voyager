@@ -16,7 +16,7 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
     #region Fields
 
     private readonly Dictionary<WishAttachmentId, WishAttachmentFile> _attachedFiles = [];
-    private readonly Dictionary<WishImageId, WishImageFiles> _files = [];
+    private readonly Dictionary<WishImageId, ImageFiles> _files = [];
     private readonly List<Wish> _wishes = [];
 
     #endregion Fields
@@ -39,7 +39,7 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
     public async Task<Result<Unit>> AddAsync(
         WishId wish,
         WishImage image,
-        WishImageFiles files,
+        ImageFiles files,
         CancellationToken cancellationToken)
     {
         await OtherMemberAsync();
@@ -48,7 +48,7 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
             return Result.Failure<Unit>(TripsErrors.WishNotFound);
         }
 
-        var volume = TripFileVolume.Of(_wishes.Where(other => other.TripId == found.TripId));
+        var volume = WeighFiles(found.TripId);
         var added = found.Images.Add(image, volume);
         if (added.IsFailure)
         {
@@ -80,7 +80,7 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
             return Result.Failure<Unit>(TripsErrors.WishNotFound);
         }
 
-        var volume = TripFileVolume.Of(_wishes.Where(other => other.TripId == found.TripId));
+        var volume = WeighFiles(found.TripId);
         var added = found.Attachments.Add(attachment, volume);
         if (added.IsFailure)
         {
@@ -372,11 +372,11 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
     public Task<ReadOnlyMemory<byte>?> ReadAsync(
         WishId wish,
         WishImageId image,
-        WishImageSize size,
+        ImageSize size,
         CancellationToken cancellationToken) =>
         Task.FromResult(
             Find(wish)?.Images.All.Any(other => other.Id == image) == true && _files.TryGetValue(image, out var files)
-                ? (size == WishImageSize.Thumbnail ? files.Thumbnail : files.Full).Content
+                ? (size == ImageSize.Thumbnail ? files.Thumbnail : files.Full).Content
                 : (ReadOnlyMemory<byte>?)null);
 
     public Task<ReadOnlyMemory<byte>?> ReadAsync(
@@ -433,6 +433,10 @@ internal sealed class InMemoryWishRepository(InMemoryTripRepository trips)
 
         return Result.Success();
     }
+
+    /// <summary>What the files of a trip weigh, its pictures included.</summary>
+    public TripFileVolume WeighFiles(TripId trip) =>
+        TripFileVolume.Of(_wishes.Where(wish => wish.TripId == trip), trips.PicturesOf(trip));
 
     public async Task<bool> WithdrawOpinionAsync(WishId wish, UserId member, CancellationToken cancellationToken)
     {

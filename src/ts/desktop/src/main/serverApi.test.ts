@@ -157,6 +157,8 @@ describe('handleServerApiRequest', () => {
   });
 
   it.each([
+    ['voyager.trips.v1.TripPictureService/AddTripPicture', 120_000],
+    ['voyager.trips.v1.TripPictureService/GetTripPicture', 120_000],
     ['voyager.trips.v1.WishImageService/AddWishImage', 120_000],
     ['voyager.trips.v1.WishImageService/GetWishImage', 120_000],
     ['voyager.trips.v1.WishImageService/RemoveWishImage', 30_000],

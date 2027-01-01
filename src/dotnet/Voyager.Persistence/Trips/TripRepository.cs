@@ -7,7 +7,8 @@ namespace Voyager.Persistence.Trips;
 
 /// <summary>
 /// The trips, kept in PostgreSQL. Each change touches only what it is about, and is one statement the database runs
-/// whole, so that members working at the same time never undo each other.
+/// whole, or a transaction that locks the trip (<see cref="TripTable"/>), so that members working at the same time never
+/// undo each other.
 /// </summary>
 /// <param name="database">The database of the request.</param>
 public sealed class TripRepository(VoyagerDbContext database) : ITripRepository
@@ -44,20 +45,43 @@ public sealed class TripRepository(VoyagerDbContext database) : ITripRepository
 
     /// <inheritdoc />
     public async Task ChangeAgreementThresholdAsync(TripId trip, int threshold, CancellationToken cancellationToken) =>
-        // Updating the row of the trip waits for its lock, which every change of its wishes takes (WishTable).
+        // Updating the row of the trip waits for its lock, which every change of its wishes takes (TripTable).
         await database.Trips.Where(row => row.Id == trip.Value)
             .ExecuteUpdateAsync(
                 changes => changes.SetProperty(row => row.AgreementThreshold, threshold),
                 cancellationToken);
 
     /// <inheritdoc />
-    public async Task ChangeAmbienceAsync(TripId trip, TripAmbience ambience, CancellationToken cancellationToken) =>
+    public async Task<Result<Unit>> ChangeAmbienceAsync(
+        TripId trip,
+        TripAmbience ambience,
+        CancellationToken cancellationToken)
+    {
+        // Locked first: no one removes the picture between its check and the choice of it.
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        if (!await new TripTable(database).LockAsync(trip, cancellationToken))
+        {
+            return Result.Failure<Unit>(TripsErrors.TripNotFound);
+        }
+
+        var picture = ambience.Picture?.Value;
+        if (picture is not null
+            && !await database.TripPictures.AnyAsync(
+                row => row.Id == picture && row.TripId == trip.Value, cancellationToken))
+        {
+            return Result.Failure<Unit>(TripsErrors.PictureNotFound);
+        }
+
         await database.Trips.Where(row => row.Id == trip.Value)
             .ExecuteUpdateAsync(
                 changes => changes
                     .SetProperty(row => row.Backdrop, ambience.Backdrop)
+                    .SetProperty(row => row.BackdropPictureId, picture)
                     .SetProperty(row => row.BackdropPresence, ambience.Presence),
                 cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return Result.Success();
+    }
 
     /// <inheritdoc />
     public async Task DeleteAsync(TripId id, CancellationToken cancellationToken) =>

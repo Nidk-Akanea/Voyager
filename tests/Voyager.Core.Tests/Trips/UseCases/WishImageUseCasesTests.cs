@@ -39,7 +39,7 @@ public sealed class WishImageUseCasesTests
         image.AuthorId.Should().Be(_world.Me, "a caption does not change who added it");
         image.CreatedAt.Should().Be(_world.Clock.GetCurrentInstant());
         (await GetAsync(_world.MemberB, kayak.Id, id)).Value.ToArray().Should().Equal(_image);
-        (await GetAsync(_world.MemberB, kayak.Id, id, WishImageSize.Thumbnail)).Value.ToArray().Should().Equal(_thumbnail);
+        (await GetAsync(_world.MemberB, kayak.Id, id, ImageSize.Thumbnail)).Value.ToArray().Should().Equal(_thumbnail);
 
         (await RemoveAsync(_world.MemberB, kayak.Id, id)).IsSuccess.Should().BeTrue();
         ImagesOf(kayak).Should().BeEmpty();
@@ -167,7 +167,7 @@ public sealed class WishImageUseCasesTests
         UserId caller,
         WishId wish,
         WishImageId image,
-        WishImageSize size = WishImageSize.Full) =>
+        ImageSize size = ImageSize.Full) =>
         new GetWishImage(_world.Wishes, _world.Wishes, _world.Trips, _world.Groups)
             .ExecuteAsync(new(caller, wish, image, size), CancellationToken.None);
 

@@ -30,7 +30,7 @@ public sealed class WishImagesTests
         var thumbnail = WebPBuilder.Image(320, 320, bytes: PreparedImage.MAXIMUM_THUMBNAIL_BYTES - 20);
         full.Should().HaveCount(PreparedImage.MAXIMUM_BYTES);
 
-        var files = WishImageFiles.Read(full, thumbnail).Value;
+        var files = ImageFiles.Read(full, thumbnail).Value;
 
         files.ByteCount.Should().Be(full.Length + thumbnail.Length);
         (files.Full.Width, files.Thumbnail.Height).Should().Be((2048, 320));
@@ -57,7 +57,7 @@ public sealed class WishImagesTests
 
         foreach (var (full, small, code) in refused)
         {
-            WishImageFiles.Read(full, small).Error.Code.Should().Be(code);
+            ImageFiles.Read(full, small).Error.Code.Should().Be(code);
         }
     }
 
@@ -184,7 +184,7 @@ public sealed class WishImagesTests
         world.AddWish(trip, "Sailing", status: WishStatus.Rejected, extras: extras);
         world.AddWish(trip, "Nothing");
 
-        TripFileVolume.Of(world.Wishes.All).UsedBytes.Should().Be(4L * image.ByteCount);
+        TripFileVolume.Of(world.Wishes.All, TripPictures.None).UsedBytes.Should().Be(4L * image.ByteCount);
         new TripFileVolume(TripFileVolume.WARNING_BYTES - 1).IsNearlyFull.Should().BeFalse();
         new TripFileVolume(TripFileVolume.WARNING_BYTES).IsNearlyFull.Should().BeTrue();
     }
@@ -204,7 +204,7 @@ public sealed class WishImagesTests
     #region Private Methods
 
     private static string FingerprintOf(byte[] full, byte[] thumbnail) =>
-        WishImageFiles.Read(full, thumbnail).Value.ComputeFingerprint();
+        ImageFiles.Read(full, thumbnail).Value.ComputeFingerprint();
 
     private WishImage Image(int seed = 0, int minutes = 0) =>
         WishImage.Create(WishImageId.New(), _me, _now + Duration.FromMinutes(minutes), WebPBuilder.Files(seed)).Value;

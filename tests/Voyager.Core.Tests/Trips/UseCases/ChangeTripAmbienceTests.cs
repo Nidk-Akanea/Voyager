@@ -24,7 +24,7 @@ public sealed class ChangeTripAmbienceTests
     public async Task ExecuteAsync_AnyMemberOfTheGroup_ChangesTheAmbienceForAll(int presence)
     {
         var trip = _world.AddTripOfMyGroup();
-        var expected = TripAmbience.Restore(Backdrop.Mountain, presence);
+        var expected = TripAmbience.Restore(Backdrop.Mountain, null, presence);
 
         (await Execute(_world.MemberB, trip.Id, Backdrop.Mountain, presence)).ShouldSucceed().Ambience.Should().Be(expected);
 
@@ -102,7 +102,7 @@ public sealed class ChangeTripAmbienceTests
 
     private Task<Result<Trip>> Execute(UserId caller, TripId id, Backdrop backdrop, int presence, ITripRepository? trips = null) =>
         new ChangeTripAmbience(trips ?? _world.Trips, _world.Groups)
-            .ExecuteAsync(new ChangeTripAmbience.Command(caller, id, backdrop, presence), CancellationToken.None);
+            .ExecuteAsync(new ChangeTripAmbience.Command(caller, id, Picture: null, backdrop, presence), CancellationToken.None);
 
     #endregion Private Methods
 }

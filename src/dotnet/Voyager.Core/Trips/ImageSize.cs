@@ -1,7 +1,7 @@
 namespace Voyager.Core.Trips;
 
-/// <summary>Which version of an image of a wish (<see cref="WishImageFiles"/>).</summary>
-public enum WishImageSize
+/// <summary>Which version of an image a member added (<see cref="ImageFiles"/>).</summary>
+public enum ImageSize
 {
     /// <summary>The image to look at.</summary>
     Full = 0,

@@ -27,7 +27,7 @@ internal sealed class TripBuilder
     public TripBuilder WithAgreementThreshold(int threshold) => Set(() => _threshold = threshold);
 
     public TripBuilder WithAmbience(Backdrop backdrop, int presence) =>
-        Set(() => _ambience = TripAmbience.Restore(backdrop, presence));
+        Set(() => _ambience = TripAmbience.Restore(backdrop, null, presence));
 
     public TripBuilder WithCreator(UserId creator) => Set(() => _creator = creator);
 

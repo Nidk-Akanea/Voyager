@@ -8,8 +8,13 @@ namespace Voyager.Core.Trips.UseCases;
 /// </summary>
 /// <param name="wishes">Where the wishes are kept.</param>
 /// <param name="trips">Where the trips are kept.</param>
+/// <param name="pictures">Where their pictures are kept.</param>
 /// <param name="groups">Who is in which group.</param>
-public sealed class GetWishBoard(IWishRepository wishes, ITripRepository trips, IGroupMembership groups)
+public sealed class GetWishBoard(
+    IWishRepository wishes,
+    ITripRepository trips,
+    ITripPictureRepository pictures,
+    IGroupMembership groups)
 {
     #region Public Methods
 
@@ -30,7 +35,7 @@ public sealed class GetWishBoard(IWishRepository wishes, ITripRepository trips, 
         var ofTrip = await wishes.ListByTripAsync(trip.Id, cancellationToken);
         return Result.Success(new WishBoardView(
             WishBoard.Arrange(ofTrip, members, trip.AgreementThreshold),
-            TripFileVolume.Of(ofTrip)));
+            TripFileVolume.Of(ofTrip, await pictures.ListAsync(trip.Id, cancellationToken))));
     }
 
     #endregion Public Methods

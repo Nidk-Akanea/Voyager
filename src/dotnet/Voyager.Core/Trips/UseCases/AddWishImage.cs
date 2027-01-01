@@ -38,7 +38,7 @@ public sealed class AddWishImage(
             return Result.Failure<Unit>(access.Error);
         }
 
-        var files = WishImageFiles.Read(command.Image, command.Thumbnail);
+        var files = ImageFiles.Read(command.Image, command.Thumbnail);
         if (files.IsFailure)
         {
             return Result.Failure<Unit>(files.Error);

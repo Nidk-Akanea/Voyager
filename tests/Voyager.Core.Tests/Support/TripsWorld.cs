@@ -19,6 +19,7 @@ internal sealed class TripsWorld
         Travelers = new InMemoryTravelerRepository(Trips);
         Wishes = new InMemoryWishRepository(Trips);
         Trips.Deleted = Wishes.DeleteTrip;
+        Pictures = new InMemoryTripPictureRepository(Trips, Wishes);
         Groups.Add(Me, Group);
         Groups.Add(MemberB, Group);
         Groups.Add(MemberC, OtherGroup);
@@ -43,6 +44,8 @@ internal sealed class TripsWorld
     public UserId MemberC { get; } = UserId.New();
 
     public GroupId OtherGroup { get; } = GroupId.New();
+
+    public InMemoryTripPictureRepository Pictures { get; }
 
     public InMemoryTravelerRepository Travelers { get; }
 

@@ -1,8 +1,8 @@
 namespace Voyager.Core.Trips;
 
 /// <summary>
-/// What the files of a trip weigh together: the images of its wishes and the files attached to them. They are in the
-/// database of the server, whose size has to stay bounded (ADR-0023).
+/// What the files of a trip weigh together: its pictures, the images of its wishes and the files attached to them. They are
+/// in the database of the server, whose size has to stay bounded (ADR-0023).
 /// </summary>
 /// <param name="UsedBytes">Their weight.</param>
 public readonly record struct TripFileVolume(long UsedBytes)
@@ -28,11 +28,13 @@ public readonly record struct TripFileVolume(long UsedBytes)
 
     /// <summary>Weighs the files of a trip.</summary>
     /// <param name="wishes">All its wishes, whatever their status.</param>
+    /// <param name="pictures">All its pictures.</param>
     /// <returns>What they weigh.</returns>
-    public static TripFileVolume Of(IEnumerable<Wish> wishes) =>
+    public static TripFileVolume Of(IEnumerable<Wish> wishes, TripPictures pictures) =>
         new(wishes.Sum(
             wish => wish.Images.All.Sum(image => (long)image.ByteCount)
-                + wish.Attachments.All.Sum(attachment => (long)attachment.ByteCount)));
+                + wish.Attachments.All.Sum(attachment => (long)attachment.ByteCount))
+            + pictures.All.Sum(picture => (long)picture.ByteCount));
 
     /// <summary>Whether a file may still be added.</summary>
     /// <param name="bytes">What it weighs.</param>

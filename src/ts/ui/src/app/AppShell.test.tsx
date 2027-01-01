@@ -9,6 +9,7 @@ import { Backdrop, PluginOrigin, PluginRejectionReason, PluginStatus, type Voyag
 import { fakeTripsServer, withProfile } from '../features/trips/testing/fakeTripsServer';
 import type { PluginRuntime } from '../plugins/pluginRuntime';
 import { SetAmbienceContext, type Ambience } from './ambience/ambienceContext';
+import { collectionImage } from './ambience/backdropCollection';
 import { AppProviders } from './AppProviders';
 import { AppShell } from './AppShell';
 import { ShellProviders } from './ShellProviders';
@@ -77,13 +78,13 @@ describe('AppShell', () => {
     const shown = () => setAmbience.mock.lastCall?.[0];
 
     await userEvent.click(await screen.findByRole('button', { name: 'Ouvrir' }));
-    await expect.poll(shown).toEqual({ backdrop: Backdrop.CITY, presence: 40 });
+    await expect.poll(shown).toEqual({ image: collectionImage(Backdrop.CITY), presence: 40 });
 
     await userEvent.click(screen.getByRole('tab', { name: 'Voyageurs' }));
     expect(shown()).toBeUndefined();
 
     await userEvent.click(screen.getByRole('tab', { name: 'Voyages' }));
-    expect(shown()).toEqual({ backdrop: Backdrop.CITY, presence: 40 });
+    expect(shown()).toEqual({ image: collectionImage(Backdrop.CITY), presence: 40 });
   });
 
   it('opens on the trips, next to the travelers and "About"', () => {

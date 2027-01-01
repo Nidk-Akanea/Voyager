@@ -4,13 +4,11 @@ import { useLocalization } from '@fluent/react';
 import { useEffect } from 'react';
 
 import { ChooseFiles } from './ChooseFiles';
+import { SHOWN_IMAGE_TYPES } from './prepareImage';
 import type { ChosenFile } from './useStagedFiles';
 
 // The name the browser gives to an image copied from a page or a screen, which tells the user nothing.
 const COPIED_IMAGE_NAME = 'image.png';
-
-// HEIC too: the user can choose such a photo, and reads how to get it as a JPEG.
-const SHOWN_TYPES = 'image/jpeg,image/png,image/webp,.heic,.heif';
 
 export interface AddImagesProps {
   /** Whether an image can be pasted now: not behind another tab, nor while the page is saved. */
@@ -61,7 +59,7 @@ export function AddImages({ canPaste, onAdd }: AddImagesProps) {
     <ChooseFiles
       label={l10n.getString('wishes-images-add')}
       hint={l10n.getString('wishes-images-add-hint')}
-      shownTypes={SHOWN_TYPES}
+      shownTypes={SHOWN_IMAGE_TYPES}
       onAdd={onAdd}
     />
   );

@@ -1,0 +1,104 @@
+syntax = "proto3";
+
+package voyager.trips.v1;
+
+import "voyager/trips/v1/trips.proto";
+import "voyager/trips/v1/wish_board.proto";
+import "voyager/trips/v1/wish_images.proto";
+
+option csharp_namespace = "Voyager.Contracts.Trips.V1";
+
+// The pictures the group adds to a trip, to put one behind it instead of an image of the collection (spec
+// docs/specs/projet-design-et-ambiance.md, "Une image à nous"). TripService.ChangeTripAmbience chooses the one behind the
+// trip. The server checks, at each call, that the caller is a member of the group of the trip.
+//
+// The app prepares a picture as the image of a wish (wish_images.proto, ADR-0023): a WebP file, reduced, with a thumbnail,
+// and nothing but what draws it.
+//
+// Refusals work as those of trips.proto (google.rpc.ErrorInfo of the domain "voyager", UNAVAILABLE), with these reasons:
+// - INVALID_ARGUMENT for a field that is refused, with its field in the metadata "field": IMAGE_NOT_AN_IMAGE (not one still
+//   WebP image), IMAGE_TOO_LARGE (its weight), IMAGE_OUT_OF_RANGE (its width or its height), IMAGE_HAS_HIDDEN_DATA, the
+//   same four for THUMBNAIL, SIZE_MALFORMED, ID_REQUIRED, ID_MALFORMED;
+// - FAILED_PRECONDITION for a rule that forbids the change for now: TOO_MANY_PICTURES, NO_ROOM_LEFT (the files of the trip
+//   weigh as much as allowed);
+// - NOT_FOUND: TRIP_NOT_FOUND (also for a trip of a group the caller is not in), PICTURE_NOT_FOUND;
+// - ALREADY_EXISTS: ID_ALREADY_USED, whatever uses the identifier, even in a group the caller is not in.
+
+// The pictures of the trips. Any member of the group adds and removes them all. A trip has five at most.
+service TripPictureService {
+  // Adds a picture to a trip, after those already there. It is not behind the trip until a member chooses it. Sent again
+  // with the same identifier and the same content, it works as the first time.
+  rpc AddTripPicture(AddTripPictureRequest) returns (AddTripPictureResponse);
+  // Lists the pictures of a trip, without their content, from the oldest.
+  rpc ListTripPictures(ListTripPicturesRequest) returns (ListTripPicturesResponse);
+  // Gives the content of a picture. It never changes: the app may keep it, in memory only.
+  rpc GetTripPicture(GetTripPictureRequest) returns (GetTripPictureResponse);
+  // Removes a picture, for good. If it was behind the trip, the trip goes back to BACKDROP_SEA, as visible as the picture
+  // was.
+  rpc RemoveTripPicture(RemoveTripPictureRequest) returns (RemoveTripPictureResponse);
+}
+
+// A picture of a trip, without its content.
+message TripPicture {
+  // Identifier of the picture, a UUID.
+  string picture_id = 1;
+}
+
+// Request of TripPictureService.AddTripPicture.
+message AddTripPictureRequest {
+  // The trip.
+  string trip_id = 1;
+  // Identifier of the picture, a UUID the app made.
+  string picture_id = 2;
+  // The full picture: a still WebP image, 2 MiB and 2,048 pixels on its longest side at most, without metadata.
+  bytes image = 3;
+  // The same, reduced to 320 pixels on its longest side and 100 KiB at most.
+  bytes thumbnail = 4;
+}
+
+// Response of TripPictureService.AddTripPicture. Intentionally empty.
+message AddTripPictureResponse {}
+
+// Request of TripPictureService.ListTripPictures.
+message ListTripPicturesRequest {
+  // The trip.
+  string trip_id = 1;
+}
+
+// Response of TripPictureService.ListTripPictures.
+message ListTripPicturesResponse {
+  // The pictures, from the oldest.
+  repeated TripPicture pictures = 1;
+  // What all the files of the trip weigh together, those of its wishes included.
+  TripFileVolume file_volume = 2;
+}
+
+// Request of TripPictureService.GetTripPicture.
+message GetTripPictureRequest {
+  // The trip.
+  string trip_id = 1;
+  // The picture.
+  string picture_id = 2;
+  // Which version of it. They are those of the images of the wishes.
+  WishImageSize size = 3;
+}
+
+// Response of TripPictureService.GetTripPicture.
+message GetTripPictureResponse {
+  // A WebP file.
+  bytes content = 1;
+}
+
+// Request of TripPictureService.RemoveTripPicture.
+message RemoveTripPictureRequest {
+  // The trip.
+  string trip_id = 1;
+  // The picture.
+  string picture_id = 2;
+}
+
+// Response of TripPictureService.RemoveTripPicture.
+message RemoveTripPictureResponse {
+  // The trip, with its ambience as it is now.
+  Trip trip = 1;
+}

@@ -5,8 +5,8 @@ import { useState } from 'react';
 
 import type { Traveler, Trip } from '@voyager/grpc-client';
 
-import type { Ambience } from '../../app/ambience/ambienceContext';
 import { useOnBackdropClass } from '../../app/ambience/onBackdrop';
+import type { AmbienceChoice } from './ambienceChoice';
 import { TravelerAvatar } from './TravelerAvatar';
 import { TripSettings } from './TripSettings';
 import { TripTravelers } from './TripTravelers';
@@ -39,8 +39,8 @@ export interface TripHeaderProps {
   readonly trip: Trip;
   readonly travelers: readonly Traveler[];
   /** The ambience chosen in the settings and not saved. */
-  readonly previewedAmbience: Ambience | undefined;
-  readonly onPreviewAmbience: (ambience: Ambience | undefined) => void;
+  readonly previewedAmbience: AmbienceChoice | undefined;
+  readonly onPreviewAmbience: (ambience: AmbienceChoice | undefined) => void;
   readonly onDeleted: () => void;
 }
 

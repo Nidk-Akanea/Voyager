@@ -10,7 +10,7 @@ internal sealed class PerCallWishImageRepository(TestDatabase database) : IWishI
     public async Task<Result<Unit>> AddAsync(
         WishId wish,
         WishImage image,
-        WishImageFiles files,
+        ImageFiles files,
         CancellationToken cancellationToken)
     {
         await using var context = database.CreateContext();
@@ -29,7 +29,7 @@ internal sealed class PerCallWishImageRepository(TestDatabase database) : IWishI
     public async Task<ReadOnlyMemory<byte>?> ReadAsync(
         WishId wish,
         WishImageId image,
-        WishImageSize size,
+        ImageSize size,
         CancellationToken cancellationToken)
     {
         await using var context = database.CreateContext();

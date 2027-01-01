@@ -17,7 +17,8 @@ option csharp_namespace = "Voyager.Contracts.Trips.V1";
 //   ID_MALFORMED (an identifier to create that is not a UUID written with hyphens; an identifier that names something is
 //   just not found);
 // - NOT_FOUND: TRIP_NOT_FOUND (also for a trip of a group the caller is not in), TRAVELER_NOT_FOUND (also for a traveler
-//   the caller may not see or change), AVATAR_NOT_FOUND;
+//   the caller may not see or change), AVATAR_NOT_FOUND, PICTURE_NOT_FOUND (the picture of an ambience is not one of the
+//   trip);
 // - PERMISSION_DENIED: NOT_A_MEMBER, NOT_THE_CREATOR, PROFILE_CANNOT_BE_DELETED;
 // - ALREADY_EXISTS: ID_ALREADY_USED, PROFILE_ALREADY_EXISTS.
 // UNAVAILABLE when the database of the server does not answer: the call may not have been done, and sending it again is
@@ -140,11 +141,14 @@ message Trip {
 
 // The ambience of a trip, the same for the whole group. The app draws its colors from the image.
 message TripAmbience {
-  // The image behind the trip.
+  // The image of the collection behind the trip. With a picture of the group, the server sends BACKDROP_SEA, which an app
+  // that knows no picture shows, and a request may leave it out.
   Backdrop backdrop = 1;
   // How visible the image is, in percent of what reading allows, which the app computes for each image. From 0, for no
   // image, to 100; 60 for a new trip.
   int32 presence = 2;
+  // The picture of the group behind the trip (trip_pictures.proto), a UUID. Empty for the image of the collection.
+  string picture_id = 3;
 }
 
 // The images delivered with Voyager to go behind a trip: the app holds the pictures. An app that does not know one shows a

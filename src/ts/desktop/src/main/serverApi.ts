@@ -8,6 +8,7 @@ import {
   MapService,
   PluginHostService,
   TravelerService,
+  TripPictureService,
   TripService,
   WishAttachmentService,
   WishBoardService,
@@ -96,6 +97,7 @@ export const ALLOWED_METHODS: ReadonlySet<string> = new Set([
     'CloseWishQuestion',
     'ReopenWishQuestion',
   ]),
+  ...methodsOf(TripPictureService, ['AddTripPicture', 'ListTripPictures', 'GetTripPicture', 'RemoveTripPicture']),
   ...methodsOf(WishImageService, ['AddWishImage', 'CaptionWishImage', 'RemoveWishImage', 'GetWishImage']),
   // Not GetWishAttachment: the main process asks for the content itself, to save it (saveAttachment.ts).
   ...methodsOf(WishAttachmentService, ['AddWishAttachment', 'RenameWishAttachment', 'RemoveWishAttachment']),
@@ -112,6 +114,9 @@ const IMAGE_TIMEOUT_MS = 120_000;
 export const ATTACHMENT_TIMEOUT_MS = 300_000;
 const FILE_TIMEOUTS_MS: ReadonlyMap<string, number> = new Map([
   ...methodsOf(WishImageService, ['AddWishImage', 'GetWishImage']).map((method) => [method, IMAGE_TIMEOUT_MS] as const),
+  ...methodsOf(TripPictureService, ['AddTripPicture', 'GetTripPicture']).map(
+    (method) => [method, IMAGE_TIMEOUT_MS] as const,
+  ),
   ...methodsOf(WishAttachmentService, ['AddWishAttachment']).map((method) => [method, ATTACHMENT_TIMEOUT_MS] as const),
 ]);
 // What the page sent is written to the log only when it is a server or a method the app knows: anything else would let a

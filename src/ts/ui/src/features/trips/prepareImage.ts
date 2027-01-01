@@ -4,6 +4,9 @@
 
 import { readImageDimensions } from './imageDimensions';
 
+/** The images the user can choose. HEIC too: they then read how to get it as a JPEG. */
+export const SHOWN_IMAGE_TYPES = 'image/jpeg,image/png,image/webp,.heic,.heif';
+
 /** The largest file the user may choose. */
 const MAXIMUM_FILE_BYTES = 50 * 1024 * 1024;
 /**
@@ -36,7 +39,7 @@ export interface PreparedImage {
   readonly thumbnail: Uint8Array;
 }
 
-/** Why a file cannot become an image of a wish. Choosing it again would change nothing. */
+/** Why a file cannot become an image of a wish or of a trip. Choosing it again would change nothing. */
 export type ImageRefusal =
   | 'too-heavy'
   /** The format of the photos of an iPhone, which the app cannot read. */

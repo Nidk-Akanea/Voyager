@@ -10,9 +10,12 @@ using Voyager.Core.Trips;
 
 using CoreAvatarFormat = Voyager.Core.Trips.AvatarFormat;
 using CoreBackdrop = Voyager.Core.Trips.Backdrop;
+using CoreFileVolume = Voyager.Core.Trips.TripFileVolume;
+using CoreImageSize = Voyager.Core.Trips.ImageSize;
 using CoreTraveler = Voyager.Core.Trips.Traveler;
 using CoreTravelerDetails = Voyager.Core.Trips.TravelerDetails;
 using CoreTrip = Voyager.Core.Trips.Trip;
+using CoreTripPicture = Voyager.Core.Trips.TripPicture;
 using CoreWish = Voyager.Core.Trips.Wish;
 using CoreWishAnswer = Voyager.Core.Trips.WishAnswer;
 using CoreWishAttachment = Voyager.Core.Trips.WishAttachment;
@@ -22,7 +25,6 @@ using CoreWishDetails = Voyager.Core.Trips.WishDetails;
 using CoreWishDuration = Voyager.Core.Trips.WishDuration;
 using CoreWishDurationKind = Voyager.Core.Trips.WishDurationKind;
 using CoreWishImage = Voyager.Core.Trips.WishImage;
-using CoreWishImageSize = Voyager.Core.Trips.WishImageSize;
 using CoreWishKind = Voyager.Core.Trips.WishKind;
 using CoreWishLink = Voyager.Core.Trips.WishLink;
 using CoreWishLinkText = Voyager.Core.Trips.WishLinkText;
@@ -36,10 +38,12 @@ using CoreWishTiming = Voyager.Core.Trips.WishTiming;
 using WireAvatarFormat = Voyager.Contracts.Trips.V1.AvatarFormat;
 using WireBackdrop = Voyager.Contracts.Trips.V1.Backdrop;
 using WireDate = Google.Type.Date;
+using WireFileVolume = Voyager.Contracts.Trips.V1.TripFileVolume;
 using WireTraveler = Voyager.Contracts.Trips.V1.Traveler;
 using WireTravelerDetails = Voyager.Contracts.Trips.V1.TravelerDetails;
 using WireTrip = Voyager.Contracts.Trips.V1.Trip;
 using WireTripAmbience = Voyager.Contracts.Trips.V1.TripAmbience;
+using WireTripPicture = Voyager.Contracts.Trips.V1.TripPicture;
 using WireWish = Voyager.Contracts.Trips.V1.Wish;
 using WireWishAgreement = Voyager.Contracts.Trips.V1.WishAgreement;
 using WireWishAnswer = Voyager.Contracts.Trips.V1.WishAnswer;
@@ -153,6 +157,15 @@ internal static class TripsMessages
     /// <exception cref="Grpc.Core.RpcException">NOT_FOUND, <c>IMAGE_NOT_FOUND</c>: not a UUID, so no image.</exception>
     public static WishImageId Image(string text) =>
         Guid.TryParseExact(text, UUID_FORMAT, out var id) ? new WishImageId(id) : throw Refusal.From(TripsErrors.ImageNotFound);
+
+    /// <summary>A picture of a trip the request names.</summary>
+    /// <param name="text">The identifier.</param>
+    /// <returns>The picture.</returns>
+    /// <exception cref="Grpc.Core.RpcException">NOT_FOUND, <c>PICTURE_NOT_FOUND</c>: not a UUID, so no picture.</exception>
+    public static TripPictureId Picture(string text) =>
+        Guid.TryParseExact(text, UUID_FORMAT, out var id)
+            ? new TripPictureId(id)
+            : throw Refusal.From(TripsErrors.PictureNotFound);
 
     /// <summary>A traveler the request names.</summary>
     /// <param name="text">The identifier.</param>
@@ -294,10 +307,10 @@ internal static class TripsMessages
     /// <returns>The version.</returns>
     /// <exception cref="Grpc.Core.RpcException">INVALID_ARGUMENT, <c>SIZE_MALFORMED</c>: none, or one the server does
     /// not know.</exception>
-    public static CoreWishImageSize ToCore(WireWishImageSize size) => size switch
+    public static CoreImageSize ToCore(WireWishImageSize size) => size switch
     {
-        WireWishImageSize.Full => CoreWishImageSize.Full,
-        WireWishImageSize.Thumbnail => CoreWishImageSize.Thumbnail,
+        WireWishImageSize.Full => CoreImageSize.Full,
+        WireWishImageSize.Thumbnail => CoreImageSize.Thumbnail,
         _ => throw Malformed(TripsErrors.SIZE_FIELD),
     };
 
@@ -307,6 +320,21 @@ internal static class TripsMessages
     /// <returns>The change: <see cref="AvatarChange.Keep"/> for none.</returns>
     public static AvatarChange NewAvatar(bool hasAvatar, ByteString avatar) =>
         hasAvatar ? AvatarChange.Replace(avatar.Memory) : AvatarChange.Keep;
+
+    /// <summary>What the files of a trip weigh.</summary>
+    /// <param name="volume">The weight.</param>
+    /// <returns>The message.</returns>
+    public static WireFileVolume ToMessage(CoreFileVolume volume) => new()
+    {
+        UsedBytes = volume.UsedBytes,
+        MaximumBytes = CoreFileVolume.MAXIMUM_BYTES,
+        IsNearlyFull = volume.IsNearlyFull,
+    };
+
+    /// <summary>A picture of a trip, without its content.</summary>
+    /// <param name="picture">The picture.</param>
+    /// <returns>The message.</returns>
+    public static WireTripPicture ToMessage(CoreTripPicture picture) => new() { PictureId = ToText(picture.Id.Value) };
 
     /// <summary>A traveler, as the caller sees it, without its avatar.</summary>
     /// <param name="traveler">The traveler.</param>
@@ -340,6 +368,7 @@ internal static class TripsMessages
             Ambience = new WireTripAmbience
             {
                 Backdrop = ToMessage(trip.Ambience.Backdrop),
+                PictureId = trip.Ambience.Picture is { } picture ? ToText(picture.Value) : string.Empty,
                 Presence = trip.Ambience.Presence,
             },
         };

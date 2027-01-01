@@ -76,6 +76,7 @@ internal sealed class TripsServer : IDisposable
             {
                 // Singletons, so that a call sees what an earlier one stored.
                 services.AddSingleton<ITripRepository>(_trips);
+                services.AddSingleton<ITripPictureRepository>(new InMemoryTripPictureRepository(_trips, _wishes));
                 services.AddSingleton<ITravelerRepository>(travelers);
                 services.AddSingleton<IWishRepository>(_wishes);
                 services.AddSingleton<IWishBoardRepository>(_wishes);
@@ -87,6 +88,7 @@ internal sealed class TripsServer : IDisposable
         _channel = _factory.CreateChannel();
         Travelers = new TravelerService.TravelerServiceClient(_channel);
         Trips = new TripService.TripServiceClient(_channel);
+        TripPictures = new TripPictureService.TripPictureServiceClient(_channel);
         Wishes = new WishService.WishServiceClient(_channel);
         WishBoard = new WishBoardService.WishBoardServiceClient(_channel);
         WishAttachments = new WishAttachmentService.WishAttachmentServiceClient(_channel);
@@ -107,6 +109,9 @@ internal sealed class TripsServer : IDisposable
 
     /// <summary>The client of the trips.</summary>
     public TripService.TripServiceClient Trips { get; }
+
+    /// <summary>The client of the pictures of the trips.</summary>
+    public TripPictureService.TripPictureServiceClient TripPictures { get; }
 
     /// <summary>The client of the board of the wishes.</summary>
     public WishBoardService.WishBoardServiceClient WishBoard { get; }

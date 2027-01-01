@@ -20,6 +20,7 @@ public static class TripsPersistenceExtensions
     {
         services.AddScoped<ITravelerRepository, TravelerRepository>();
         services.AddScoped<ITripRepository, TripRepository>();
+        services.AddScoped<ITripPictureRepository, TripPictureRepository>();
         services.AddScoped<IWishRepository, WishRepository>();
         services.AddScoped<IWishBoardRepository, WishBoardRepository>();
         services.AddScoped<IWishAttachmentRepository, WishAttachmentRepository>();

@@ -5,15 +5,16 @@ using Voyager.Core.Shared;
 namespace Voyager.Core.Trips;
 
 /// <summary>
-/// The files of an image of a wish: the one to look at, and its thumbnail. Kept apart from what is known of the image
-/// (<see cref="WishImage"/>): listing the wishes never reads them. They never change: another image has other files.
+/// The files of an image a member added to a wish or to a trip: the one to look at, and its thumbnail. Kept apart from what
+/// is known of the image (<see cref="WishImage"/>, <see cref="TripPicture"/>): listing them never reads the files. They
+/// never change: another image has other files.
 /// </summary>
 /// <remarks>Nothing tells the server that both show the same image: it does not draw them.</remarks>
-public sealed class WishImageFiles
+public sealed class ImageFiles
 {
     #region Private Constructors
 
-    private WishImageFiles(PreparedImage full, PreparedImage thumbnail)
+    private ImageFiles(PreparedImage full, PreparedImage thumbnail)
     {
         Full = full;
         Thumbnail = thumbnail;
@@ -40,18 +41,18 @@ public sealed class WishImageFiles
     /// <param name="full">The bytes of the image to look at.</param>
     /// <param name="thumbnail">The bytes of its thumbnail.</param>
     /// <returns>The files; or why one of them is refused.</returns>
-    public static Result<WishImageFiles> Read(ReadOnlyMemory<byte> full, ReadOnlyMemory<byte> thumbnail)
+    public static Result<ImageFiles> Read(ReadOnlyMemory<byte> full, ReadOnlyMemory<byte> thumbnail)
     {
         var checkedFull = PreparedImage.ReadFull(full);
         if (checkedFull.IsFailure)
         {
-            return Result.Failure<WishImageFiles>(checkedFull.Error);
+            return Result.Failure<ImageFiles>(checkedFull.Error);
         }
 
         var checkedThumbnail = PreparedImage.ReadThumbnail(thumbnail);
         return checkedThumbnail.IsFailure
-            ? Result.Failure<WishImageFiles>(checkedThumbnail.Error)
-            : Result.Success(new WishImageFiles(checkedFull.Value, checkedThumbnail.Value));
+            ? Result.Failure<ImageFiles>(checkedThumbnail.Error)
+            : Result.Success(new ImageFiles(checkedFull.Value, checkedThumbnail.Value));
     }
 
     /// <summary>

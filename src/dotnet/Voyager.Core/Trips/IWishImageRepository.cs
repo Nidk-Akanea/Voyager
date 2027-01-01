@@ -26,7 +26,7 @@ public interface IWishImageRepository
     /// <see cref="WishImages.Add"/>, <see cref="TripsErrors.WishNotFound"/> when the wish is gone, or
     /// <see cref="TripsErrors.IdAlreadyUsed"/> when its identifier is that of an image of another wish.
     /// </returns>
-    Task<Result<Unit>> AddAsync(WishId wish, WishImage image, WishImageFiles files, CancellationToken cancellationToken);
+    Task<Result<Unit>> AddAsync(WishId wish, WishImage image, ImageFiles files, CancellationToken cancellationToken);
 
     /// <summary>
     /// Describes or removes images of a wish, as a single change that decides on what the previous one left.
@@ -55,6 +55,6 @@ public interface IWishImageRepository
     Task<ReadOnlyMemory<byte>?> ReadAsync(
         WishId wish,
         WishImageId image,
-        WishImageSize size,
+        ImageSize size,
         CancellationToken cancellationToken);
 }

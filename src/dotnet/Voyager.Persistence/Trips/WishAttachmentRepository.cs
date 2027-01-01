@@ -31,7 +31,7 @@ public sealed class WishAttachmentRepository(VoyagerDbContext database) : IWishA
             wish,
             async found =>
             {
-                var volume = await _table.WeighFilesAsync(found.TripId, cancellationToken);
+                var volume = await _table.Trips.WeighFilesAsync(found.TripId, cancellationToken);
                 var added = found.Attachments.Add(attachment, volume);
                 if (added.IsFailure)
                 {

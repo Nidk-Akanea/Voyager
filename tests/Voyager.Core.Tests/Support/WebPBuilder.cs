@@ -14,8 +14,8 @@ internal static class WebPBuilder
     #region Public Methods
 
     /// <summary>The files of a small image. Two different seeds make two different images.</summary>
-    public static WishImageFiles Files(int seed = 0, int bytes = 64) =>
-        WishImageFiles.Read(Image(seed: seed, bytes: bytes), Image(32, 24, seed)).Value;
+    public static ImageFiles Files(int seed = 0, int bytes = 64) =>
+        ImageFiles.Read(Image(seed: seed, bytes: bytes), Image(32, 24, seed)).Value;
 
     /// <summary>A file with one image and nothing else.</summary>
     public static byte[] Image(int width = 640, int height = 480, int seed = 0, int bytes = 64) =>

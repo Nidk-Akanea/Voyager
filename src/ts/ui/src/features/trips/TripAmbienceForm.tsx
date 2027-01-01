@@ -1,65 +1,24 @@
 // Chooses the image behind a trip and how visible it is, for the whole group: any member may, and the last change wins
 // (spec of the design, "L'ambiance du voyage"). The window shows the choice at once; the others see it once it is saved.
-import {
-  Button,
-  Caption1,
-  Field,
-  makeStyles,
-  mergeClasses,
-  Slider,
-  Subtitle2,
-  tokens,
-} from '@fluentui/react-components';
+import { Button, Caption1, Field, makeStyles, Slider, Subtitle2, tokens } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import { useEffect, useId, type SyntheticEvent } from 'react';
 
 import type { Trip } from '@voyager/grpc-client';
 
-import type { Ambience } from '../../app/ambience/ambienceContext';
 import { BACKDROP_COLLECTION } from '../../app/ambience/backdropCollection';
+import { AddTripPicture } from './AddTripPicture';
+import { collectionChoice, isSameChoice, pictureChoice, type AmbienceChoice } from './ambienceChoice';
 import { useChangeTripAmbience } from './api';
+import { BackdropChoice, BackdropGallery } from './BackdropChoice';
+import { isPictureNotFound } from './failures';
 import { FailureBar } from './FailureBar';
 import { useTripsStyles } from './styles';
 import { useTripPanelWork } from './tripPanelWork';
+import { TripPictureChoices } from './TripPictureChoices';
+import { useAddTripPicture } from './tripPicturesApi';
 
 const useStyles = makeStyles({
-  gallery: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-    gap: tokens.spacingHorizontalS,
-  },
-  choice: {
-    position: 'relative',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: tokens.spacingVerticalXXS,
-    padding: tokens.spacingHorizontalXXS,
-    borderRadius: tokens.borderRadiusMedium,
-    cursor: 'pointer',
-    // Always there, so that nothing moves when the choice changes.
-    border: `${tokens.strokeWidthThick} solid transparent`,
-    // Windows' high contrast would draw it, and every image would look chosen.
-    '@media (forced-colors: active)': { border: `${tokens.strokeWidthThick} solid Canvas` },
-    ':focus-within': { outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}` },
-  },
-  chosen: {
-    border: `${tokens.strokeWidthThick} solid ${tokens.colorCompoundBrandStroke}`,
-    '@media (forced-colors: active)': { border: `${tokens.strokeWidthThick} solid Highlight` },
-  },
-  // The browser still gives it the keyboard and tells it to screen readers.
-  radio: {
-    position: 'absolute',
-    inset: 0,
-    margin: 0,
-    opacity: 0,
-    cursor: 'pointer',
-  },
-  thumbnail: {
-    width: '100%',
-    aspectRatio: '8 / 5',
-    objectFit: 'cover',
-    borderRadius: tokens.borderRadiusSmall,
-  },
   ends: {
     display: 'flex',
     justifyContent: 'space-between',
@@ -67,15 +26,11 @@ const useStyles = makeStyles({
   },
 });
 
-function isSameAmbience(one: Ambience, other: Ambience | undefined): boolean {
-  return one.backdrop === other?.backdrop && one.presence === other.presence;
-}
-
 export interface TripAmbienceFormProps {
   readonly trip: Trip;
   /** What is chosen and not saved, which the window shows; undefined when nothing is. */
-  readonly preview: Ambience | undefined;
-  readonly onPreview: (ambience: Ambience | undefined) => void;
+  readonly preview: AmbienceChoice | undefined;
+  readonly onPreview: (ambience: AmbienceChoice | undefined) => void;
 }
 
 export function TripAmbienceForm({ trip, preview, onPreview }: TripAmbienceFormProps) {
@@ -83,11 +38,16 @@ export function TripAmbienceForm({ trip, preview, onPreview }: TripAmbienceFormP
   const styles = useStyles();
   const { l10n } = useLocalization();
   const change = useChangeTripAmbience(trip.tripId);
+  const add = useAddTripPicture(trip.tripId);
+  // What is being sent stays on screen until the server answers, and a picture being added is chosen once it is there:
+  // nothing else changes meanwhile.
+  const isBusy = change.isPending || add.isPending;
   const radioName = useId();
   const saved = trip.ambience;
   const shown = preview ?? saved;
-  const isChanged = preview !== undefined && !isSameAmbience(preview, saved);
-  useTripPanelWork({ unsent: isChanged, pending: change.isPending });
+  const isChanged = preview !== undefined && !isSameChoice(preview, saved);
+  const canSave = isChanged && !isBusy;
+  useTripPanelWork({ unsent: isChanged, pending: isBusy });
 
   // Leaving the settings gives up what was not saved.
   useEffect(
@@ -102,24 +62,36 @@ export function TripAmbienceForm({ trip, preview, onPreview }: TripAmbienceFormP
     return null;
   }
 
-  const choose = (choice: Partial<Ambience>) => {
-    // The one being sent stays on screen until the server answers.
-    if (change.isPending) {
-      return;
-    }
-    const chosen = { backdrop: shown.backdrop, presence: shown.presence, ...choice };
+  const showChoice = (choice: Partial<AmbienceChoice>) => {
+    const chosen = {
+      backdrop: shown.backdrop,
+      pictureId: shown.pictureId,
+      presence: shown.presence,
+      ...choice,
+    };
     // Back to what is saved: nothing is chosen any more, and a change by another member shows again.
-    onPreview(isSameAmbience(chosen, saved) ? undefined : chosen);
+    onPreview(isSameChoice(chosen, saved) ? undefined : chosen);
+  };
+  const choose = (choice: Partial<AmbienceChoice>) => {
+    if (!isBusy) {
+      showChoice(choice);
+    }
   };
 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
-    if (!isChanged || change.isPending) {
+    if (!canSave) {
       return;
     }
     change.mutate(preview, {
       onSuccess: () => {
         onPreview(undefined);
+      },
+      onError: (error) => {
+        // Another member removed the picture: it can no longer be chosen.
+        if (isPictureNotFound(error)) {
+          onPreview(undefined);
+        }
       },
     });
   };
@@ -128,26 +100,43 @@ export function TripAmbienceForm({ trip, preview, onPreview }: TripAmbienceFormP
     <form className={shared.form} aria-label={l10n.getString('trips-ambience')} onSubmit={submit}>
       <Subtitle2 as="h3">{l10n.getString('trips-ambience')}</Subtitle2>
       <Caption1>{l10n.getString('trips-ambience-hint')}</Caption1>
-      <div className={styles.gallery} role="radiogroup" aria-label={l10n.getString('trips-backdrop')}>
-        {BACKDROP_COLLECTION.map((image) => {
-          const isChosen = image.backdrop === shown.backdrop;
-          return (
-            <label key={image.backdrop} className={mergeClasses(styles.choice, isChosen && styles.chosen)}>
-              <img className={styles.thumbnail} src={image.thumbnailUrl} alt="" />
-              <Caption1>{l10n.getString(image.nameId)}</Caption1>
-              <input
-                className={styles.radio}
-                type="radio"
-                name={radioName}
-                checked={isChosen}
-                onChange={() => {
-                  choose({ backdrop: image.backdrop });
-                }}
-              />
-            </label>
-          );
-        })}
+      <div className={shared.form} role="radiogroup" aria-label={l10n.getString('trips-backdrop')}>
+        <BackdropGallery>
+          {BACKDROP_COLLECTION.map((image) => (
+            <BackdropChoice
+              key={image.id}
+              name={l10n.getString(image.id)}
+              thumbnailUrl={image.thumbnailUrl}
+              radioName={radioName}
+              isChosen={shown.pictureId === '' && image.backdrop === shown.backdrop}
+              onChoose={() => {
+                choose(collectionChoice(image.backdrop));
+              }}
+            />
+          ))}
+        </BackdropGallery>
+        <TripPictureChoices
+          tripId={trip.tripId}
+          radioName={radioName}
+          chosenId={shown.pictureId}
+          onChoose={(pictureId) => {
+            choose(pictureChoice(pictureId));
+          }}
+          onRemoved={(pictureId) => {
+            if (preview?.pictureId === pictureId) {
+              onPreview(undefined);
+            }
+          }}
+        />
       </div>
+      <AddTripPicture
+        tripId={trip.tripId}
+        add={add}
+        isDisabled={isBusy}
+        onAdded={(pictureId) => {
+          showChoice(pictureChoice(pictureId));
+        }}
+      />
       <Field label={l10n.getString('trips-backdrop-presence', { presence: shown.presence })}>
         <Slider
           min={0}
@@ -164,11 +153,11 @@ export function TripAmbienceForm({ trip, preview, onPreview }: TripAmbienceFormP
         <Caption1>{l10n.getString('trips-backdrop-presence-most')}</Caption1>
       </div>
       <div className={shared.row}>
-        <Button appearance="primary" type="submit" disabledFocusable={!isChanged || change.isPending}>
+        <Button appearance="primary" type="submit" disabledFocusable={!canSave}>
           {l10n.getString('trips-save')}
         </Button>
         <Button
-          disabledFocusable={!isChanged || change.isPending}
+          disabledFocusable={!canSave}
           onClick={() => {
             onPreview(undefined);
             change.reset();

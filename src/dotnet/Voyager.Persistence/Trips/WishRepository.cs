@@ -151,7 +151,7 @@ public sealed class WishRepository(VoyagerDbContext database) : IWishRepository
     public async Task<bool> TryAddAsync(Wish wish, CancellationToken cancellationToken)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
-        if (!await _table.LockTripAsync(wish.TripId, cancellationToken))
+        if (!await _table.Trips.LockAsync(wish.TripId, cancellationToken))
         {
             return false;
         }
