@@ -38,6 +38,10 @@ const useStyles = makeStyles({
 export interface GiveOpinionDialogProps {
   /** The wish as it was when the dialog opened. */
   readonly wish: Wish;
+  /** The opinion the user just asked for; by default, the one they gave. */
+  readonly level?: WishOpinionLevel;
+  /** Why it was refused, when it was already sent. */
+  readonly refusal?: Error;
   /** The must-haves of the user now, to name them when one more is refused. */
   readonly mustHaves: readonly Wish[];
   /** The opinion was given or withdrawn. */
@@ -45,12 +49,21 @@ export interface GiveOpinionDialogProps {
   readonly onCancel: () => void;
 }
 
-export function GiveOpinionDialog({ wish, mustHaves, onDone, onCancel }: GiveOpinionDialogProps) {
+export function GiveOpinionDialog({
+  wish,
+  level: askedLevel,
+  refusal,
+  mustHaves,
+  onDone,
+  onCancel,
+}: GiveOpinionDialogProps) {
   const styles = useStyles();
   const { l10n } = useLocalization();
   const change = useChangeMyOpinion(wish.tripId);
   const given = myOpinion(wish);
-  const [level, setLevel] = useState(given?.level ?? WishOpinionLevel.UNSPECIFIED);
+  const [level, setLevel] = useState(askedLevel ?? given?.level ?? WishOpinionLevel.UNSPECIFIED);
+  // The refusal it opened with, until another sending.
+  const error = change.isIdle ? (refusal ?? null) : change.error;
   // Kept from an opinion to another: the member corrects it or erases it (spec, "L'avis", rule 2).
   const [comment, setComment] = useState(given?.comment ?? '');
 
@@ -111,8 +124,8 @@ export function GiveOpinionDialog({ wish, mustHaves, onDone, onCancel }: GiveOpi
                   />
                 </Field>
               )}
-              <FailureBar error={change.error} />
-              {isTooManyMustHaves(change.error) && mustHaves.length > 0 && (
+              <FailureBar error={error} />
+              {isTooManyMustHaves(error) && mustHaves.length > 0 && (
                 <>
                   <Caption1>{l10n.getString('wishes-opinion-my-must-haves')}</Caption1>
                   <WishTexts wishes={mustHaves} />

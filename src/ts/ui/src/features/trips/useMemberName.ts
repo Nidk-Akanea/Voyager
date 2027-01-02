@@ -3,6 +3,8 @@ import { useLocalization } from '@fluent/react';
 
 import type { WishOpinion } from '@voyager/grpc-client';
 
+import { useAppContext } from '../../app/appContext';
+
 /** The member as the server names them in a message. */
 export interface NamedMember {
   readonly isMe: boolean;
@@ -27,4 +29,11 @@ export function useMemberName(unknownMessageId = 'wishes-opinion-unknown-member'
     }
     return name === '' ? l10n.getString(unknownMessageId) : name;
   };
+}
+
+/** Gives the names of several members in one text, such as « Vous, Member B et Member C ». */
+export function useMemberNames(): (members: readonly NamedMember[]) => string {
+  const { locale } = useAppContext();
+  const memberName = useMemberName();
+  return (members) => new Intl.ListFormat(locale).format(members.map(memberName));
 }

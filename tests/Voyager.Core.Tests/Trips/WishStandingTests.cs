@@ -96,6 +96,22 @@ public sealed class WishStandingTests
     }
 
     [TestMethod]
+    public void MembersByAgreement_ThoseWhoAgreeFirstThenTheOtherOpinionsThenNone()
+    {
+        var (memberC, left) = (UserId.New(), UserId.New());
+        var standing = Standing(
+            WishStatus.ToWorkOn,
+            (_memberB, WishOpinionLevel.YesBut),
+            (memberC, WishOpinionLevel.FineByMe),
+            (left, WishOpinionLevel.MustHave));
+
+        standing.MembersByAgreement(Group(_me, _memberB, memberC)).Should().Equal(
+            new MemberAgreement(memberC, true),
+            new MemberAgreement(_memberB, false),
+            new MemberAgreement(_me, false));
+    }
+
+    [TestMethod]
     public void Questions_OpenFirstThenTheOldest()
     {
         var closed = Question("Expensive?").Close("No").Value;

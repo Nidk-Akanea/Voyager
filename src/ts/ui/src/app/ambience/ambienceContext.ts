@@ -29,6 +29,12 @@ export const SetAmbienceContext = createContext<(ambience: Ambience | undefined)
 export const ShownBackdropContext = createContext<ShownBackdrop | undefined>(undefined);
 
 /**
+ * The address of the same image, for what shows it elsewhere on the page: it stays the same when the user changes how
+ * visible the image is.
+ */
+export const BackdropUrlContext = createContext<string | undefined>(undefined);
+
+/**
  * Gives the window an ambience for as long as the screen is there; undefined for the one the window has by itself. The
  * image must be the same object from one rendering to the next.
  */

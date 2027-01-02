@@ -11,6 +11,7 @@ export {
   HeartRegular as OpinionIcon,
   ImageAddRegular as PictureIcon,
   MapRegular as MapIcon,
+  MoreHorizontalRegular as MoreIcon,
   // The moments of the trips and the stages of one.
   LightbulbRegular as PreparingIcon,
   MoneyRegular as CostingIcon,
@@ -25,7 +26,16 @@ export {
   EditRegular as ToWorkOnIcon,
   CheckmarkRegular as SelectedIcon,
   DismissRegular as RejectedIcon,
+  // What a member thinks of a wish, and what holds the group back.
+  StarRegular as MustHaveIcon,
+  StarFilled as IsMustHaveIcon,
+  HeartRegular as LoveItIcon,
+  ThumbLikeRegular as FineByMeIcon,
+  CommentRegular as YesButIcon,
+  ThumbDislikeRegular as NotForMeIcon,
+  WarningRegular as ConcernIcon,
   // The types of a wish.
+  TagQuestionMarkRegular as UnclassifiedIcon,
   LocationRegular as PlaceIcon,
   TicketDiagonalRegular as ActivityIcon,
   CalendarLtrRegular as TimeIcon,

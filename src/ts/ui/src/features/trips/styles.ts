@@ -4,6 +4,9 @@ import { makeStyles, tokens } from '@fluentui/react-components';
 /** A window too narrow for the three columns of the board side by side. */
 export const NARROW_BOARD = '@media (max-width: 960px)';
 
+/** The high contrast of Windows, which asks for plain backgrounds and gives its own colors. */
+export const HIGH_CONTRAST = '@media (forced-colors: active)';
+
 /** The height of what is side by side above the board: the field of the new wish and the filter. */
 export const BOARD_TOOL_HEIGHT = '56px';
 
@@ -33,6 +36,21 @@ export const useTripsStyles = makeStyles({
     '::after': { display: 'none' },
     // The field itself, not a button it holds.
     ':has(input:focus, select:focus)': { outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}` },
+  },
+  // For a native button that looks like what it holds, where those of Fluent UI have a look of their own.
+  bareButton: {
+    display: 'flex',
+    alignItems: 'center',
+    padding: 0,
+    border: 'none',
+    borderRadius: tokens.borderRadiusSmall,
+    backgroundColor: 'transparent',
+    color: 'inherit',
+    fontFamily: tokens.fontFamilyBase,
+    fontWeight: tokens.fontWeightSemibold,
+    textAlign: 'start',
+    cursor: 'pointer',
+    ':focus-visible': { outline: `${tokens.strokeWidthThick} solid currentcolor`, outlineOffset: '2px' },
   },
   list: {
     listStyleType: 'none',

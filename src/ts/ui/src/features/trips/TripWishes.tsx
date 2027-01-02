@@ -8,7 +8,7 @@ import { makeStyles, Spinner, tokens } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 import { memo, useState, type RefObject } from 'react';
 
-import { WishKind, WishStatus, type Wish, type WishColumn } from '@voyager/grpc-client';
+import { WishKind, WishStatus, type Wish, type WishColumn, type WishOpinionLevel } from '@voyager/grpc-client';
 
 import { AddWishForm } from './AddWishForm';
 import { DeleteWishDialog } from './DeleteWishDialog';
@@ -84,6 +84,16 @@ interface Deletion {
   readonly neighbourId: string | undefined;
 }
 
+/**
+ * The opinion being given: the wish as it was then, the opinion the user just asked for on its card, if any, and why the
+ * server refused it.
+ */
+interface Judgement {
+  readonly wish: Wish;
+  readonly level?: WishOpinionLevel;
+  readonly refusal?: Error;
+}
+
 /** The move the user is asked to confirm: the wish as it was then, and where it goes. */
 interface MoveToConfirm {
   readonly wish: Wish;
@@ -114,7 +124,7 @@ export const TripWishes = memo(function TripWishes({
   // The wish whose page is open, in place of the board, as it was then.
   const [opened, setOpened] = useState<Wish>();
   // The wishes being judged, asked about, deleted and moved, as they were then.
-  const [judging, setJudging] = useState<Wish>();
+  const [judging, setJudging] = useState<Judgement>();
   const [questioning, setQuestioning] = useState<Wish>();
   const [deleting, setDeleting] = useState<Deletion>();
   const [confirming, setConfirming] = useState<MoveToConfirm>();
@@ -146,7 +156,10 @@ export const TripWishes = memo(function TripWishes({
   const canReject = draggedTo.includes(WishStatus.REJECTED);
   const selected = columns.find((column) => column.status === WishStatus.SELECTED);
   const rejected = columns.find((column) => column.status === WishStatus.REJECTED);
-  const returnToWish = useReturnToWish((wishId) => findWish(wishId)?.status === WishStatus.REJECTED);
+  const [returnToWish, onCardFocusChange] = useReturnToWish(
+    board.data,
+    (wishId) => findWish(wishId)?.status === WishStatus.REJECTED,
+  );
   if (showsRejected && rejected?.wishes.length === 0) {
     // Closed again for the next one.
     setShowsRejected(false);
@@ -217,12 +230,21 @@ export const TripWishes = memo(function TripWishes({
             onMove={(status) => {
               moveWish(wish.wishId, status);
             }}
+            onFocusChange={(hasFocus) => {
+              onCardFocusChange(wish.wishId, hasFocus);
+            }}
             onDragChange={(dragging) => {
               setDragged(dragging ? wish : undefined);
             }}
-            onGiveOpinion={() => {
-              setJudging(wish);
+            onOpenOpinion={(level, refusal) => {
+              clearMoveFailure();
+              setJudging({ wish, level, refusal });
             }}
+            onOpinionGiven={() => {
+              clearMoveFailure();
+              returnToWish(wish.wishId);
+            }}
+            onOpinionFailed={setMoveFailure}
             onOpenQuestions={() => {
               setQuestioning(wish);
             }}
@@ -273,7 +295,9 @@ export const TripWishes = memo(function TripWishes({
           onReadAgain={async () => (await board.refetch()).isSuccess}
           leaveRequestRef={leaveRequestRef}
           onGiveOpinion={() => {
-            setJudging(openedNow);
+            if (openedNow !== undefined) {
+              setJudging({ wish: openedNow });
+            }
           }}
           onOpenQuestions={() => {
             setQuestioning(openedNow);
@@ -356,16 +380,16 @@ export const TripWishes = memo(function TripWishes({
       </div>
       {judging !== undefined && (
         <GiveOpinionDialog
-          wish={judging}
+          {...judging}
           mustHaves={myMustHaves(all)}
           onDone={() => {
             setJudging(undefined);
-            returnToWish(judging.wishId);
+            returnToWish(judging.wish.wishId);
             clearMoveFailure();
           }}
           onCancel={() => {
             setJudging(undefined);
-            returnToWish(judging.wishId);
+            returnToWish(judging.wish.wishId);
           }}
         />
       )}

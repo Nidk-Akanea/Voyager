@@ -86,7 +86,10 @@ public static class WishBoard
                         .OrderByDescending(wish => wish.Standing.Score)
                         .ThenBy(wish => wish.CreatedAt)
                         .ThenBy(wish => wish.Id.Value)
-                        .Select(wish => new BoardWish(wish, wish.Standing.AgreementOf(members, agreementThreshold))),
+                        .Select(wish => new BoardWish(
+                            wish,
+                            wish.Standing.AgreementOf(members, agreementThreshold),
+                            wish.Standing.MembersByAgreement(members))),
                 ])),
         ];
     }

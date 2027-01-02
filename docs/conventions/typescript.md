@@ -80,7 +80,7 @@ Le nommage est vérifié par la règle ESLint `@typescript-eslint/naming-convent
   `useOnBackdropClass`, qui lui donne la seule couleur dont le contraste avec l'image est vérifié. Aucune couleur en dur :
   seulement les `tokens` de Fluent UI, que l'ambiance recolore. Deux exceptions, dont un test vérifie le contraste : la
   zone sombre des affiches (`posterShade.ts`), la même sur toutes les images, et les couleurs des six types d'envie
-  (`wishKindLooks.ts`), les mêmes dans toutes les ambiances.
+  (`wishKindLooks.ts`), les mêmes dans toutes les ambiances, qui teintent aussi l'affiche d'une envie sans image.
 - Une **icône** vient de `src/ts/ui/src/components/icons.ts`, qui la nomme par son sens : un même sens garde la même icône
   partout. Une icône sans texte donne son nom au survol, au clavier et au lecteur d'écran.
 - L'application installée a ses **fuses** Electron verrouillés (`src/ts/desktop/src/packaging/fuses.ts`) :
