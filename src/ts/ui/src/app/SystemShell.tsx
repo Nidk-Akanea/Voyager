@@ -3,6 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 
 import type { Locale } from '../i18n/localization';
 import {
+  BackdropUrlContext,
   SetAmbienceContext,
   ShownBackdropContext,
   type Ambience,
@@ -43,7 +44,9 @@ export function SystemShell({ locale, defaultAmbience, children }: SystemShellPr
   return (
     <ShellProviders locale={locale} theme={theme}>
       <SetAmbienceContext.Provider value={setAmbience}>
-        <ShownBackdropContext.Provider value={shown}>{children}</ShownBackdropContext.Provider>
+        <BackdropUrlContext.Provider value={read?.url}>
+          <ShownBackdropContext.Provider value={shown}>{children}</ShownBackdropContext.Provider>
+        </BackdropUrlContext.Provider>
       </SetAmbienceContext.Provider>
     </ShellProviders>
   );

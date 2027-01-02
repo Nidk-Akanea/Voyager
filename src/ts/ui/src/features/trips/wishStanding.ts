@@ -4,7 +4,17 @@ import type { FluentIcon } from '@fluentui/react-icons';
 
 import { WishOpinionLevel, WishStatus, type Wish, type WishOpinion } from '@voyager/grpc-client';
 
-import { NewWishIcon, RejectedIcon, SelectedIcon, ToWorkOnIcon } from '../../components/icons';
+import {
+  FineByMeIcon,
+  LoveItIcon,
+  MustHaveIcon,
+  NewWishIcon,
+  NotForMeIcon,
+  RejectedIcon,
+  SelectedIcon,
+  ToWorkOnIcon,
+  YesButIcon,
+} from '../../components/icons';
 
 const STATUS_MESSAGES: ReadonlyMap<WishStatus, string> = new Map([
   [WishStatus.NEW, 'wishes-status-new'],
@@ -37,6 +47,15 @@ const LEVEL_MESSAGES: ReadonlyMap<WishOpinionLevel, { readonly name: string; rea
 
 /** The opinions a member may give, the most favorable first. */
 export const OPINION_LEVELS: readonly WishOpinionLevel[] = [...LEVEL_MESSAGES.keys()];
+
+/** The icons of the opinions a member gives in one click, the most favorable first. */
+export const OPINION_ICONS: ReadonlyMap<WishOpinionLevel, FluentIcon> = new Map([
+  [WishOpinionLevel.MUST_HAVE, MustHaveIcon],
+  [WishOpinionLevel.LOVE_IT, LoveItIcon],
+  [WishOpinionLevel.FINE_BY_ME, FineByMeIcon],
+  [WishOpinionLevel.YES_BUT, YesButIcon],
+  [WishOpinionLevel.NOT_FOR_ME, NotForMeIcon],
+]);
 
 /** The name of an opinion; one this version of the app does not know has a name that says nothing more. */
 export function levelMessageId(level: WishOpinionLevel): string {

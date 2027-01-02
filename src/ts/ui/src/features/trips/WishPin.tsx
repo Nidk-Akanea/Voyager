@@ -13,12 +13,12 @@ const LOOKS: ReadonlyMap<WishKind, { readonly color: string; readonly sign: stri
     WishKind.DESTINATION,
     { color: WISH_KIND_LOOKS[WishKind.DESTINATION].color, sign: 'M14 9a5 5 0 1 0 0 10a5 5 0 1 0 0-10z' },
   ],
-  // A star.
+  // A ticket.
   [
     WishKind.ACTIVITY,
     {
       color: WISH_KIND_LOOKS[WishKind.ACTIVITY].color,
-      sign: 'M14 7l2.1 4.6 5 .5-3.8 3.3 1.1 4.9-4.4-2.6-4.4 2.6 1.1-4.9L6.9 12.1l5-.5z',
+      sign: 'M7 9.5h14v2.6a1.9 1.9 0 0 0 0 3.8v2.6H7v-2.6a1.9 1.9 0 0 0 0-3.8z',
     },
   ],
   // A house.

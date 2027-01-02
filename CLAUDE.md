@@ -73,13 +73,14 @@ Détails : [docs/vision.md](docs/vision.md). Vocabulaire : [docs/glossaire.md](d
   ambiance (`homeAmbience.ts`), le chemin des trois moments (`TripPhases`), les affiches (`TripPoster`, `GroupTripsView`)
   dans l'ordre des voyages ouverts sur ce poste (`openedTrips.ts`, gardé par le processus principal), et « On part où ? »
   (`NewTripPage`, avec une image de la collection ou à soi, `useOwnPicture`) ; les icônes sont nommées par leur sens dans `components/icons.ts`.
-  De la page du voyage ([spec](docs/specs/projet-page-du-voyage.md)), la première tranche est faite : le chemin des étapes en
+  De la page du voyage ([spec](docs/specs/projet-page-du-voyage.md)), deux tranches sont faites : le chemin des étapes en
   icônes (`components/StepPath.tsx`, partagé avec les trois moments), noter une envie avec son type (`AddWishForm`,
   `ChooseWishKind`, `wishKindLooks.ts` : l'icône et les couleurs de chaque type), et trois colonnes, les refusées derrière
-  un bouton (`RejectedWishes`).
+  un bouton (`RejectedWishes`) ; puis les cartes (`WishLine`, `WishPoster`), avec l'avis en un clic (`WishOpinionChoice`) et
+  les membres d'accord (`MemberAgreement` dans le cœur, `WishMembers`).
   Aucune release publiée.
-- **La suite** : redessiner avec l'utilisateur, à qui le rendu actuel ne convient pas, les cartes des envies, puis
-  la page d'une envie (tranches 2 et 3 de la [page du voyage](docs/specs/projet-page-du-voyage.md) ; la vue carte est mise de côté) ; les tranches 2 (dates, billets, cartes postales)
+- **La suite** : redessiner avec l'utilisateur, à qui le rendu actuel ne convient pas, la page d'une envie
+  (tranche 3 de la [page du voyage](docs/specs/projet-page-du-voyage.md) ; la vue carte est mise de côté) ; les tranches 2 (dates, billets, cartes postales)
   et 3 (chercher) de l'[accueil](docs/specs/projet-accueil.md) viennent après, puis le chiffrage ; et décider si
   l'on retire du serveur ce qui servait au tri à la main des envies (Q68 du [backlog](docs/backlog.md)).
 - **Décisions prises** : ADR 0002 à 0013 et 0015 à 0023 ([index](docs/adr/README.md)) ; l'ADR-0014 est

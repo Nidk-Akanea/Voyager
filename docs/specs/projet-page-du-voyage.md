@@ -106,6 +106,7 @@ refuser. C'est la façon de le montrer qui change.
 
 - **Une carte montre une image.** La spec des [images](projet-images-et-pieces-jointes.md) disait non : elle en donnait
   seulement le nombre.
+- **Le type « Temps » s'appelle « Moment »** partout, comme dans la liste des six types.
 - **Une carte ne montre plus** sa note, son auteur, son score ni le détail des avis. La spec du
   [tableau](projet-tableau-et-avis-des-envies.md) les y mettait ; ils sont sur la page de l'envie.
 - **Les refusées** n'ont plus leur colonne.

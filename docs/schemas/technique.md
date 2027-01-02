@@ -575,8 +575,8 @@ services et son écran.
   (`WishAgreement`, avec `IGroupMembership.ListMembersAsync`), le compare au seuil du voyage et dit si l'envie est prête
   à être retenue. `Wish.DecideStatus` est le seul endroit qui décide d'un changement de statut : permis, refusé, ou à
   confirmer. Le dépôt l'exécute **sous le verrou du voyage**, avec l'envie et le seuil de ce moment ; un changement de
-  seuil attend ce verrou. Les membres, eux, sont lus juste avant. Le tableau donne le compte et la réponse : l'écran les
-  affiche et demande la confirmation, sans rien calculer.
+  seuil attend ce verrou. Les membres, eux, sont lus juste avant. Le tableau donne le compte, la réponse et, pour chaque
+  membre, s'il est d'accord (`MemberAgreement`) : l'écran les affiche et demande la confirmation, sans rien calculer.
 - **Les liens d'une envie** ([spec](../specs/projet-details-d-une-envie.md), première tranche) : une envie porte ses liens
   (`WishLinks`, dix `WishLink` au plus), à part de sa situation : tout membre les change, quel que soit le statut. Le
   cœur vérifie l'adresse et en tire le site, que l'écran montre toujours. Le quatrième port (`IWishLinkRepository`)

@@ -5,7 +5,8 @@ namespace Voyager.Core.Trips;
 /// </summary>
 /// <param name="Wish">The wish.</param>
 /// <param name="Agreement">How far the group agrees on it.</param>
-public sealed record BoardWish(Wish Wish, WishAgreement Agreement)
+/// <param name="Members">Where each member of the group stands on it, those who agree first.</param>
+public sealed record BoardWish(Wish Wish, WishAgreement Agreement, IReadOnlyList<MemberAgreement> Members)
 {
     #region Properties
 

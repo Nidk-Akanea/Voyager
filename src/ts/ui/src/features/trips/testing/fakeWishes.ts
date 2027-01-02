@@ -8,6 +8,7 @@ import {
   FormattedBlockKind,
   FormattedRunSchema,
   FormattedTextSchema,
+  MemberAgreementSchema,
   WishColumnSchema,
   WishConcernKind,
   WishConcernSchema,
@@ -150,7 +151,26 @@ export interface FakeGroup {
 
 function agreementOf({ opinions }: StoredWish, { members, threshold }: FakeGroup) {
   const agreeingMembers = opinions.filter(({ level }) => level >= WishOpinionLevel.FINE_BY_ME).length;
-  return { agreeingMembers, members, threshold, isReached: agreeingMembers * 100 >= threshold * members };
+  const byMember = [...opinions]
+    .sort((one, other) => other.level - one.level)
+    .map(({ member, level }) => ({
+      isMe: member === '',
+      memberName: nameOf(member),
+      agrees: level >= WishOpinionLevel.FINE_BY_ME,
+    }));
+  // Those who did not say: the server knows the names of some only.
+  const isMeMissing = !byMember.some(({ isMe }) => isMe) && byMember.length < members;
+  const silent = Array.from({ length: Math.max(0, members - byMember.length) }, (_, index) => {
+    const isMe = isMeMissing && index === 0;
+    return { isMe, memberName: isMe ? nameOf('') : '', agrees: false };
+  });
+  return {
+    agreeingMembers,
+    members,
+    threshold,
+    isReached: agreeingMembers * 100 >= threshold * members,
+    byMember: [...byMember, ...silent].map((member) => create(MemberAgreementSchema, member)),
+  };
 }
 
 function isReadyToSelect(wish: StoredWish, group: FakeGroup): boolean {

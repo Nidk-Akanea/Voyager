@@ -26,7 +26,7 @@ wishes-limit-none = Tous les lieux
 wishes-text = Envie
 wishes-kind = Type
 wishes-kind-unclassified = À classer
-wishes-kind-time = Temps
+wishes-kind-time = Moment
 wishes-kind-place = Lieu
 wishes-kind-activity = Activité
 wishes-kind-transport = Transport
@@ -59,6 +59,9 @@ wishes-agreement = D’accord : { $agreeing ->
     [one] { $agreeing } membre
    *[other] { $agreeing } membres
 } sur { $members }
+wishes-members-agreeing = D’accord : { $members }
+wishes-members-not-agreeing = Pas encore d’accord : { $members }
+wishes-must-have-for = Indispensable pour : { $members }
 wishes-ready-to-select = Prête à être retenue
 wishes-opinions = Avis du groupe
 wishes-opinion-count = { $opinion } : { $count }
@@ -179,7 +182,6 @@ wishes-note = Note
 wishes-note-hint = Un prix vu quelque part, une remarque, une liste. 5 000 caractères au plus.
 
 wishes-links = Liens
-wishes-links-count = Liens ({ $count })
 wishes-links-intro = Dix liens au plus. Tout le groupe les verra : n’ajoutez pas l’adresse d’une page privée. Un clic ouvre la page dans votre navigateur.
 wishes-link-new = Nouveau lien
 wishes-link-address = Adresse
@@ -196,7 +198,6 @@ wishes-size-kilobytes = { NUMBER($size, maximumFractionDigits: 0) } Ko
 wishes-size-megabytes = { NUMBER($size, maximumFractionDigits: 1) } Mo
 
 wishes-images = Images
-wishes-images-count = Images ({ $count })
 wishes-images-title = Images de « { $text } »
 wishes-images-intro = Dix images au plus. Tout le groupe les verra : n’ajoutez ni pièce d’identité, ni document bancaire.
 wishes-images-add = Ajouter des images
@@ -218,7 +219,6 @@ wishes-image-refused-not-accepted = Ce fichier n’est pas une image JPEG, PNG o
 wishes-image-refused-unreadable = Cette image ne peut pas être lue : elle est abîmée, ou ses dimensions sont démesurées.
 
 wishes-attachments = Pièces jointes
-wishes-attachments-count = Pièces jointes ({ $count })
 wishes-attachments-intro = Cinq fichiers PDF au plus. Tout le groupe les verra : n’ajoutez ni pièce d’identité, ni document bancaire. Un PDF est gardé tel quel : il peut contenir le nom de son auteur.
 wishes-attachments-add = Joindre des fichiers PDF
 wishes-attachments-add-hint = Des fichiers PDF, de 10 Mo au plus.
@@ -237,6 +237,7 @@ wishes-written-by = { $author }, le { $date }
 wishes-written-by-edited = { $author }, le { $date } (modifiée)
 wishes-written-by-former-member = Ancien membre
 
+wishes-select-now = Retenir
 wishes-select = Retenir l’envie
 wishes-select-title = Retenir « { $text } » ?
 wishes-select-not-ready = Cette envie n’est pas encore prête à être retenue :
@@ -305,7 +306,7 @@ wishes-link-correct-not = Ne pas corriger
 wishes-change-detaches-attached = En n’étant plus un lieu, cette envie perdra celles qui lui sont rattachées. Elles restent sur le tableau :
 wishes-change-detaches-itself = Ni un lieu ni une envie à classer ne peuvent être rattachés à un lieu : cette envie sera détachée.
 wishes-change-removes-position = Une envie de ce type n’a pas de position : la sienne sera retirée.
-wishes-change-removes-timing = Seule une envie de temps a une période et une durée : les siennes seront retirées.
+wishes-change-removes-timing = Seul un moment a une période et une durée : celles de cette envie seront retirées.
 
 wishes-delete-title = Supprimer « { $text } » ?
 wishes-delete-warning = C’est définitif : cette envie disparaîtra pour tout le groupe.
@@ -349,7 +350,7 @@ wishes-refused-coordinates-out-of-range = Ces coordonnées n’existent pas : la
 wishes-refused-cannot-have-position = Seuls un lieu, une activité ou un hébergement ont une position : un autre membre a peut-être changé le type de cette envie.
 wishes-refused-year-out-of-range = L’année est un nombre entier, de 2000 à 2100.
 wishes-refused-days-out-of-range = Le nombre de jours est un nombre entier, de 1 à 365.
-wishes-refused-cannot-have-timing = Seule une envie de temps a une période et une durée : un autre membre a peut-être changé le type de celle-ci.
+wishes-refused-cannot-have-timing = Seul un moment a une période et une durée : un autre membre a peut-être changé le type de cette envie.
 wishes-refused-address-required = L’adresse du lien est obligatoire.
 wishes-refused-address-too-long = L’adresse du lien dépasse 2 000 caractères.
 wishes-refused-address-malformed = Ce n’est pas l’adresse complète d’une page web : elle commence par https:// ou http://, et ne contient pas d’espace.

@@ -4,7 +4,7 @@ import { Body1, makeStyles, mergeClasses, Subtitle1, tokens } from '@fluentui/re
 import { useLocalization } from '@fluent/react';
 import { useState, type DragEvent, type ReactNode } from 'react';
 
-import type { WishStatus } from '@voyager/grpc-client';
+import { WishStatus } from '@voyager/grpc-client';
 
 import { useOnBackdropClass } from '../../app/ambience/onBackdrop';
 import { useTripsStyles } from './styles';
@@ -40,10 +40,16 @@ const useStyles = makeStyles({
   },
   cards: {
     display: 'grid',
-    gap: tokens.spacingVerticalM,
-    // As many side by side as the column has room for.
-    gridTemplateColumns: 'repeat(auto-fill, minmax(min(200px, 100%), 1fr))',
     alignItems: 'start',
+  },
+  // As many side by side as the column has room for.
+  lines: {
+    gap: tokens.spacingVerticalS,
+    gridTemplateColumns: 'repeat(auto-fill, minmax(min(300px, 100%), 1fr))',
+  },
+  posters: {
+    gap: tokens.spacingVerticalM,
+    gridTemplateColumns: 'repeat(auto-fill, minmax(min(205px, 100%), 1fr))',
   },
   // In place of the cards, while a wish can be dropped there.
   dropHint: {
@@ -127,7 +133,15 @@ export function WishBoardColumn({
         {/* Apart for a screen reader too. */} <span className={styles.count}>{count}</span>
       </Subtitle1>
       {dropHint === undefined ? (
-        <ul className={mergeClasses(shared.list, styles.cards)}>{children}</ul>
+        <ul
+          className={mergeClasses(
+            shared.list,
+            styles.cards,
+            status === WishStatus.TO_WORK_ON ? styles.posters : styles.lines,
+          )}
+        >
+          {children}
+        </ul>
       ) : (
         <Body1 className={styles.dropHint}>{dropHint}</Body1>
       )}

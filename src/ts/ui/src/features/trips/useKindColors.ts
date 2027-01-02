@@ -1,9 +1,9 @@
 // The colors of a type of wish, as a class: its background, and what is written on it.
-import { makeStyles } from '@fluentui/react-components';
+import { makeStyles, tokens } from '@fluentui/react-components';
 
 import { WishKind } from '@voyager/grpc-client';
 
-import { WISH_KIND_LOOKS, type ChosenKind } from './wishKindLooks';
+import { isChosenKind, WISH_KIND_LOOKS, type ChosenKind } from './wishKindLooks';
 
 function colorsOf(kind: ChosenKind) {
   const { color, darkThemeColor } = WISH_KIND_LOOKS[kind];
@@ -31,8 +31,17 @@ const useStyles = makeStyles({
   [WishKind.LODGING]: colorsOf(WishKind.LODGING),
   [WishKind.TRANSPORT]: colorsOf(WishKind.TRANSPORT),
   [WishKind.THEME]: colorsOf(WishKind.THEME),
+  [WishKind.UNSPECIFIED]: {
+    backgroundColor: tokens.colorBrandBackground,
+    color: tokens.colorNeutralForegroundOnBrand,
+  },
 });
 
 export function useKindColors(kind: ChosenKind): string {
   return useStyles()[kind];
+}
+
+/** The same for any wish: one to classify has the colors of the ambience. */
+export function useTileColors(kind: WishKind): string {
+  return useStyles()[isChosenKind(kind) ? kind : WishKind.UNSPECIFIED];
 }

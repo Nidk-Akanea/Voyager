@@ -148,7 +148,14 @@ public sealed class WishBoardGrpcServiceTests
 
         // The development group has one member, the caller.
         var shown = (await BoardAsync(server, trip.TripId))[1].Wishes.Should().ContainSingle().Subject;
-        shown.Agreement.Should().Be(new WishAgreement { AgreeingMembers = 1, Members = 1, Threshold = 60, IsReached = true });
+        shown.Agreement.Should().Be(new WishAgreement
+        {
+            AgreeingMembers = 1,
+            Members = 1,
+            Threshold = 60,
+            IsReached = true,
+            ByMember = { new MemberAgreement { IsMe = true, MemberName = DevelopmentIdentity.DISPLAY_NAME, Agrees = true } },
+        });
         shown.IsReadyToSelect.Should().BeTrue();
 
         await ChangeAsync(server, kayak, WishStatus.Selected);
@@ -246,7 +253,12 @@ public sealed class WishBoardGrpcServiceTests
         kayak.HasIsReadyToSelect.Should().BeFalse("only the board says how far the group agrees");
         var expected = new Wish(kayak)
         {
-            Agreement = new WishAgreement { Members = 1, Threshold = 60 },
+            Agreement = new WishAgreement
+            {
+                Members = 1,
+                Threshold = 60,
+                ByMember = { new MemberAgreement { IsMe = true, MemberName = DevelopmentIdentity.DISPLAY_NAME } },
+            },
             IsReadyToSelect = false,
         };
         (await BoardAsync(server, trip.TripId))[0].Wishes.Should().Equal(expected);

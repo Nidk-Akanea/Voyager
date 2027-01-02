@@ -39,6 +39,7 @@ using WireAvatarFormat = Voyager.Contracts.Trips.V1.AvatarFormat;
 using WireBackdrop = Voyager.Contracts.Trips.V1.Backdrop;
 using WireDate = Google.Type.Date;
 using WireFileVolume = Voyager.Contracts.Trips.V1.TripFileVolume;
+using WireMemberAgreement = Voyager.Contracts.Trips.V1.MemberAgreement;
 using WireTraveler = Voyager.Contracts.Trips.V1.Traveler;
 using WireTravelerDetails = Voyager.Contracts.Trips.V1.TravelerDetails;
 using WireTravelerSummary = Voyager.Contracts.Trips.V1.TravelerSummary;
@@ -390,7 +391,7 @@ internal static class TripsMessages
     }
 
     /// <summary>A wish of the board, as the caller sees it: with how far the group agrees on it.</summary>
-    /// <param name="shown">The wish and the agreement.</param>
+    /// <param name="shown">The wish, the agreement and where each member stands.</param>
     /// <param name="caller">The caller.</param>
     /// <param name="displayNameOf">Gives the name of the account of a member; empty for a former member.</param>
     /// <returns>The message.</returns>
@@ -403,6 +404,15 @@ internal static class TripsMessages
             Members = shown.Agreement.Members,
             Threshold = shown.Agreement.Threshold,
             IsReached = shown.Agreement.IsReached,
+            ByMember =
+            {
+                shown.Members.Select(member => new WireMemberAgreement
+                {
+                    IsMe = member.MemberId == caller,
+                    MemberName = displayNameOf(member.MemberId),
+                    Agrees = member.Agrees,
+                }),
+            },
         };
         message.IsReadyToSelect = shown.IsReadyToSelect;
         return message;

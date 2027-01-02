@@ -292,13 +292,13 @@ describe('WishPage', () => {
       'À classer',
       'Lieu',
       'Activité',
-      'Temps',
+      'Moment',
       'Hébergement',
       'Transport',
       'Thème',
     ]);
 
-    await userEvent.selectOptions(kind(page), 'Temps');
+    await userEvent.selectOptions(kind(page), 'Moment');
     expect(page.getByText(/la sienne sera retirée/)).toBeTruthy();
     expect(page.getByText(/n’étant plus un lieu/)).toBeTruthy();
     expect(page.getByText('Crêperie')).toBeTruthy();

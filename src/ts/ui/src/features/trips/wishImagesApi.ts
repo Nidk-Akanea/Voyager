@@ -10,14 +10,19 @@ import { dataUrl } from './dataUrl';
 import { isImageNotFound } from './failures';
 import { wishesKey } from './wishesApi';
 
-/** The content of an image, as an address an `<img>` shows. It never changes: it is read once. */
-export function useImageContent(tripId: string, wishId: string, { imageId }: WishImage, size: WishImageSize) {
+/**
+ * The content of an image, as an address an `<img>` shows. It never changes: it is read once. Nothing is read without an
+ * image. One that could not be read is asked for again when the user comes back to the window, as the board is.
+ */
+export function useImageContent(tripId: string, wishId: string, image: WishImage | undefined, size: WishImageSize) {
   const { clients } = useAppContext();
   const queryClient = useQueryClient();
-  return useQuery({
+  const imageId = image?.imageId ?? '';
+  return useQuery<string>({
     queryKey: ['wish-images', imageId, size],
+    enabled: image !== undefined,
     staleTime: Infinity,
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: ({ state }) => state.status === 'error',
     queryFn: async ({ signal }) => {
       try {
         const { content } = await clients.wishImages.getWishImage({ wishId, imageId, size }, { signal });

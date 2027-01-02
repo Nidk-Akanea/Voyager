@@ -1,5 +1,6 @@
 // What makes a type of wish recognizable at a glance: its icon and its colors, which do not follow the ambience of the
 // trip (spec docs/specs/projet-page-du-voyage.md, "L'apparence", rule 4). Never the color alone: always with the icon.
+import { tokens } from '@fluentui/react-components';
 import type { FluentIcon } from '@fluentui/react-icons';
 
 import { WishKind } from '@voyager/grpc-client';
@@ -69,3 +70,13 @@ export const WISH_KIND_LOOKS: Readonly<Record<ChosenKind, WishKindLook>> = {
 
 /** The types a member chooses from to note a wish, in the order of the other screens. */
 export const CHOSEN_KINDS: readonly ChosenKind[] = WISH_KINDS.filter((kind) => kind !== WishKind.UNSPECIFIED);
+
+/** A wish to classify, or of a type this version of the app does not know, has no look of its own. */
+export function isChosenKind(kind: WishKind): kind is ChosenKind {
+  return kind in WISH_KIND_LOOKS;
+}
+
+/** The color of a poster, under something white in any theme: that of the ambience for a wish to classify. */
+export function posterColor(kind: WishKind): string {
+  return isChosenKind(kind) ? WISH_KIND_LOOKS[kind].color : tokens.colorBrandBackground;
+}

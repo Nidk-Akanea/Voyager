@@ -233,6 +233,18 @@ message WishAgreement {
   int32 threshold = 3;
   // Whether enough members agree: the part of those who do is at least the threshold.
   bool is_reached = 4;
+  // Where each member of the group stands: those who agree, then those with another opinion, then those without any.
+  repeated MemberAgreement by_member = 5;
+}
+
+// Where a member of the group stands on a wish. Personal data.
+message MemberAgreement {
+  // Whether it is the caller.
+  bool is_me = 1;
+  // Name of the account of the member, as the members of the group see it. Empty when the server does not know it.
+  string member_name = 2;
+  // Whether they agree: false with another opinion, and without any.
+  bool agrees = 3;
 }
 
 // A wish of a trip. Its texts may hold personal data.

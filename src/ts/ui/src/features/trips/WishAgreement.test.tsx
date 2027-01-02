@@ -16,7 +16,8 @@ import { WishesTab } from './testing/WishesTab';
 import { TripDetails } from './TripDetails';
 
 const TRIP_ID = 't1';
-const READY = 'Prête à être retenue';
+/** The button of a wish that is ready. */
+const READY = { name: 'Retenir', hidden: true };
 const SELECT = 'Retenir l’envie';
 const REJECT = 'Refuser l’envie';
 
@@ -50,20 +51,54 @@ async function confirmation() {
 }
 
 describe('the agreement on a wish', () => {
-  it('says how many members agree, and that the wish is ready', async () => {
-    const { server } = serverWithKayak({ opinions: THREE_AGREE });
+  it('says who agrees and who does not yet, once the user gave their opinion, and opens the wish', async () => {
+    const { server } = serverWithKayak({
+      opinions: [...agreeing('', 'Member C'), opinion(WishOpinionLevel.NOT_FOR_ME, 'Member B')],
+    });
     renderTrips(server, <WishesTab tripId={TRIP_ID} />);
 
-    expect((await card()).getByText(said('D’accord : 3 membres sur 5'))).toBeTruthy();
-    expect((await card()).getByText(READY)).toBeTruthy();
+    const members = (await card()).getByRole('button', {
+      name: said('D’accord : 2 membres sur 5'),
+      description: said(
+        'D’accord : Vous et Member C Pas encore d’accord : Member B, Un membre du groupe et Un membre du groupe',
+      ),
+    });
+    // Only an outline for those who do not agree yet.
+    const isFull = [...members.querySelectorAll('.fui-Avatar')].map(
+      ({ firstElementChild }) =>
+        firstElementChild !== null && getComputedStyle(firstElementChild).backgroundColor.startsWith('var('),
+    );
+    expect(isFull).toEqual([true, true, false, false, false]);
+
+    await userEvent.click(members);
+    expect(within(screen.getByRole('article')).getByText(said('D’accord : 2 membres sur 5'))).toBeTruthy();
+  });
+
+  it('shows five members, and counts the others', async () => {
+    const { server } = serverWithKayak({ opinions: agreeing('') });
+    server.memberCount = 9;
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
+
+    const members = (await card()).getByRole('button', { name: said('D’accord : 1 membre sur 9') });
+    expect(members.querySelectorAll('.fui-Avatar')).toHaveLength(5);
+    expect(members.textContent).toMatch(/\+4$/);
+  });
+
+  it('selects a ready wish from its card', async () => {
+    const { server, kayak } = serverWithKayak({ opinions: THREE_AGREE });
+    renderTrips(server, <WishesTab tripId={TRIP_ID} />);
+
+    await userEvent.click((await card()).getByRole('button', READY));
+
+    await expect.poll(() => kayak.status).toBe(WishStatus.SELECTED);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
   it('does not say that a wish is ready when it lacks one member', async () => {
     const { server } = serverWithKayak({ opinions: agreeing('Member B') });
     renderTrips(server, <WishesTab tripId={TRIP_ID} />);
 
-    expect((await card()).getByText(said('D’accord : 1 membre sur 5'))).toBeTruthy();
-    expect((await card()).queryByText(READY)).toBeNull();
+    expect((await card()).queryByRole('button', READY)).toBeNull();
   });
 
   it('selects a ready wish at once', async () => {
@@ -228,13 +263,13 @@ describe('the threshold of a trip', () => {
     renderTrips(server, <TripDetails isShown tripId={TRIP_ID} onClose={() => undefined} />);
     expect((await thresholdField()).value).toBe('60');
     await closeTripPanel();
-    expect((await card()).getByText(READY)).toBeTruthy();
+    expect((await card()).getByRole('button', READY)).toBeTruthy();
 
     await changeTo('80');
 
     await expect.poll(() => server.trips[0]?.agreementThreshold).toBe(80);
     await closeTripPanel();
-    await expect.poll(async () => (await card()).queryByText(READY)).toBeNull();
+    await expect.poll(async () => (await card()).queryByRole('button', READY)).toBeNull();
     expect((await thresholdField()).value).toBe('80');
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Changer le seuil', hidden: true }).disabled).toBe(
       true,

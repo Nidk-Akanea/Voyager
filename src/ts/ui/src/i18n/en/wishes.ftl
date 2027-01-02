@@ -26,7 +26,7 @@ wishes-limit-none = All the places
 wishes-text = Wish
 wishes-kind = Type
 wishes-kind-unclassified = To classify
-wishes-kind-time = Time
+wishes-kind-time = Moment
 wishes-kind-place = Place
 wishes-kind-activity = Activity
 wishes-kind-transport = Transport
@@ -59,6 +59,9 @@ wishes-agreement = In agreement: { $agreeing } of { $members ->
     [one] { $members } member
    *[other] { $members } members
 }
+wishes-members-agreeing = Agree: { $members }
+wishes-members-not-agreeing = Do not agree yet: { $members }
+wishes-must-have-for = Must-have for: { $members }
 wishes-ready-to-select = Ready to be selected
 wishes-opinions = Opinions of the group
 wishes-opinion-count = { $opinion }: { $count }
@@ -179,7 +182,6 @@ wishes-note = Note
 wishes-note-hint = A price seen somewhere, a remark, a list. 5,000 characters at most.
 
 wishes-links = Links
-wishes-links-count = Links ({ $count })
 wishes-links-intro = Ten links at most. The whole group will see them: do not add the address of a private page. A click opens the page in your browser.
 wishes-link-new = New link
 wishes-link-address = Address
@@ -196,7 +198,6 @@ wishes-size-kilobytes = { NUMBER($size, maximumFractionDigits: 0) } KB
 wishes-size-megabytes = { NUMBER($size, maximumFractionDigits: 1) } MB
 
 wishes-images = Images
-wishes-images-count = Images ({ $count })
 wishes-images-title = Images of “{ $text }”
 wishes-images-intro = Ten images at most. The whole group will see them: add no identity document and no bank document.
 wishes-images-add = Add images
@@ -218,7 +219,6 @@ wishes-image-refused-not-accepted = This file is not a JPEG, PNG or WebP image.
 wishes-image-refused-unreadable = This image cannot be read: it is damaged, or its dimensions are far too large.
 
 wishes-attachments = Attached files
-wishes-attachments-count = Attached files ({ $count })
 wishes-attachments-intro = Five PDF files at most. The whole group will see them: add no identity document and no bank document. A PDF is kept as it is: it may contain the name of its author.
 wishes-attachments-add = Attach PDF files
 wishes-attachments-add-hint = PDF files, 10 MB each at most.
@@ -237,6 +237,7 @@ wishes-written-by = { $author }, on { $date }
 wishes-written-by-edited = { $author }, on { $date } (edited)
 wishes-written-by-former-member = Former member
 
+wishes-select-now = Select
 wishes-select = Select the wish
 wishes-select-title = Select “{ $text }”?
 wishes-select-not-ready = This wish is not ready to be selected yet:
@@ -305,7 +306,7 @@ wishes-link-correct-not = Do not correct
 wishes-change-detaches-attached = Once it is no longer a place, this wish will lose the wishes attached to it. They stay on the board:
 wishes-change-detaches-itself = Neither a place nor a wish to classify can be attached to a place: this wish will be detached.
 wishes-change-removes-position = A wish of this type has no position: this one will lose its own.
-wishes-change-removes-timing = Only a time has a period and a duration: this wish will lose its own.
+wishes-change-removes-timing = Only a moment has a period and a duration: this wish will lose its own.
 
 wishes-delete-title = Delete “{ $text }”?
 wishes-delete-warning = This is final: this wish will disappear for the whole group.
@@ -349,7 +350,7 @@ wishes-refused-coordinates-out-of-range = These coordinates do not exist: the la
 wishes-refused-cannot-have-position = Only a place, an activity or a lodging has a position: another member may have changed the type of this wish.
 wishes-refused-year-out-of-range = The year is a whole number, from 2000 to 2100.
 wishes-refused-days-out-of-range = The number of days is a whole number, from 1 to 365.
-wishes-refused-cannot-have-timing = Only a time has a period and a duration: another member may have changed the type of this wish.
+wishes-refused-cannot-have-timing = Only a moment has a period and a duration: another member may have changed the type of this wish.
 wishes-refused-address-required = The address of the link is required.
 wishes-refused-address-too-long = The address of the link is longer than 2,000 characters.
 wishes-refused-address-malformed = This is not the full address of a web page: it starts with https:// or http://, and has no space.

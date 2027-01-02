@@ -97,6 +97,29 @@ public sealed class WishStanding
     }
 
     /// <summary>
+    /// Where each member of the group stands on the wish.
+    /// </summary>
+    /// <param name="members">The members of the group.</param>
+    /// <returns>
+    /// All of them, always in the same order: those who agree, then those with another opinion, then those without any.
+    /// </returns>
+    public IReadOnlyList<MemberAgreement> MembersByAgreement(IReadOnlySet<UserId> members)
+    {
+        ArgumentNullException.ThrowIfNull(members);
+
+        // The most favorable opinions are the first ones.
+        var withOpinion = Opinions.Where(opinion => members.Contains(opinion.MemberId)).ToList();
+        return
+        [
+            .. withOpinion.Select(opinion => new MemberAgreement(opinion.MemberId, opinion.IsAgreement)),
+            .. members
+                .Except(withOpinion.Select(opinion => opinion.MemberId))
+                .OrderBy(member => member.Value)
+                .Select(member => new MemberAgreement(member, Agrees: false)),
+        ];
+    }
+
+    /// <summary>
     /// Adds an answer to a question, which only changes while the group works on the wish. Sent again, the same answer
     /// changes nothing, wherever the wish was moved since: only the reply to the first sending was lost.
     /// </summary>

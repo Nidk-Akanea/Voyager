@@ -88,6 +88,7 @@ public sealed class WishBoardTests
 
         shown.Select(wish => (wish.Agreement, wish.IsReadyToSelect))
             .Should().Equal((new WishAgreement(2, 2, 60), true), (new WishAgreement(1, 2, 60), false));
+        shown[1].Members.Should().Equal(new MemberAgreement(_world.Me, true), new MemberAgreement(_world.MemberB, false));
     }
 
     [TestMethod]

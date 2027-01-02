@@ -35,12 +35,13 @@ async function card(): Promise<HTMLElement> {
 }
 
 /** Shows the wishes, and opens the questions of the kayak. */
-async function openQuestions(server: FakeTripsServer, button = /^(Poser une question|Questions)/) {
+async function openQuestions(server: FakeTripsServer, item = /^(Poser une question|Questions)/) {
   renderTrips(server, <WishesTab tripId={TRIP_ID} />);
   if (server.wishes[0]?.status === WishStatus.REJECTED) {
     await showRejectedWishes();
   }
-  await userEvent.click(within(await card()).getByRole('button', { name: said(button) }));
+  await userEvent.click(within(await card()).getByRole('button', { name: 'Plus' }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: said(item) }));
   return within(await screen.findByRole('dialog', { name: said('Questions sur « Kayak »') }));
 }
 
@@ -70,22 +71,34 @@ describe('the concerns of a wish', () => {
     renderTrips(server, <WishesTab tripId={TRIP_ID} />);
 
     const kayak = within(await card());
-    expect(kayak.getByText(said('2 réserves'))).toBeTruthy();
-    expect(kayak.getByText(said('Question (Vous) : Est-ce ouvert en août ?'))).toBeTruthy();
-    expect(kayak.getByText(said('Condition (Member B) : Pas le matin'))).toBeTruthy();
-    expect(kayak.queryByText(said(/C’est loin/))).toBeNull();
+    const concerns = kayak.getByRole('button', { name: said('2 réserves'), description: said(/Est-ce ouvert/) });
+    // With a wish that still has concerns, nothing offers to select it.
+    expect(kayak.queryByRole('button', { name: 'Retenir' })).toBeNull();
+    await userEvent.hover(concerns);
+    const tooltip = within(await screen.findByRole('tooltip'));
+    expect(tooltip.getByText(said('Question (Vous) : Est-ce ouvert en août ?'))).toBeTruthy();
+    expect(tooltip.getByText(said('Condition (Member B) : Pas le matin'))).toBeTruthy();
+    expect(tooltip.queryByText(said(/C’est loin/))).toBeNull();
+
+    // The page of the wish says all about them.
+    await userEvent.click(concerns);
+    expect(within(screen.getByRole('article')).getByText(said('2 réserves'))).toBeTruthy();
   });
 
-  it('say nothing on a wish without any, and are folded when there are many', async () => {
+  it('say nothing on a wish without any, and are folded on its page when there are many', async () => {
     const { server } = serverWithKayak({
       questions: ['A', 'B', 'C', 'D'].map((name) => question(name, `Question ${name} ?`)),
     });
-    server.wishes.push(storedWish('w-other', TRIP_ID, 'Voile'));
+    server.wishes.push(storedWish('w-other', TRIP_ID, 'Voile', { status: WishStatus.TO_WORK_ON }));
     renderTrips(server, <WishesTab tripId={TRIP_ID} />);
 
-    const count = within(await card()).getByText(said('4 réserves'));
+    const concerns = within(await card()).getByRole('button', { name: said('4 réserves') });
+    const other = within(screen.getByRole('listitem', { name: 'Voile' }));
+    expect(other.queryByRole('button', { name: said(/réserve/) })).toBeNull();
+
+    await userEvent.click(concerns);
+    const count = within(screen.getByRole('article')).getByText(said('4 réserves'));
     expect(count.closest('details')?.open).toBe(false);
-    expect(within(screen.getByRole('listitem', { name: 'Voile' })).queryByText(said(/réserve/))).toBeNull();
   });
 });
 
@@ -101,7 +114,7 @@ describe('WishQuestionsDialog', () => {
     expect(kayak.questions).toHaveLength(1);
     expect(field.value).toBe('');
     expect(document.activeElement).toBe(field);
-    expect(screen.getByText(said('1 réserve'))).toBeTruthy();
+    expect(screen.getByRole('button', { name: said('1 réserve'), hidden: true })).toBeTruthy();
     expect(dialog.getByText(said(/Tout le groupe lira/))).toBeTruthy();
   });
 
@@ -147,7 +160,7 @@ describe('WishQuestionsDialog', () => {
 
     expect(await item(dialog).findByText(said('Réponse retenue : Oui, tous les jours'))).toBeTruthy();
     expect(item(dialog).queryByText(said(/ne se clôt pas/))).toBeNull();
-    expect(screen.queryByText(said(/1 réserve/))).toBeNull();
+    expect(screen.queryByRole('button', { name: said(/1 réserve/), hidden: true })).toBeNull();
     expect(item(dialog).getByText(said('1 réponse'))).toBeTruthy();
     expect(actions(dialog)).toEqual(['Rouvrir la question']);
   });
@@ -403,6 +416,8 @@ describe('WishQuestionsDialog', () => {
     const { server } = serverWithKayak({ status: WishStatus.NEW });
     renderTrips(server, <WishesTab tripId={TRIP_ID} />);
 
-    expect(within(await card()).queryByRole('button', { name: /question/i })).toBeNull();
+    await userEvent.click(within(await card()).getByRole('button', { name: 'Plus' }));
+    expect(await screen.findByRole('menuitem', { name: 'Donner mon avis' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: /question/i })).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
-// The menu of a wish: another column, its destination, its deletion. Apart from the card, so that a long board draws the
-// items of the open menu only.
+// The menu of a wish: another column, the opinion of the user, its questions, its destination, its deletion. Apart from
+// the card, so that a long board draws the items of the open menu only.
 import { MenuDivider, MenuItem } from '@fluentui/react-components';
 import { useLocalization } from '@fluent/react';
 
@@ -7,7 +7,7 @@ import type { Wish, WishStatus } from '@voyager/grpc-client';
 
 import type { WishArrangement } from './wishesApi';
 import { isAttachable } from './wishKinds';
-import { statusMessageId } from './wishStanding';
+import { canHaveQuestions, myOpinion, statusMessageId } from './wishStanding';
 
 export interface WishMenuItemsProps {
   readonly wish: Wish;
@@ -19,6 +19,8 @@ export interface WishMenuItemsProps {
   readonly arranging: boolean;
   readonly onArrange: (arrangement: WishArrangement) => void;
   readonly onMove: (status: WishStatus) => void;
+  readonly onGiveOpinion: () => void;
+  readonly onOpenQuestions: () => void;
   readonly onDelete: () => void;
 }
 
@@ -29,10 +31,13 @@ export function WishMenuItems({
   arranging,
   onArrange,
   onMove,
+  onGiveOpinion,
+  onOpenQuestions,
   onDelete,
 }: WishMenuItemsProps) {
   const { l10n } = useLocalization();
   const { wishId } = wish;
+  const questionCount = wish.questions.length;
   const otherDestinations = isAttachable(wish.kind)
     ? destinations.filter((candidate) => candidate.wishId !== wish.destinationId)
     : [];
@@ -51,6 +56,17 @@ export function WishMenuItems({
         </MenuItem>
       ))}
       {nextStatuses.length > 0 && <MenuDivider />}
+      <MenuItem onClick={onGiveOpinion}>
+        {l10n.getString(myOpinion(wish) === undefined ? 'wishes-opinion-give' : 'wishes-opinion-change')}
+      </MenuItem>
+      {(questionCount > 0 || canHaveQuestions(wish)) && (
+        <MenuItem onClick={onOpenQuestions}>
+          {l10n.getString(questionCount === 0 ? 'wishes-questions-none-yet' : 'wishes-questions-count', {
+            count: questionCount,
+          })}
+        </MenuItem>
+      )}
+      <MenuDivider />
       {wish.destinationId !== '' && (
         <MenuItem
           disabled={arranging}
